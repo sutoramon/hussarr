@@ -1,0 +1,62 @@
+# Changelog
+
+## 0.8.0
+
+- Home can be customized: reorder or hide sections and services, use small tiles, and add the latest photos and
+  the load of an Unraid server.
+- The app is in English unless Hungarian is chosen in Settings.
+- A page with ways to support the project.
+- Fixed: turning the phone could ask for the app lock again.
+
+## 0.7.0
+
+- Photos: five layouts (small, medium and large tiles, mosaic, list), also grouped by day.
+- Photos: search by content, file name, description or text in the photo, with filters for type, favorites, period,
+  person, country, city, camera and photos that are in no album.
+- Photos: memories, people, slideshow, and videos play in the app.
+- Demo mode: try every page with invented data, without a server.
+
+## 0.6.0
+
+- Immich (read-only): timeline of all photos by month, albums, full-screen viewer with zoom and photo details,
+  storage, users and background jobs. Photos are never saved to the phone.
+- Privacy and license pages in Settings.
+- Targets Android 16. Removed a permission the app did not use.
+
+## 0.5.0
+
+- Unraid page: load, temperature, network, array, disks, parity check, shares, UPS, notifications and system.
+  Start, stop, restart, pause and update containers, read their log, control virtual machines, parity check and array.
+- Movie and series pages: ratings, genres, file details, cast, collection, similar titles, links, facts and history.
+  Rescan, change the quality profile, delete the file or the title.
+- Episodes show their description and file.
+- Library: list view, totals, genre filter, sorting by size, rating and resolution on the posters.
+
+## 0.4.0
+
+- Add TV shows and movies, with quality profile, folder and monitoring.
+- Episode list with search and monitoring for episodes, seasons, shows and movies.
+- Queue of Sonarr and Radarr, with the reason why a download is stuck.
+- Send search results straight to qBittorrent or SABnzbd.
+- New services: Prowlarr, SABnzbd, Bazarr, Jellyfin and Seerr. Emby and Jellyfin show what is playing.
+- Optional second address per server, used when the first one can't be reached.
+- Notifications for finished, failed and stuck downloads and for servers that go down.
+- Home screen widget with upcoming episodes, app lock, light theme, and encrypted backup of the servers.
+
+## 0.3.0
+
+- New name and icon: Arr360 is now Hussarr.
+
+## 0.2.0
+
+- New design: poster grid, details with seasons and releases, dashboard, downloads and settings.
+- English and Hungarian.
+- Several servers of the same type.
+- Fixed: qBittorrent stop, resume, delete and total speed; history; series names of upcoming episodes;
+  release search; Radarr ratings; crashes when a server is unreachable; the system Back button.
+- Security: credentials are encrypted, and certificates are validated. Self-signed servers added in 0.1.0
+  need their certificate approved once: open the server in Settings and press Test.
+
+## 0.1.0
+
+- First version.

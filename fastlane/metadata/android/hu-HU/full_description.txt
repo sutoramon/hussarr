@@ -1,0 +1,34 @@
+A Hussarr egyetlen gyors, átlátható appban fogja össze az otthoni szervered szolgáltatásait. Távirányító azokhoz a programokhoz, amelyeket már futtatsz; médiatartalmat nem tartalmaz és nem kínál.
+
+KÖNYVTÁR (Sonarr, Radarr)
+• Sorozatok és filmek böngészése, szűrése és hozzáadása
+• Értékelések, szereplők, epizódok, fájladatok és előzmények
+• Közelgő epizódok a kezdőlapon és widgeten
+
+LETÖLTÉSEK (qBittorrent, SABnzbd)
+• Letöltések követése, leállítása, folytatása és törlése
+• Látható, miért akadt el valami a várólistán
+
+FOTÓK (Immich, csak olvasás)
+• Fotók és videók hónapok, albumok, személyek és emlékek szerint
+• Keresés tartalom alapján, szűrés helyre, időszakra, fényképezőgépre
+• Ötféle nézet, nagyítás, diavetítés és videólejátszás
+• Semmi nem mentődik a telefonra
+
+SZERVER (Unraid 7)
+• Processzor, memória, hálózat, hőmérséklet, lemezek, megosztások és UPS
+• Konténerek indítása, leállítása és frissítése, virtuális gépek vezérlése
+
+ÉS MÉG
+• Kezdőlap, amelyet te rendezel el
+• Prowlarr, Jackett, Bazarr, Seerr, Emby és Jellyfin
+• Értesítés a kész és a hibás letöltésekről
+• Második cím szerverenként, ha nem vagy otthon
+• Alkalmazászár, világos és sötét téma, titkosított mentés
+
+AZ ADATAID A TIEID
+Nincs regisztráció, reklám vagy követés. Az app a hozzáadott szervereiddel beszél, a borítóképeket az általuk megadott címekről tölti be, az API-kulcsaidat pedig titkosítva tárolja a telefonodon. A forráskód nyilvános, GPL-3.0 licenc alatt.
+
+A használatához legalább egy fenti szolgáltatásnak futnia kell a saját szervereden. Nincs még szervered? A „Demó kipróbálása” gombbal kitalált adatokkal is körülnézhetsz.
+
+A Hussarr független projekt. Nem áll kapcsolatban a támogatott szolgáltatásokkal, és azok nem ajánlják; a nevük a tulajdonosaiké.

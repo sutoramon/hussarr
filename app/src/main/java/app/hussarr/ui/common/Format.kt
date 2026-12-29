@@ -1,0 +1,69 @@
+package app.hussarr.ui.common
+
+import android.text.format.DateUtils
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import app.hussarr.R
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+private val BINARY = listOf("B", "KiB", "MiB", "GiB", "TiB")
+private val DECIMAL = listOf("B", "kB", "MB", "GB", "TB")
+
+/** [decimal] matches the TB figures Unraid shows; everything else counts in 1024s. */
+fun formatBytes(bytes: Long, decimal: Boolean = false, locale: Locale = Locale.getDefault()): String {
+    val units = if (decimal) DECIMAL else BINARY
+    val step = if (decimal) 1000.0 else 1024.0
+    var value = bytes.coerceAtLeast(0).toDouble()
+    var unit = 0
+    while (value >= step && unit < units.lastIndex) {
+        value /= step
+        unit++
+    }
+    val digits = if (unit < 2 || value >= 100) 0 else 1
+    return String.format(locale, "%.${digits}f %s", value, units[unit])
+}
+
+fun formatSpeed(bytesPerSecond: Long): String = formatBytes(bytesPerSecond) + "/s"
+
+fun formatCount(count: Int): String = java.text.NumberFormat.getIntegerInstance().format(count)
+
+fun formatRating(rating: Double): String = String.format(Locale.getDefault(), "%.1f", rating)
+
+fun parseInstant(value: String): Instant? = runCatching { Instant.parse(value) }.getOrNull()
+
+fun relativeTime(iso: String): String {
+    val at = parseInstant(iso) ?: return iso.take(10)
+    return DateUtils.getRelativeTimeSpanString(
+        at.toEpochMilli(),
+        System.currentTimeMillis(),
+        DateUtils.MINUTE_IN_MILLIS,
+        DateUtils.FORMAT_ABBREV_RELATIVE,
+    ).toString()
+}
+
+fun formatDate(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+/** "Today", "Tomorrow", or the weekday for the rest of the week. */
+@Composable
+fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
+    when (ChronoUnit.DAYS.between(today, date)) {
+        0L -> stringResource(R.string.today)
+        1L -> stringResource(R.string.tomorrow)
+        else -> date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
+            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+    }
+
+/** qBittorrent reports 8640000 seconds for "never". */
+@Composable
+fun formatEta(seconds: Long): String? = when {
+    seconds <= 0 || seconds >= 8_640_000 -> null
+    seconds < 60 -> stringResource(R.string.eta_seconds, seconds)
+    seconds < 3600 -> stringResource(R.string.eta_minutes, seconds / 60)
+    seconds < 86_400 -> stringResource(R.string.eta_hours, seconds / 3600, seconds % 3600 / 60)
+    else -> stringResource(R.string.eta_days, seconds / 86_400)
+}

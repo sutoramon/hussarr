@@ -1,0 +1,106 @@
+package app.hussarr.demo
+
+import app.hussarr.data.ServerConfig
+import app.hussarr.data.ServerType
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Pictures and the one video of the demo, drawn or read by the platform. */
+interface DemoPictures {
+    fun landscape(seed: Int, width: Int, height: Int): ByteArray
+    fun face(seed: Int): ByteArray
+    fun video(): ByteArray
+}
+
+/**
+ * Answers for made-up servers inside the app, so everything can be tried without a homelab.
+ * It sits in the HTTP client: the rest of the app works as with real servers, and no request leaves
+ * the phone. Changes are kept until the app is closed.
+ */
+object DemoServer : Interceptor {
+    @Volatile
+    var media: DemoPictures? = null
+
+    fun servers(): List<ServerConfig> = listOf(
+        ServerType.SONARR, ServerType.RADARR, ServerType.QBITTORRENT, ServerType.PROWLARR,
+        ServerType.IMMICH, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
+    ).map { ServerConfig(type = it.name, name = if (it == ServerType.UNRAID) "Tower" else "", baseUrl = ServerConfig.DEMO_URL + it.name.lowercase()) }
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        if (!request.url.toString().startsWith(ServerConfig.DEMO_URL)) return chain.proceed(request)
+        val body = synchronized(this) { answer(DemoCall(request)) }
+        val found = body !is Unit
+        val bytes = when (body) {
+            is ByteArray -> body
+            is Unit -> ByteArray(0)
+            else -> body.toString().toByteArray()
+        }
+        val type = when {
+            request.url.encodedPath.endsWith("/playback") -> "video/mp4"
+            body is ByteArray -> "image/jpeg"
+            else -> "application/json"
+        }
+        return Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+            .code(if (found) 200 else 404).message(if (found) "OK" else "Not Found")
+            .header("Content-Length", bytes.size.toString())
+            .body(bytes.toResponseBody(type.toMediaType()))
+            .build()
+    }
+
+    /** [Unit] stands for "not found". */
+    private fun answer(call: DemoCall): Any = when (call.service) {
+        "art" -> picture(call)
+        "sonarr" -> DemoLibrary.series.answer(call)
+        "radarr" -> DemoLibrary.movies.answer(call)
+        "qbittorrent" -> DemoDownloads.answer(call)
+        "prowlarr" -> DemoDownloads.search(call)
+        "immich" -> DemoPhotos.answer(call, media)
+        "unraid" -> DemoUnraid.answer(call)
+        "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
+        else -> Unit
+    }
+
+    /** /art/poster/3, /art/fanart/3 or /art/face/3 */
+    private fun picture(call: DemoCall): Any {
+        val media = media ?: return Unit
+        val (kind, seed) = call.path.split('/').let { it.first() to (it.last().toIntOrNull() ?: 0) }
+        return when (kind) {
+            "poster" -> media.landscape(seed, 300, 450)
+            "fanart" -> media.landscape(seed, 960, 540)
+            else -> media.face(seed)
+        }
+    }
+}
+
+/** A request, with the address of the service taken off its path. */
+internal class DemoCall(request: Request) {
+    val service: String = request.url.pathSegments.first()
+    val path: String = request.url.pathSegments.drop(1).joinToString("/")
+    val method: String = request.method
+    private val url = request.url
+    private val text: String by lazy { Buffer().also { request.body?.writeTo(it) }.readUtf8() }
+
+    fun query(name: String): String? = url.queryParameter(name)
+    fun id(): Long = path.substringAfterLast('/').toLongOrNull() ?: 0
+    fun json(): JSONObject = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+    fun form(name: String): String =
+        text.split('&').firstOrNull { it.startsWith("$name=") }?.substringAfter('=')?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
+}
+
+internal fun obj(vararg fields: Pair<String, Any?>): JSONObject =
+    JSONObject().apply { fields.forEach { (name, value) -> put(name, value ?: JSONObject.NULL) } }
+
+internal fun arr(items: Iterable<Any?>): JSONArray = JSONArray().apply { items.forEach { put(it ?: JSONObject.NULL) } }
+
+/** The demo speaks Hungarian or English, like the app. */
+internal fun say(en: String, hu: String): String = if (java.util.Locale.getDefault().language == "hu") hu else en
+
+internal fun art(kind: String, seed: Int) = "${ServerConfig.DEMO_URL}art/$kind/$seed"

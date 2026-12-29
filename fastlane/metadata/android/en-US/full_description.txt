@@ -1,0 +1,34 @@
+Hussarr brings the services on your home server together in one fast, clear app. It is a remote control for software you already run; it does not contain or provide any media itself.
+
+LIBRARY (Sonarr, Radarr)
+• Browse, filter and add TV shows and movies
+• Ratings, cast, episodes, file details and history
+• Upcoming episodes on the dashboard and in a home screen widget
+
+DOWNLOADS (qBittorrent, SABnzbd)
+• Follow, stop, resume and delete downloads
+• See why something in the queue is stuck
+
+PHOTOS (Immich, read-only)
+• Photos and videos by month, album, person and memory
+• Search by content, and filters for place, period, camera and more
+• Five layouts, zoom, slideshow and video playback
+• Nothing is saved to your phone
+
+SERVER (Unraid 7)
+• Processor, memory, network, temperature, disks, shares and UPS
+• Start, stop and update containers, control virtual machines
+
+AND MORE
+• A home page you arrange yourself
+• Prowlarr, Jackett, Bazarr, Seerr, Emby and Jellyfin
+• Notifications for finished and failed downloads
+• A second address per server for when you are away
+• App lock, light and dark theme, encrypted backup
+
+PRIVATE BY DESIGN
+No accounts, no ads, no tracking. The app talks to the servers you add and loads artwork from the addresses they supply, and your API keys are encrypted on your phone. The source code is public under the GPL-3.0 license.
+
+You need at least one of the services above, running on your own server. No server yet? Tap "Try the demo" to look around with invented data.
+
+Hussarr is an independent project. It is not affiliated with or endorsed by the services it connects to; their names belong to their owners.

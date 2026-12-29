@@ -1,0 +1,3 @@
+• Testreszabható kezdőlap: részek és szolgáltatások sorrendje és elrejtése, kis csempék, legújabb fotók, szerver terhelése.
+• A nyelv a Beállításokban választható: angol vagy magyar.
+• Új oldal: így támogathatod a projektet.

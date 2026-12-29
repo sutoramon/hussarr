@@ -1,0 +1,2 @@
+• New: Immich photos, read-only. Timeline, albums, zoomable viewer and server status.
+• Privacy and license pages in Settings.

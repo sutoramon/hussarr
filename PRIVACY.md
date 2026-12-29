@@ -1,0 +1,61 @@
+# Hussarr privacy policy
+
+Last updated: 28 December 2026 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
+
+Hussarr has no servers of its own, no accounts, no ads and no tracking. The developer receives no data from the app.
+
+## Your servers
+
+The app connects only to the addresses you enter, and sends them the API key or password you entered for them. If an address starts with http://, this traffic is not encrypted.
+
+## On your phone
+
+Server addresses and settings are stored on the phone. API keys and passwords are encrypted with a key held by Android. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.
+
+## Photos
+
+Photos and videos from Immich are only shown. They are kept in memory while the app runs and are not saved to the phone.
+
+## Other services
+
+Posters and cast photos come from the image addresses your servers supply, such as TMDB or TheTVDB. Those services see your IP address, as with any web page. Links open in your browser.
+
+## Deleting your data
+
+Delete a server in Settings, or uninstall the app to remove everything.
+
+## Contact
+
+Questions and requests: [GitHub issues](https://github.com/sutoramon/hussarr/issues)
+
+---
+
+# Hussarr adatvédelmi tájékoztató
+
+Utolsó módosítás: 2026. december 28.
+
+A Hussarrnak nincs saját szervere, nincs benne regisztráció, reklám vagy követés. A fejlesztő semmilyen adatot nem kap az appból.
+
+## A szervereid
+
+Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított.
+
+## A telefonodon
+
+A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat és jelszavakat az Android által őrzött kulcs titkosítja. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.
+
+## Fotók
+
+Az Immich fotóit és videóit az app csak megjeleníti. Futás közben a memóriában vannak, a telefonra nem mentődnek.
+
+## Más szolgáltatások
+
+A poszterek és a szereplők képei a szervereid által megadott képcímekről töltődnek be, például a TMDB-ről vagy a TheTVDB-ről. Ezek a szolgáltatások látják az IP-címedet, mint bármelyik weboldalnál. A linkek a böngésződben nyílnak meg.
+
+## Az adataid törlése
+
+Egy szervert a Beállításokban törölhetsz, az app eltávolításával pedig minden adat törlődik.
+
+## Kapcsolat
+
+Kérdések és kérések: [GitHub issues](https://github.com/sutoramon/hussarr/issues)

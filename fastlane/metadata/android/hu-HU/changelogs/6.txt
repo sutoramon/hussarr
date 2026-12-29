@@ -1,0 +1,2 @@
+• Új: Immich-fotók, csak olvasásra. Idővonal, albumok, nagyítható néző és szerverállapot.
+• Adatvédelmi és licencoldal a Beállításokban.
