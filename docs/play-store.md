@@ -7,7 +7,6 @@ Everything the store asks for is prepared here. Policies change, so compare with
 - [ ] Choose the account type. New personal accounts must run a closed test with at least 12 testers for 14 days
       in a row before production ([details](https://support.google.com/googleplay/android-developer/answer/14151465)).
 - [ ] Check that the name "Hussarr" is free, on Play and as a trademark.
-- [ ] Add an e-mail address to both contact sections of `PRIVACY.md` and to `hussarr.contactEmail` in `gradle.properties`.
 - [ ] Use a public address of `PRIVACY.md` as the privacy policy in Play Console.
 - [ ] Decide on the application id. `app.hussarr` can never change after the first upload.
 - [ ] Create an upload key, fill in `keystore.properties` (see the README) and keep a copy of both somewhere safe.

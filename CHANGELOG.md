@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- The support page has its real addresses: source code, problem reports, e-mail and Ko-fi.
+
 ## 0.8.0
 
 - Home can be customized: reorder or hide sections and services, use small tiles, and add the latest photos and

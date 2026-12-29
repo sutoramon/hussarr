@@ -26,7 +26,7 @@ Delete a server in Settings, or uninstall the app to remove everything.
 
 ## Contact
 
-Questions and requests: [GitHub issues](https://github.com/sutoramon/hussarr/issues)
+Questions and requests: [sramondev@gmail.com](mailto:sramondev@gmail.com) or [GitHub issues](https://github.com/sutoramon/hussarr/issues)
 
 ---
 
@@ -58,4 +58,4 @@ Egy szervert a Beállításokban törölhetsz, az app eltávolításával pedig 
 
 ## Kapcsolat
 
-Kérdések és kérések: [GitHub issues](https://github.com/sutoramon/hussarr/issues)
+Kérdések és kérések: [sramondev@gmail.com](mailto:sramondev@gmail.com) vagy [GitHub issues](https://github.com/sutoramon/hussarr/issues)
