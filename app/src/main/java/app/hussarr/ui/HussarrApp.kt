@@ -3,6 +3,7 @@ package app.hussarr.ui
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
+import app.hussarr.Shared
 import app.hussarr.data.ServerType
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.dashboard.DashboardScreen
@@ -66,14 +68,28 @@ enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, va
 }
 
 @Composable
-fun HussarrApp(vm: AppViewModel = viewModel()) {
+fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppViewModel = viewModel()) {
     val types by vm.types.collectAsStateWithLifecycle()
+    // Kept back until it is known which servers there are.
+    var forPage by remember { mutableStateOf<Pair<Destination, Shared>?>(null) }
     var current by rememberSaveable { mutableStateOf(Destination.HOME) }
     var openRequest by remember { mutableStateOf<OpenRequest?>(null) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val screens = rememberSaveableStateHolder()
+    val send = { to: Destination, what: Shared ->
+        forPage = to to what
+        showQueue = false
+        current = to
+        onSharedTaken()
+    }
+    val known = types
+    if (shared != null && known != null) {
+        val targets = targets(shared, known)
+        if (targets.size == 1) LaunchedEffect(shared) { send(targets.single(), shared) } else ShareDialog(targets, onSharedTaken) { send(it, shared) }
+    }
+    fun shareFor(page: Destination) = forPage?.takeIf { it.first == page }?.second
     val openMenu: () -> Unit = { scope.launch { drawer.open() } }
 
     // Handlers composed later win: open drawer, then the screen's own, then back to home.
@@ -82,7 +98,7 @@ fun HussarrApp(vm: AppViewModel = viewModel()) {
     ModalNavigationDrawer(
         drawerState = drawer,
         drawerContent = {
-            DrawerContent(current, types) {
+            DrawerContent(current, types.orEmpty()) {
                 current = it
                 scope.launch { drawer.close() }
             }
@@ -107,11 +123,11 @@ fun HussarrApp(vm: AppViewModel = viewModel()) {
                     onRequestHandled = { openRequest = null },
                 )
                 Destination.DOWNLOADS -> key(showQueue) {
-                    DownloadsScreen(openMenu, { current = Destination.SETTINGS }, showQueue)
+                    DownloadsScreen(openMenu, { current = Destination.SETTINGS }, showQueue, shareFor(Destination.DOWNLOADS), { forPage = null })
                 }
                 Destination.SEARCH -> SearchScreen(openMenu, { current = Destination.SETTINGS })
-                Destination.PHOTOS -> PhotosScreen(openMenu)
-                Destination.DOCUMENTS -> DocumentsScreen(openMenu)
+                Destination.PHOTOS -> PhotosScreen(openMenu, shareFor(Destination.PHOTOS), { forPage = null })
+                Destination.DOCUMENTS -> DocumentsScreen(openMenu, shareFor(Destination.DOCUMENTS), { forPage = null })
                 Destination.UNRAID -> UnraidScreen(openMenu)
                 Destination.REQUESTS -> RequestsScreen(openMenu)
                 Destination.SUBTITLES -> SubtitlesScreen(openMenu)

@@ -97,6 +97,9 @@ internal fun PhotoList(
     fun press(index: Int) {
         if (selectable) timeline.photoAt(index)?.let(actions.onToggle)
     }
+    /** Everything from [start] on, once it is all loaded. */
+    fun group(start: Int, count: Int): List<Photo>? =
+        if (selectable) (start until start + count).map { timeline.photoAt(it) ?: return null } else null
     fun selected(index: Int): Boolean? = if (selecting) timeline.photoAt(index)?.id in state.selected else null
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.value
@@ -137,17 +140,12 @@ internal fun PhotoList(
             }
             items(rows, key = { it.key }, contentType = { it::class }) { row ->
                 when (row) {
-                    is PhotoRow.MonthTitle -> Text(
-                        monthName(row.month.date),
-                        Modifier.padding(start = 16.dp, top = 18.dp, bottom = 8.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    is PhotoRow.DayTitle -> Text(
-                        dayName(row.day),
-                        Modifier.padding(start = 16.dp, top = 8.dp, bottom = 6.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    is PhotoRow.MonthTitle -> GroupTitle(group(row.start, row.month.count), state, actions.onToggleAll, Modifier.padding(start = 16.dp, top = 18.dp, bottom = 8.dp)) {
+                        Text(monthName(row.month.date), style = MaterialTheme.typography.titleMedium)
+                    }
+                    is PhotoRow.DayTitle -> GroupTitle(group(row.start, row.count), state, actions.onToggleAll, Modifier.padding(start = 16.dp, top = 8.dp, bottom = 6.dp)) {
+                        Text(dayName(row.day), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     is PhotoRow.Strip -> {
                         LaunchedEffect(row.month) { actions.onNeed(row.month) }
                         Row(horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP.dp)) {
@@ -169,6 +167,28 @@ internal fun PhotoList(
                 }
             }
         }
+    }
+}
+
+/** The title of a day or month, with a mark for all of its [photos] while photos are being selected. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GroupTitle(photos: List<Photo>?, state: PhotosUiState, onToggle: (List<Photo>) -> Unit, modifier: Modifier, title: @Composable () -> Unit) {
+    val selecting = state.selected.isNotEmpty()
+    val label = stringResource(R.string.select_all)
+    val all = photos != null && photos.all { it.id in state.selected }
+    Row(
+        Modifier.fillMaxWidth()
+            .then(
+                if (photos == null) Modifier else Modifier.combinedClickable(
+                    selecting, label, Role.Button, label, { onToggle(photos) }, onClick = { onToggle(photos) },
+                ).semantics { if (selecting) selected = all },
+            )
+            .then(modifier).padding(end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { title() }
+        if (selecting && photos != null) SelectionMark(all, Modifier)
     }
 }
 

@@ -1,21 +1,25 @@
 package app.hussarr.ui.downloads
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.hussarr.R
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
+import app.hussarr.net.ApiException
 import app.hussarr.net.ArrClient
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.DownloadJob
 import app.hussarr.net.QueueEntry
 import app.hussarr.net.QueueState
+import app.hussarr.net.SpeedLimits
 import app.hussarr.net.Speeds
 import app.hussarr.net.apiCall
 import app.hussarr.ui.common.ServerSelection
 import app.hussarr.ui.common.UiText
+import app.hussarr.ui.common.pickedFile
 import app.hussarr.ui.common.toUiText
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,6 +51,10 @@ data class DownloadsUiState(
     val queue: List<QueueItem>? = null,
     val queueError: UiText? = null,
     val message: UiText? = null,
+    /** Of the chosen client; empty until they are asked for. */
+    val categories: List<String> = emptyList(),
+    val limits: SpeedLimits? = null,
+    val adding: NewDownload? = null,
 ) {
     val shown: List<DownloadJob>
         get() = jobs.orEmpty().filter {
@@ -84,8 +92,55 @@ class DownloadsViewModel(app: Application) : AndroidViewModel(app) {
         show(server)
     }
 
-    private fun show(server: ServerConfig?) =
-        _state.update { it.copy(server = server, jobs = null, speeds = null, error = null) }
+    private fun show(server: ServerConfig?) {
+        _state.update { it.copy(server = server, jobs = null, speeds = null, error = null, categories = emptyList(), limits = null) }
+        if (server == null) return
+        viewModelScope.launch {
+            // Both are extras: without them their buttons are missing.
+            val client = DownloadClient.of(server)
+            launch { apiCall { client.categories() }.onSuccess { list -> _state.update { if (it.server == server) it.copy(categories = list) else it } } }
+            launch { apiCall { client.limits() }.onSuccess { l -> _state.update { if (it.server == server) it.copy(limits = l) else it } } }
+        }
+    }
+
+    fun setLimits(limits: SpeedLimits) {
+        act(R.string.limit_changed) { setLimits(limits) }
+        _state.update { it.copy(limits = limits) }
+    }
+
+    fun setCategory(job: DownloadJob, category: String) = act(R.string.category_changed) { setCategory(job.id, category) }
+
+    /** The content of a shared file, until it is sent. */
+    private var content: ByteArray? = null
+
+    fun startAdding(link: String = "") {
+        content = null
+        _state.update { it.copy(adding = NewDownload(link)) }
+    }
+
+    fun startAdding(file: Uri) {
+        viewModelScope.launch {
+            apiCall {
+                val picked = pickedFile(getApplication(), file)
+                if (picked.size > MAX_FILE) throw ApiException.Rejected()
+                picked.name to picked.open().use { it.readBytes() }
+            }.onSuccess { (name, bytes) ->
+                content = bytes
+                _state.update { it.copy(adding = NewDownload(file = name)) }
+            }.onFailure { _state.update { it.copy(message = UiText(R.string.file_unreadable)) } }
+        }
+    }
+
+    fun cancelAdding() {
+        content = null
+        _state.update { it.copy(adding = null) }
+    }
+
+    fun add(new: NewDownload) {
+        val file = content
+        cancelAdding()
+        act(R.string.download_added) { if (file != null) addFile(new.file.orEmpty(), file, new.category) else add(new.link, new.category) }
+    }
 
     /** Runs only while the screen collects it; restarts when the servers change. */
     suspend fun poll() {
@@ -162,4 +217,9 @@ class DownloadsViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun messageShown() = _state.update { it.copy(message = null) }
+
+    private companion object {
+        /** Torrent and NZB files are small; anything larger is something else. */
+        const val MAX_FILE = 20L * 1024 * 1024
+    }
 }

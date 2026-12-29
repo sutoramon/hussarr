@@ -39,6 +39,9 @@ class MainActivity : ComponentActivity() {
         if (it.resultCode == RESULT_OK) unlocked()
     }
 
+    /** Not taken again after the phone is turned. */
+    private var shared by mutableStateOf<Shared?>(null)
+
     private lateinit var shownLanguage: LanguageChoice
 
     override fun attachBaseContext(newBase: Context) {
@@ -49,6 +52,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) shared = Shared.from(intent)
         setContent {
             val settings by store.settings.collectAsStateWithLifecycle()
             val dark = when (settings.theme) {
@@ -78,7 +82,7 @@ class MainActivity : ComponentActivity() {
             }
             val content = rememberSaveableStateHolder()
             HussarrTheme(dark) {
-                if (locked) LockScreen(::askToUnlock) else content.SaveableStateProvider("app") { HussarrApp() }
+                if (locked) LockScreen(::askToUnlock) else content.SaveableStateProvider("app") { HussarrApp(shared, { shared = null }) }
             }
         }
     }

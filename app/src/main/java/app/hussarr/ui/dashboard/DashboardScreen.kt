@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,7 @@ import app.hussarr.ui.Destination
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
+import app.hussarr.ui.common.ConfirmDialog
 import app.hussarr.ui.common.EmptyState
 import app.hussarr.ui.common.Poster
 import app.hussarr.ui.common.SectionHeader
@@ -116,6 +118,7 @@ fun DashboardScreen(
     } else {
         DashboardContent(
             state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
+            vm::control, vm::messageShown,
         )
     }
 }
@@ -134,10 +137,14 @@ fun DashboardContent(
     layout: HomeLayout = HomeLayout(),
     onCustomize: () -> Unit = {},
     onDiagnose: () -> Unit = {},
+    onControl: (PlayingSession, Boolean) -> Unit = { _, _ -> },
+    onMessageShown: () -> Unit = {},
 ) {
     AppScaffold(
         stringResource(R.string.nav_home),
         onMenu,
+        message = state.message,
+        onMessageShown = onMessageShown,
         subtitle = {
             state.kept.values.minOrNull()?.let {
                 Text(
@@ -181,7 +188,7 @@ fun DashboardContent(
                     // A section without content is left out.
                     when (section) {
                         HomeSection.NEWEST -> if (hero != null) item("hero") { Hero(hero.item) { open(hero) } }
-                        HomeSection.PLAYING -> if (state.nowPlaying.isNotEmpty()) item("playing") { NowPlaying(state.nowPlaying) }
+                        HomeSection.PLAYING -> if (state.nowPlaying.isNotEmpty()) item("playing") { NowPlaying(state.nowPlaying, onControl) }
                         HomeSection.SERVICES -> {
                             val tiles = layout.arrange(servers).filter { it.id !in layout.hiddenTiles }
                             if (tiles.isNotEmpty()) item("services") { Services(tiles, state, layout.compactTiles, onNavigate) }
@@ -369,22 +376,25 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
         }
     }
     val waiting = state.waiting[s.id] ?: 0
+    // What was known before has no version; the reason is above the tiles.
+    val missing = status?.isSuccess != true && state.unreachable.size > 1
+    val plain = if (missing) stringResource(R.string.not_reachable) else statusText(status)
     return when (s.serverType) {
         ServerType.SEERR -> pluralStringResource(R.plurals.requests_waiting, waiting, waiting)
         ServerType.BAZARR -> pluralStringResource(R.plurals.subtitles_missing, waiting, waiting)
         ServerType.IMMICH -> state.photos[s.id]?.let { stringResource(R.string.photo_count, formatCount(it.images)) }
-            ?: statusText(status)
+            ?: plain
         ServerType.PAPERLESS -> state.documents[s.id]?.let { stats ->
             val total = pluralStringResource(R.plurals.document_count, stats.total, formatCount(stats.total))
             val inbox = stats.inbox ?: 0
             if (inbox > 0) "$total · ${stringResource(R.string.in_inbox, formatCount(inbox))}" else total
-        } ?: statusText(status)
+        } ?: plain
         ServerType.SABNZBD -> "↓ ${formatSpeed(state.downSpeeds[s.id] ?: 0)}"
         ServerType.EMBY, ServerType.JELLYFIN -> {
             val playing = state.playing[s.id].orEmpty().size
-            if (playing > 0) pluralStringResource(R.plurals.playing, playing, playing) else statusText(status)
+            if (playing > 0) pluralStringResource(R.plurals.playing, playing, playing) else plain
         }
-        else -> statusText(status)
+        else -> plain
     }
 }
 
@@ -429,7 +439,14 @@ private fun Problems(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NowPlaying(sessions: List<PlayingSession>) {
+private fun NowPlaying(sessions: List<PlayingSession>, onControl: (PlayingSession, Boolean) -> Unit) {
+    var stopping by remember { mutableStateOf<PlayingSession?>(null) }
+    stopping?.let { s ->
+        ConfirmDialog(
+            stringResource(R.string.stop_playing_title), listOf(s.title, s.user, s.device).filter { it.isNotBlank() }.joinToString(" · "), stringResource(R.string.stop),
+            { stopping = null },
+        ) { onControl(s, true) }
+    }
     Column {
         SectionHeader(stringResource(R.string.now_playing))
         Group {
@@ -452,6 +469,14 @@ private fun NowPlaying(sessions: List<PlayingSession>) {
                             overflow = TextOverflow.Ellipsis,
                         )
                         LinearProgressIndicator({ s.progress }, Modifier.fillMaxWidth().padding(top = 8.dp), drawStopIndicator = {})
+                    }
+                    if (s.controllable) {
+                        ActionIcon(
+                            if (s.paused) R.drawable.ic_play_arrow else R.drawable.ic_pause,
+                            stringResource(if (s.paused) R.string.resume_playing else R.string.pause_playing),
+                            { onControl(s, false) },
+                        )
+                        ActionIcon(R.drawable.ic_close, stringResource(R.string.stop_playing), { stopping = s })
                     }
                 }
             }

@@ -145,6 +145,7 @@ private fun Rights(can: PhotoRights) {
                 R.string.right_upload to can.upload,
                 R.string.right_albums to (can.createAlbum && can.editAlbum && can.deleteAlbum && can.addToAlbum && can.removeFromAlbum),
                 R.string.right_people to (can.renamePerson && can.mergePeople),
+                R.string.right_share to (can.share && can.seeLinks && can.deleteLinks),
             ).forEach { (label, allowed) ->
                 Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(

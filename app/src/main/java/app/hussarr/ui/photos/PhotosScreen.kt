@@ -38,6 +38,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
+import app.hussarr.Shared
 import app.hussarr.data.AppSettings
 import app.hussarr.data.PhotoLayout
 import app.hussarr.data.ServerConfig
@@ -69,6 +72,8 @@ import app.hussarr.net.PhotoMonth
 import app.hussarr.net.PhotoPerson
 import app.hussarr.net.PhotoPlace
 import app.hussarr.net.PhotoSize
+import app.hussarr.net.SharedLink
+import app.hussarr.shareText
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
@@ -124,13 +129,30 @@ data class PhotosActions(
     val onPickUpload: () -> Unit = {},
     val onCancelUpload: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
+    val onToggleAll: (List<Photo>) -> Unit = {},
+    val onShare: (List<Photo>, PhotoAlbum?, Int?, Boolean) -> Unit = { _, _, _, _ -> },
+    val onLoadLinks: () -> Unit = {},
+    val onDeleteLink: (SharedLink) -> Unit = {},
+    val onSendLink: (String) -> Unit = {},
 )
 
 @Composable
-fun PhotosScreen(onMenu: () -> Unit, vm: PhotosViewModel = viewModel()) {
+fun PhotosScreen(onMenu: () -> Unit, shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: PhotosViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    LaunchedEffect(shared) {
+        if (shared == null) return@LaunchedEffect
+        // What another app shares goes to the library, not to an album that happens to be open.
+        vm.closeAll()
+        picked = shared.files
+        onSharedTaken()
+    }
+    val context = LocalContext.current
+    LaunchedEffect(state.newLink) {
+        state.newLink?.let { shareText(context, it) }
+        vm.linkTaken()
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked = it }
     PhotosContent(
         state,
@@ -143,6 +165,7 @@ fun PhotosScreen(onMenu: () -> Unit, vm: PhotosViewModel = viewModel()) {
             vm::describe, vm::setDate, vm::findPlaces, vm::setPlace,
             onPickUpload = { runCatching { picker.launch(arrayOf("image/*", "video/*")) }.onFailure { vm.noPicker() } },
             vm::cancelUpload, vm::messageShown,
+            vm::toggleAll, vm::share, vm::loadLinks, vm::deleteLink, { shareText(context, it) },
         ),
     )
     // The dialog forgets the choice before it confirms.
@@ -393,11 +416,14 @@ internal fun <T> Loaded(items: List<T>?, error: UiText?, empty: String, onRetry:
 
 @Composable
 private fun AlbumsGrid(server: ServerConfig, state: PhotosUiState, actions: PhotosActions) = Column {
+    var links by remember { mutableStateOf(false) }
+    if (links) LinksSheet(state, actions) { links = false }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Shelf(R.drawable.ic_favorite, R.string.favorites) { actions.onOpenSearch(PhotoFilter(favorites = true)) }
+        if (state.can.seeLinks) Shelf(R.drawable.ic_share, R.string.shared_links) { links = true }
         Shelf(R.drawable.ic_archive, R.string.archive_page, actions.onOpenArchive)
         Shelf(R.drawable.ic_delete, R.string.trash, actions.onOpenTrash)
     }

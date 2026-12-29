@@ -1,11 +1,14 @@
 package app.hussarr.net
 
 import app.hussarr.data.ServerConfig
+import java.util.concurrent.ConcurrentHashMap
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
 
 /** Supports qBittorrent 4.x and 5.x. */
 class QbClient(private val server: ServerConfig) : DownloadClient {
@@ -25,6 +28,7 @@ class QbClient(private val server: ServerConfig) : DownloadClient {
             upSpeed = o.optLong("upspeed"),
             size = o.optLong("size"),
             etaSeconds = o.optLong("eta"),
+            category = o.text("category"),
         )
     }
 
@@ -46,8 +50,37 @@ class QbClient(private val server: ServerConfig) : DownloadClient {
         call("torrents/delete", RestClient.form("hashes" to id, "deleteFiles" to deleteFiles.toString()))
     }
 
-    override fun add(url: String) {
-        if (call("torrents/add", RestClient.form("urls" to url)).trim() == "Fails.") throw ApiException.Rejected()
+    override fun add(url: String, category: String) = added(call("torrents/add", RestClient.form(*listOfNotNull("urls" to url, ("category" to category).takeIf { category.isNotEmpty() }).toTypedArray())))
+
+    override fun addFile(name: String, content: ByteArray, category: String) = added(
+        call(
+            "torrents/add",
+            MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("category", category)
+                .addFormDataPart("torrents", name, content.toRequestBody("application/x-bittorrent".toMediaType()))
+                .build(),
+        ),
+    )
+
+    private fun added(answer: String) {
+        if (answer.trim() == "Fails.") throw ApiException.Rejected()
+    }
+
+    override fun categories(): List<String> = JSONObject(call("torrents/categories")).keys().asSequence().sortedBy { it.lowercase() }.toList()
+
+    override fun setCategory(id: String, category: String) {
+        call("torrents/setCategory", RestClient.form("hashes" to id, "category" to category))
+    }
+
+    /** Older versions say -1 for no limit. */
+    override fun limits(): SpeedLimits {
+        fun limit(path: String) = (call(path).trim().toLongOrNull() ?: 0).coerceAtLeast(0)
+        return SpeedLimits(limit("transfer/downloadLimit"), limit("transfer/uploadLimit"))
+    }
+
+    override fun setLimits(limits: SpeedLimits) {
+        call("transfer/setDownloadLimit", RestClient.form("limit" to "${limits.down}"))
+        call("transfer/setUploadLimit", RestClient.form("limit" to "${limits.up ?: 0}"))
     }
 
     /** 5.0 renamed pause/resume to stop/start; older versions answer 404 to the new names. */

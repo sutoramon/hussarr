@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
+import app.hussarr.Shared
 import app.hussarr.data.ServerConfig
 import app.hussarr.net.LabelKind
 import app.hussarr.net.PaperDocument
@@ -92,11 +95,30 @@ data class DocumentsActions(
     val onUpload: () -> Unit = {},
     val onCancelUpload: () -> Unit = {},
     val onMessageShown: () -> Unit = {},
+    val onStartEdit: (PaperDocument) -> Unit = {},
+    val onChangeEdit: (EditForm) -> Unit = {},
+    val onSaveEdit: () -> Unit = {},
+    val onCancelEdit: () -> Unit = {},
+    val onScan: () -> Unit = {},
+    val onChangeScan: (Scan) -> Unit = {},
+    val onTurnScan: () -> Unit = {},
+    val onNextScan: () -> Unit = {},
+    val onFinishScan: () -> Unit = {},
+    val onCancelScan: () -> Unit = {},
 )
 
 @Composable
-fun DocumentsScreen(onMenu: () -> Unit, vm: DocumentsViewModel = viewModel()) {
+fun DocumentsScreen(onMenu: () -> Unit, shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: DocumentsViewModel = viewModel()) {
+    LaunchedEffect(shared) {
+        if (shared == null) return@LaunchedEffect
+        vm.close()
+        shared.files.firstOrNull()?.let(vm::pick)
+        onSharedTaken()
+    }
     val state by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it) vm.photoTaken() }
+    val scan = { runCatching { camera.launch(scanTarget(context)) }.onFailure { vm.noCamera() }.let {} }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.pick(it) }
     DocumentsContent(
         state,
@@ -105,6 +127,8 @@ fun DocumentsScreen(onMenu: () -> Unit, vm: DocumentsViewModel = viewModel()) {
             // Which files Paperless takes depends on how it is set up, so it decides.
             onPick = { runCatching { picker.launch(arrayOf("*/*")) }.onFailure { vm.noPicker() } },
             vm::changeUpload, vm::upload, vm::cancelUpload, vm::messageShown,
+            vm::startEdit, vm::changeEdit, vm::saveEdit, vm::cancelEdit,
+            onScan = scan, vm::changeScan, vm::turnScan, onNextScan = { vm.nextScan(scan) }, vm::finishScan, vm::cancelScan,
         ),
     )
 }
@@ -113,6 +137,14 @@ fun DocumentsScreen(onMenu: () -> Unit, vm: DocumentsViewModel = viewModel()) {
 fun DocumentsContent(state: DocumentsUiState, actions: DocumentsActions) {
     // Above the choice, so that closing a document leads back to the same place.
     val list = rememberLazyListState()
+    if (state.edit != null) {
+        EditPage(state, state.edit, actions)
+        return
+    }
+    if (state.scan != null) {
+        ScanScreen(state.scan, actions)
+        return
+    }
     val opened = state.opened
     if (opened != null && state.server != null) {
         DocumentViewer(state.server, state, opened, actions)
@@ -129,7 +161,20 @@ fun DocumentsContent(state: DocumentsUiState, actions: DocumentsActions) {
         onMessageShown = actions.onMessageShown,
         floatingActionButton = {
             if (state.canUpload) {
-                FloatingActionButton(actions.onPick) { AppIcon(R.drawable.ic_upload, stringResource(R.string.upload_document)) }
+                var choosing by remember { mutableStateOf(false) }
+                FloatingActionButton({ choosing = true }) {
+                    AppIcon(R.drawable.ic_add, stringResource(R.string.upload_document))
+                    DropdownMenu(choosing, { choosing = false }) {
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.choose_file)) }, { choosing = false; actions.onPick() },
+                            leadingIcon = { AppIcon(R.drawable.ic_upload, null) },
+                        )
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.scan_with_camera)) }, { choosing = false; actions.onScan() },
+                            leadingIcon = { AppIcon(R.drawable.ic_photo_camera, null) },
+                        )
+                    }
+                }
             }
         },
         subtitle = { ServerPicker(state.servers, state.server, actions.onSelectServer) },

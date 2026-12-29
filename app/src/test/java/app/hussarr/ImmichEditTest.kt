@@ -24,18 +24,21 @@ import java.time.ZoneId
 /** Requests that change something, as Immich 4.0.1 documents them. */
 class ImmichEditTest {
     private var trash = true
+    private var domain = ""
     private var permissions = """["all"]"""
     private val server = FakeServer { c ->
         when {
             c.path == "/api/api-keys/me" -> json("""{"permissions":$permissions}""")
             c.path == "/api/server/features" -> json("""{"trash":$trash}""")
-            c.path == "/api/server/config" -> json("""{"trashDays":30}""")
+            c.path == "/api/server/config" -> json("""{"trashDays":30,"externalDomain":"$domain"}""")
             c.path == "/api/assets" && c.method == "POST" -> status(201).setBody("""{"id":"new","status":"created"}""")
             c.path == "/api/albums" -> status(201).setBody("""{"id":"album"}""")
             c.path.endsWith("/assets") && c.path.startsWith("/api/albums/") ->
                 json("""[{"id":"a","success":true},{"id":"b","success":false,"error":"duplicate"},{"id":"c","success":false,"error":"no_permission"}]""")
             c.path == "/api/people/merge" -> json("""[{"id":"1","success":true},{"id":"2","success":true}]""")
             c.path == "/api/search/places" -> json("""[{"name":"Bled","admin1name":"Radovljica","latitude":46.37,"longitude":14.11},{"name":"Broken"}]""")
+            c.path == "/api/shared-links" && c.method == "GET" -> json("[$OLD_LINK]")
+            c.path == "/api/shared-links" -> status(201).setBody(NEW_LINK)
             c.path == "/api/trash/restore/assets" -> json("""{"count":1}""")
             else -> status(204)
         }
@@ -151,5 +154,36 @@ class ImmichEditTest {
         assertEquals(6, left.matches)
         assertEquals(t, t.without(setOf("unknown")))
         assertEquals(listOf(false, true), t.change(setOf("b")) { it.copy(favorite = true) }.photos.getValue("2026-12-01").map { it.favorite })
+    }
+
+    @Test
+    fun `photos and albums are shared with links`() {
+        val base = server.config(ServerType.IMMICH).baseUrl
+        val expires = Instant.parse("2027-01-06T10:00:00Z")
+        val link = client.share(listOf("a", "b"), null, expires, download = false)
+        val body = JSONObject(server.calls.last { it.method == "POST" }.body)
+        assertEquals(listOf("INDIVIDUAL", "2027-01-06T10:00:00Z", false, false), listOf("type", "expiresAt", "allowDownload", "showMetadata").map(body::get))
+        assertEquals("$base/share/k1", link.url)
+        assertEquals(expires, link.expires)
+        assertEquals(2, link.count)
+
+        domain = "https://photos.example.org"
+        client.share(emptyList(), "album", null, download = true)
+        val album = JSONObject(server.calls.last { it.method == "POST" }.body)
+        assertEquals("ALBUM" to "album", album.getString("type") to album.getString("albumId"))
+        assertTrue(album.isNull("expiresAt") && !album.has("assetIds"))
+        val old = client.links().single()
+        assertEquals("https://photos.example.org/s/summer", old.url)
+        assertEquals("Summer" to 40, old.album to old.count)
+        assertNull(old.expires)
+        client.deleteLink("l2")
+        assertEquals("DELETE" to "/api/shared-links/l2", last.method to last.path)
+    }
+
+    private companion object {
+        const val NEW_LINK =
+            """{"id":"l1","key":"k1","slug":null,"type":"INDIVIDUAL","assets":[{},{}],"expiresAt":"2027-01-06T10:00:00.000Z","allowDownload":false,"createdAt":"2026-12-30T10:00:00.000Z"}"""
+        const val OLD_LINK =
+            """{"id":"l2","key":"k2","slug":"summer","type":"ALBUM","assets":[],"album":{"albumName":"Summer","assetCount":40},"expiresAt":null,"allowDownload":true,"createdAt":"2026-08-30T10:00:00.000Z"}"""
     }
 }

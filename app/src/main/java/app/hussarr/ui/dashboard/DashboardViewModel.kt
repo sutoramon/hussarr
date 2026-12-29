@@ -35,6 +35,8 @@ import app.hussarr.net.UnraidLoad
 import app.hussarr.net.UnraidStorage
 import app.hussarr.net.apiCall
 import app.hussarr.net.probe
+import app.hussarr.ui.common.UiText
+import app.hussarr.ui.common.toUiText
 import app.hussarr.widget.UpcomingWidget
 import app.hussarr.widget.WidgetContent
 import java.time.LocalDate
@@ -57,6 +59,7 @@ data class DashboardUiState(
     val servers: List<ServerConfig>? = null,
     val status: Map<Long, Result<ServiceInfo>> = emptyMap(),
     val refreshing: Boolean = false,
+    val message: UiText? = null,
     /** Servers that are still being looked for; their failures are not final. */
     val trying: Set<Long> = emptySet(),
     /** Servers whose data is from an earlier time, and which. */
@@ -191,6 +194,20 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { if (s.id in it.status) it else it.copy(kept = it.kept + (s.id to time)) }
         loadDetails(s, kept = true) { call -> Snapshot.replay(s.id, call) }
     }
+
+    /** The player reports back a moment later. */
+    fun control(session: PlayingSession, stop: Boolean) {
+        val server = _state.value.run { servers.orEmpty().firstOrNull { session in playing[it.id].orEmpty() } } ?: return
+        viewModelScope.launch {
+            val client = MediaServerClient(server)
+            val result = apiCall { if (stop) client.stop(session.id) else client.setPaused(session.id, !session.paused) }
+            result.onFailure { e -> _state.update { it.copy(message = e.toUiText()) } }
+            delay(1_500)
+            apiCall { client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
+        }
+    }
+
+    fun messageShown() = _state.update { it.copy(message = null) }
 
     fun changeLayout(change: (HomeLayout) -> HomeLayout) = store.update { it.copy(home = change(it.home)) }
 

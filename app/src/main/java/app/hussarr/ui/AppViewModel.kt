@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Knows which kinds of servers exist, so the menu can leave out what would be empty. */
 class AppViewModel(app: Application) : AndroidViewModel(app) {
+    /** Null until the database has answered. */
     val types = ServerRepository.from(app).servers
         .map { list -> list.map { it.serverType }.toSet() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet<ServerType>())
+        .stateIn<Set<ServerType>?>(viewModelScope, SharingStarted.Eagerly, null)
 }

@@ -84,7 +84,7 @@ fun DiagnosisScreen(onClose: () -> Unit, vm: DiagnosisViewModel = viewModel()) {
 fun DiagnosisContent(state: DiagnosisUiState, phone: PhoneNetwork.State, onStart: () -> Unit, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     AppScaffold(
-        stringResource(R.string.check_connection),
+        stringResource(R.string.connections),
         {},
         onBack = onClose,
         actions = { ActionIcon(R.drawable.ic_refresh, stringResource(R.string.refresh), onStart) },

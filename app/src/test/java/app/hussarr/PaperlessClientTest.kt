@@ -3,14 +3,17 @@ package app.hussarr
 import app.hussarr.data.ServerType
 import app.hussarr.net.ApiException
 import app.hussarr.net.LabelKind
+import app.hussarr.net.PaperDocument
 import app.hussarr.net.PaperFile
 import app.hussarr.net.PaperFilter
 import app.hussarr.net.PaperStats
 import app.hussarr.net.PaperTask
 import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
+import java.time.LocalDate
 import okhttp3.mockwebserver.MockResponse
 import okio.Buffer
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +21,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class PaperlessClientTest {
     private val page = """{"count":61,"next":"http://internal/api/documents/?page=2","previous":null,"results":[
@@ -152,11 +154,11 @@ class PaperlessClientTest {
 
     @Test
     fun `permission to upload is known beforehand`() {
-        fun can(body: String) = paperless { json(body) }.client().canUpload()
+        fun can(body: String) = paperless { json(body) }.client().rights()?.add
         assertEquals(true, can("""{"user":{"is_superuser":false},"permissions":["view_document","add_document"]}"""))
         assertEquals(true, can("""{"user":{"is_superuser":true},"permissions":[]}"""))
         assertEquals(false, can("""{"user":{"is_superuser":false},"permissions":["view_document"]}"""))
-        assertNull(paperless { status(403) }.client().canUpload())
+        assertNull(paperless { status(403) }.client().rights()?.add)
     }
 
     @Test
@@ -164,5 +166,32 @@ class PaperlessClientTest {
         val server = paperless { c -> if (c.path == "/api/statistics/") json("""{"documents_total":5}""") else json(page) }
         server.client().run { version(); stats(); search(PaperFilter("x")); LabelKind.entries.forEach(::labels); thumbnail(1); file(1) }
         assertTrue(server.calls.all { it.method == "GET" })
+    }
+
+    @Test
+    fun `only what was changed is sent`() {
+        val answer = """{"id":7,"title":"Water bill","correspondent":null,"document_type":null,"tags":[4,9],"created":"2026-03-05","archive_serial_number":12,"user_can_change":false}"""
+        val server = paperless { if (it.method == "PATCH") json(answer) else json(page) }
+        val old = server.client().search(PaperFilter()).documents.first()
+        val new = server.client().change(old, old.copy(title = "Water bill ", correspondent = null, tags = listOf(4, 9), archiveNumber = 12))
+        val call = server.calls.last()
+        assertEquals("PATCH" to "/api/documents/7/", call.method to call.path)
+        val body = JSONObject(call.body)
+        assertEquals(setOf("title", "correspondent", "tags", "archive_serial_number"), body.keys().asSequence().toSet())
+        assertTrue(body.isNull("correspondent"))
+        assertEquals("Water bill", body.getString("title"))
+        assertEquals(12L, new.archiveNumber)
+        assertFalse(new.canChange)
+        // Nothing to do, nothing sent.
+        assertEquals(old, server.client().change(old, old.copy(tags = old.tags.reversed())))
+        assertEquals(2, server.calls.size)
+    }
+
+    @Test
+    fun `a refused change says why`() {
+        val server = paperless { status(400).setBody("""{"archive_serial_number":["Document with this Archive Serial Number already exists."]}""") }
+        val document = PaperDocument(1, "a", null, null, emptyList(), null, null, 1, "", null)
+        val error = assertThrows(ApiException.Server::class.java) { server.client().change(document, document.copy(archiveNumber = 3)) }
+        assertTrue(error.detail.startsWith("Document with this"))
     }
 }

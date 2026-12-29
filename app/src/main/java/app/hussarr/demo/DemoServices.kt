@@ -7,18 +7,19 @@ import java.time.temporal.ChronoUnit
 /** qBittorrent, and the search of Prowlarr. Only things that anyone may share. */
 internal object DemoDownloads {
     private val started = System.currentTimeMillis()
+    private val limits = longArrayOf(20L * 1024 * 1024, 0)
     private val torrents = linkedMapOf<String, JSONObject>()
 
     init {
-        add("linux-distribution-26.10-desktop-amd64.iso", 6_100_000_000, 0.42, "downloading", 8_600_000, 210_000)
+        add("linux-distribution-26.10-desktop-amd64.iso", 6_100_000_000, 0.42, "downloading", 8_600_000, 210_000, "linux")
         add("open-movie-project-4k-master.mkv", 14_800_000_000, 0.11, "stalledDL", 0, 0)
         add("public-domain-audiobooks", 3_200_000_000, 1.0, "uploading", 0, 1_400_000)
         add("open-map-data-europe.tar", 28_000_000_000, 0.37, "stoppedDL", 0, 0)
     }
 
-    private fun add(name: String, size: Long, progress: Double, state: String, down: Long, up: Long) {
+    private fun add(name: String, size: Long, progress: Double, state: String, down: Long, up: Long, category: String = "") {
         val id = "demo${torrents.size + 1}"
-        torrents[id] = obj("hash" to id, "name" to name, "size" to size, "progress" to progress, "state" to state, "dlspeed" to down, "upspeed" to up, "eta" to 8_640_000, "completion_on" to 0)
+        torrents[id] = obj("hash" to id, "name" to name, "size" to size, "progress" to progress, "state" to state, "dlspeed" to down, "upspeed" to up, "eta" to 8_640_000, "completion_on" to 0, "category" to category)
     }
 
     fun answer(call: DemoCall): Any {
@@ -29,8 +30,14 @@ internal object DemoDownloads {
             "transfer/info" -> return obj("dl_info_speed" to torrents.values.sumOf { it.getLong("dlspeed") }, "up_info_speed" to torrents.values.sumOf { it.getLong("upspeed") })
             "torrents/stop" -> ids.forEach { torrents[it]?.run { put("state", if (getDouble("progress") < 1) "stoppedDL" else "stoppedUP"); put("dlspeed", 0); put("upspeed", 0) } }
             "torrents/start" -> ids.forEach { torrents[it]?.run { if (getDouble("progress") < 1) { put("state", "downloading"); put("dlspeed", 5_200_000) } else { put("state", "uploading"); put("upspeed", 900_000) } } }
+            "torrents/categories" -> return obj("linux" to obj(), "media" to obj())
+            "torrents/setCategory" -> ids.forEach { torrents[it]?.put("category", call.form("category")) }
+            "transfer/downloadLimit" -> return "${limits[0]}"
+            "transfer/uploadLimit" -> return "${limits[1]}"
+            "transfer/setDownloadLimit" -> limits[0] = call.form("limit").toLong()
+            "transfer/setUploadLimit" -> limits[1] = call.form("limit").toLong()
             "torrents/delete" -> ids.forEach(torrents::remove)
-            "torrents/add" -> add(say("added-in-the-demo.iso", "a-demoban-hozzaadva.iso"), 2_400_000_000, 0.0, "downloading", 6_300_000, 0)
+            "torrents/add" -> add(say("added-in-the-demo.iso", "a-demoban-hozzaadva.iso"), 2_400_000_000, 0.0, "downloading", 6_300_000, 0, call.form("category"))
             else -> return Unit
         }
         return "Ok."
@@ -66,17 +73,23 @@ internal object DemoDownloads {
 /** Jellyfin, Seerr and Bazarr. */
 internal object DemoOthers {
     private val decided = mutableSetOf<Long>()
+    private var paused = false
+    private var stopped = false
 
     fun answer(call: DemoCall): Any {
         val path = call.path
         return when {
             path == "System/Info" -> obj("Version" to "10.11.2")
-            path == "Sessions" -> arr(
+            path.startsWith("Sessions/demo/Playing/") -> obj().also {
+                paused = path.endsWith("/Pause")
+                stopped = path.endsWith("/Stop")
+            }
+            path == "Sessions" -> if (stopped) arr(emptyList<Any>()) else arr(
                 listOf(
                     obj(
-                        "UserName" to "Anna", "DeviceName" to say("Living room TV", "Nappali TV"),
+                        "Id" to "demo", "SupportsRemoteControl" to true, "UserName" to "Anna", "DeviceName" to say("Living room TV", "Nappali TV"),
                         "NowPlayingItem" to obj("SeriesName" to DemoLibrary.titles[0], "Name" to say("The Pier", "A móló"), "ParentIndexNumber" to 3, "IndexNumber" to 4, "RunTimeTicks" to 1000),
-                        "PlayState" to obj("PositionTicks" to 420, "IsPaused" to false),
+                        "PlayState" to obj("PositionTicks" to 420, "IsPaused" to paused),
                     ),
                 ),
             )

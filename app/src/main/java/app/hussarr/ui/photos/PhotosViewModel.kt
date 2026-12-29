@@ -28,11 +28,17 @@ import app.hussarr.net.PhotoSize
 import app.hussarr.net.PhotoSuggestion
 import app.hussarr.net.PhotoUpload
 import app.hussarr.net.PhotoUploaded
+import app.hussarr.net.SharedLink
 import app.hussarr.net.apiCall
 import app.hussarr.ui.common.ServerSelection
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.pickedFile
 import app.hussarr.ui.common.toUiText
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -42,10 +48,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 enum class PhotosTab { TIMELINE, ALBUMS, PEOPLE, SERVER }
 
@@ -102,6 +104,10 @@ data class PhotosUiState(
     val upload: UploadProgress? = null,
     /** Found for the text in the dialog for places; null while there is none. */
     val places: List<PhotoPlace>? = null,
+    /** Null until loaded. */
+    val links: List<SharedLink>? = null,
+    /** Just made, to be handed to another app. */
+    val newLink: String? = null,
     val message: UiText? = null,
 ) {
     val current: Timeline get() = opened ?: timeline
@@ -283,6 +289,11 @@ class PhotosViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openAlbum(album: PhotoAlbum) = open(PhotoSource.Album(album))
 
+    fun closeAll() {
+        closeViewer()
+        close()
+    }
+
     fun openArchive() = open(PhotoSource.Archive)
 
     fun openTrash() = open(PhotoSource.Trash)
@@ -402,6 +413,11 @@ class PhotosViewModel(app: Application) : AndroidViewModel(app) {
         s.copy(selected = if (photo.id in s.selected) s.selected - photo.id else s.selected + (photo.id to photo))
     }
 
+    /** A whole day or month: marks it, or lets it go when all of it is marked. */
+    fun toggleAll(photos: List<Photo>) = _state.update { s ->
+        s.copy(selected = if (photos.all { it.id in s.selected }) s.selected - photos.map { it.id }.toSet() else s.selected + photos.associateBy { it.id })
+    }
+
     fun clearSelection() = _state.update { it.copy(selected = emptyMap()) }
 
     fun messageShown() = _state.update { it.copy(message = null) }
@@ -512,6 +528,30 @@ class PhotosViewModel(app: Application) : AndroidViewModel(app) {
             s.copy(opened = if (open) null else s.opened, albums = s.albums?.filter { it.id != album.id }, message = UiText(R.string.album_deleted, album.name))
         }
         loadAlbums(server)
+    }
+
+    /** [days] is how long the link works, or null for ever. */
+    fun share(photos: List<Photo>, album: PhotoAlbum?, days: Int?, download: Boolean) {
+        val expires = days?.let { Instant.now().plus(it.toLong(), ChronoUnit.DAYS) }
+        edit({ it.share(photos.map { p -> p.id }, album?.id, expires, download) }) { _, link ->
+            finish(null)
+            _state.update { it.copy(newLink = link.url, links = it.links?.let { list -> listOf(link) + list }) }
+        }
+    }
+
+    fun linkTaken() = _state.update { it.copy(newLink = null) }
+
+    fun loadLinks() {
+        val server = _state.value.server ?: return
+        viewModelScope.launch {
+            apiCall { ImmichClient(server).links() }
+                .onSuccess { list -> _state.update { if (it.server == server) it.copy(links = list) else it } }
+                .onFailure { e -> _state.update { it.copy(links = it.links.orEmpty(), message = e.toUiText()) } }
+        }
+    }
+
+    fun deleteLink(link: SharedLink) = edit({ it.deleteLink(link.id) }) { _, _ ->
+        _state.update { it.copy(links = it.links?.filter { l -> l.id != link.id }, message = UiText(R.string.link_deleted)) }
     }
 
     fun renamePerson(person: PhotoPerson, name: String) = edit({ it.renamePerson(person.id, name) }) { server, _ ->

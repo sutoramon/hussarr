@@ -12,7 +12,7 @@ sealed interface PhotoRow {
 
     data class MonthTitle(override val key: String, override val start: Int, val month: PhotoMonth) : PhotoRow
 
-    data class DayTitle(override val key: String, override val start: Int, val day: LocalDate) : PhotoRow
+    data class DayTitle(override val key: String, override val start: Int, val day: LocalDate, val count: Int) : PhotoRow
 
     /** Photos side by side. Their [widths] and the [height] are in dp. */
     data class Strip(override val key: String, override val start: Int, val month: PhotoMonth, val widths: List<Float>, val height: Float) : PhotoRow
@@ -35,7 +35,7 @@ fun photoRows(timeline: Timeline, layout: PhotoLayout, byDay: Boolean, width: Fl
         val groups = if (byDay && photos != null && month.key.isNotEmpty()) days(photos) else listOf(null to month.count)
         var offset = 0
         groups.forEach { (day, count) ->
-            if (day != null) rows += PhotoRow.DayTitle("day-${month.key}-$offset", position + offset, day)
+            if (day != null) rows += PhotoRow.DayTitle("day-${month.key}-$offset", position + offset, day, count)
             rows += strips(month, position, offset, count, photos, layout, width)
             offset += count
         }

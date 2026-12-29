@@ -66,7 +66,14 @@ internal fun DocumentViewer(server: ServerConfig, state: DocumentsUiState, opene
         document.title.ifBlank { stringResource(R.string.no_title) },
         {},
         onBack = actions.onClose,
-        actions = { ActionIcon(R.drawable.ic_info, stringResource(R.string.details), { info = true }) },
+        message = state.message,
+        onMessageShown = actions.onMessageShown,
+        actions = {
+            if (state.canChange && document.canChange) {
+                ActionIcon(R.drawable.ic_edit, stringResource(R.string.edit), { actions.onStartEdit(document) })
+            }
+            ActionIcon(R.drawable.ic_info, stringResource(R.string.details), { info = true })
+        },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (val file = opened.file) {

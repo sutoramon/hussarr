@@ -1,6 +1,9 @@
 package app.hussarr.net
 
 import app.hussarr.data.ServerConfig
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
 /** SABnzbd. Everything is a GET on one address, chosen by the "mode" parameter. */
@@ -30,6 +33,7 @@ class SabClient(private val server: ServerConfig) : DownloadClient {
                 upSpeed = 0,
                 size = (total * 1024 * 1024).toLong(),
                 etaSeconds = parseTimeLeft(o.text("timeleft")),
+                category = o.text("cat").takeIf { it != "*" }.orEmpty(),
             )
         }.orEmpty()
         return Downloads(jobs, Speeds(speed, null))
@@ -54,8 +58,29 @@ class SabClient(private val server: ServerConfig) : DownloadClient {
     override fun delete(id: String, deleteFiles: Boolean) =
         queueAction("delete", id, "del_files" to if (deleteFiles) 1 else 0)
 
-    override fun add(url: String) {
-        call("addurl", "name" to url)
+    override fun add(url: String, category: String) {
+        call("addurl", "name" to url, "cat" to category.ifEmpty { null })
+    }
+
+    override fun addFile(name: String, content: ByteArray, category: String) {
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("nzbfile", name, content.toRequestBody("application/x-nzb".toMediaType()))
+            .build()
+        checked(rest.raw("api", query("addfile", "cat" to category.ifEmpty { null }), body = body) { it.textOrThrow() })
+    }
+
+    /** "*" stands for the default one. */
+    override fun categories(): List<String> = call("get_cats").optJSONArray("categories").strings().filter { it != "*" }
+
+    override fun setCategory(id: String, category: String) {
+        call("change_cat", "value" to id, "value2" to category.ifEmpty { "*" })
+    }
+
+    override fun limits() = SpeedLimits(call("queue", "limit" to 1).optJSONObject("queue")?.text("speedlimit_abs")?.toDoubleOrNull()?.toLong() ?: 0, null)
+
+    /** Small bare numbers would be taken for a percentage. */
+    override fun setLimits(limits: SpeedLimits) {
+        call("config", "name" to "speedlimit", "value" to if (limits.down == 0L) "0" else "${limits.down / 1024}K")
     }
 
     private fun queueAction(name: String, id: String, vararg more: Pair<String, Any?>) {
@@ -63,8 +88,14 @@ class SabClient(private val server: ServerConfig) : DownloadClient {
     }
 
     private fun call(mode: String, vararg params: Pair<String, Any?>): JSONObject {
-        val query = mapOf("mode" to mode, "output" to "json", "apikey" to server.apiKey.trim(), *params)
-        val reply = JSONObject(rest.get("api", query))
+        return checked(rest.get("api", query(mode, *params)))
+    }
+
+    private fun query(mode: String, vararg params: Pair<String, Any?>) =
+        mapOf("mode" to mode, "output" to "json", "apikey" to server.apiKey.trim(), *params)
+
+    private fun checked(answer: String): JSONObject {
+        val reply = JSONObject(answer)
         if (reply.has("status") && !reply.optBoolean("status", true)) {
             val error = reply.text("error")
             throw when {

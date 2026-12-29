@@ -36,6 +36,9 @@ internal class RestClient(
     fun putJson(path: String, json: JSONObject): String =
         raw(path, body = json.toString().toRequestBody(JSON), method = "PUT") { it.textOrThrow() }
 
+    fun patchJson(path: String, json: JSONObject): String =
+        raw(path, body = json.toString().toRequestBody(JSON), method = "PATCH") { it.textOrThrow() }
+
     fun send(method: String, path: String, query: Map<String, Any?> = emptyMap(), timeoutSec: Long = 0) {
         raw(path, query, method = method, timeoutSec = timeoutSec) { it.textOrThrow() }
     }

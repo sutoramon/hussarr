@@ -93,13 +93,27 @@ data class PhotoRights(
     val removeFromAlbum: Boolean = false,
     val renamePerson: Boolean = false,
     val mergePeople: Boolean = false,
+    val share: Boolean = false,
+    val seeLinks: Boolean = false,
+    val deleteLinks: Boolean = false,
     /** The key may delete, but the server has no trash, so this app doesn't. */
     val trashIsOff: Boolean = false,
     /** How long the trash keeps photos, or null when unknown. */
     val trashDays: Int? = null,
 ) {
-    val any: Boolean get() = edit || trash || upload || addToAlbum || removeFromAlbum
+    val any: Boolean get() = edit || trash || share || upload || addToAlbum || removeFromAlbum
 }
+
+/** Lets anyone who has [url] see some photos without signing in. */
+data class SharedLink(
+    val id: String,
+    val url: String,
+    /** The album, or null for single photos, of which there are [count]. */
+    val album: String?,
+    val count: Int,
+    val expires: Instant?,
+    val download: Boolean,
+)
 
 /** A photo or video from the phone. */
 class PhotoUpload(val fileName: String, val mime: String, val size: Long, val sha1: String, val takenAt: Instant, val open: () -> InputStream)
@@ -405,6 +419,9 @@ class ImmichClient(private val server: ServerConfig) {
             removeFromAlbum = may("albumAsset.delete"),
             renamePerson = may("person.update"),
             mergePeople = may("person.merge"),
+            share = may("sharedLink.create"),
+            seeLinks = may("sharedLink.read"),
+            deleteLinks = may("sharedLink.delete"),
             trashIsOff = !trash && may("asset.delete"),
             trashDays = days,
         )
@@ -475,6 +492,38 @@ class ImmichClient(private val server: ServerConfig) {
         if (refused(send("POST", "people/merge", JSONObject().put("ids", JSONArray(listOf(person, other))))) > 0) throw ApiException.Rejected()
     }
 
+    /** Newest first. */
+    fun links(): List<SharedLink> {
+        val base = linkBase()
+        return JSONArray(get("shared-links")).mapObjects { o -> link(o, base) to o.text("createdAt") }.sortedByDescending { it.second }.map { it.first }
+    }
+
+    /** Without [download], Immich also hides where and with what a photo was taken. */
+    fun share(ids: List<String>, album: String?, expires: Instant?, download: Boolean): SharedLink {
+        val body = JSONObject().put("showMetadata", download).put("allowDownload", download)
+            .put("expiresAt", expires?.toString() ?: JSONObject.NULL)
+        if (album != null) body.put("type", "ALBUM").put("albumId", album) else body.put("type", "INDIVIDUAL").put("assetIds", JSONArray(ids))
+        return link(JSONObject(send("POST", "shared-links", body)), linkBase())
+    }
+
+    /** The photos stay; only the link stops working. */
+    fun deleteLink(id: String) {
+        send("DELETE", "shared-links/$id", null)
+    }
+
+    /** The administrator can set an address for links that works from outside. */
+    private fun linkBase(): String =
+        runCatching { JSONObject(get("server/config")).text("externalDomain") }.getOrDefault("").ifBlank { server.baseUrl }.trimEnd('/')
+
+    private fun link(o: JSONObject, base: String) = SharedLink(
+        id = o.text("id"),
+        url = if (o.text("slug").isBlank()) "$base/share/${o.text("key")}" else "$base/s/${o.text("slug")}",
+        album = o.optJSONObject("album")?.text("albumName"),
+        count = o.optJSONObject("album")?.optInt("assetCount") ?: o.optJSONArray("assets")?.length() ?: 0,
+        expires = runCatching { Instant.parse(o.text("expiresAt")) }.getOrNull(),
+        download = o.optBoolean("allowDownload"),
+    )
+
     fun places(name: String): List<PhotoPlace> = JSONArray(get("search/places", mapOf("name" to name.trim()))).mapObjects { o ->
         PhotoPlace(o.text("name"), listOf(o.text("admin2name"), o.text("admin1name")).joined(), o.optDouble("latitude"), o.optDouble("longitude"))
     }.filter { it.latitude.isFinite() && it.longitude.isFinite() }
@@ -540,7 +589,7 @@ class ImmichClient(private val server: ServerConfig) {
         /** For changes, each of which can be left out. */
         val EDIT_PERMISSIONS = listOf(
             "asset.update", "asset.delete", "asset.upload", "album.create", "album.update", "album.delete", "albumAsset.create", "albumAsset.delete",
-            "person.update", "person.merge",
+            "person.update", "person.merge", "sharedLink.create", "sharedLink.read", "sharedLink.delete",
         )
     }
 }

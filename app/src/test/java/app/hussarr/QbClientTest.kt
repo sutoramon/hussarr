@@ -2,9 +2,10 @@ package app.hussarr
 
 import app.hussarr.data.ServerType
 import app.hussarr.net.ApiException
-import app.hussarr.net.QbClient
-import app.hussarr.net.Speeds
 import app.hussarr.net.JobState
+import app.hussarr.net.QbClient
+import app.hussarr.net.SpeedLimits
+import app.hussarr.net.Speeds
 import okhttp3.mockwebserver.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -82,5 +83,27 @@ class QbClientTest {
         assertThrows(ApiException.Unauthorized::class.java) {
             QbClient(server.config(ServerType.QBITTORRENT)).transfer()
         }
+    }
+
+    @Test
+    fun `limits and categories are read and changed`() {
+        val server = FakeServer { call ->
+            when (call.path.substringAfter("/api/v2/")) {
+                "transfer/downloadLimit" -> json("1048576")
+                "transfer/uploadLimit" -> json("-1")
+                "torrents/categories" -> json("""{"movies":{"name":"movies"},"Books":{"name":"Books"}}""")
+                else -> json("Ok.")
+            }
+        }
+        val client = QbClient(server.config(ServerType.QBITTORRENT))
+        assertEquals(SpeedLimits(1048576, 0), client.limits())
+        assertEquals(listOf("Books", "movies"), client.categories())
+        client.setCategory("abc", "")
+        assertEquals("hashes=abc&category=", server.calls.last().body)
+        client.setLimits(SpeedLimits(2048, 0))
+        assertEquals(listOf("limit=2048", "limit=0"), server.calls.takeLast(2).map { it.body })
+        client.addFile("a.torrent", byteArrayOf(1, 2), "movies")
+        assertTrue(server.calls.last().body.contains("name=\"torrents\"; filename=\"a.torrent\""))
+        assertTrue(server.calls.last().body.contains("movies"))
     }
 }

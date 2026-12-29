@@ -219,7 +219,7 @@ class DemoTest {
         assertEquals("%PDF ${long.pages}", String((c.file(long.id) as PaperFile.Pdf).bytes))
         assertTrue(c.thumbnail(long.id).isNotEmpty())
 
-        assertEquals(true, c.canUpload())
+        assertEquals(true, c.rights()?.add)
         val task = c.upload(PaperUpload("a.pdf", "application/pdf", 4, "Brand new", correspondent = 2, tags = setOf(3)) { "%PDF".byteInputStream() })
         assertEquals(PaperTask.Done, c.task(task))
         val added = c.search(PaperFilter()).documents.first()

@@ -25,6 +25,8 @@ data class PaperDocument(
     val pages: Int,
     val fileName: String,
     val archiveNumber: Long?,
+    /** False when it belongs to someone else on the server. */
+    val canChange: Boolean = true,
 )
 
 /** What documents are sorted into. [filter] is the name that a search has for it. */
@@ -91,7 +93,10 @@ sealed interface PaperTask {
     data class Failed(val reason: String) : PaperTask
 }
 
-/** Paperless-ngx. It reads and adds documents; nothing that is there is ever changed or deleted. */
+/** What the user on the server may do; null when it does not tell. */
+data class PaperRights(val add: Boolean, val change: Boolean)
+
+/** Paperless-ngx. It reads, adds and sorts documents; nothing is ever deleted. */
 class PaperlessClient(server: ServerConfig) {
     private val rest = RestClient(
         server,
@@ -167,10 +172,31 @@ class PaperlessClient(server: ServerConfig) {
         }
     }
 
-    /** Whether the user may add documents, or null when the server does not tell. */
-    fun canUpload(): Boolean? = try {
+    /** Sends only what differs, so that nothing is undone that someone else changed meanwhile. */
+    fun change(old: PaperDocument, new: PaperDocument): PaperDocument {
+        val body = JSONObject()
+        fun put(name: String, before: Any?, after: Any?) {
+            if (before != after) body.put(name, after ?: JSONObject.NULL)
+        }
+        put("title", old.title, new.title.trim())
+        put("correspondent", old.correspondent, new.correspondent)
+        put("document_type", old.type, new.type)
+        put("created", old.created?.toString(), new.created?.toString())
+        put("archive_serial_number", old.archiveNumber, new.archiveNumber)
+        if (old.tags.toSet() != new.tags.toSet()) body.put("tags", JSONArray(new.tags))
+        if (body.length() == 0) return old
+        return rest.raw("api/documents/${old.id}/", body = body.toString().toBody(), method = "PATCH", timeoutSec = 30) { r ->
+            // For example an archive number that another document has.
+            if (r.code == 400) throw r.body?.string().orEmpty().firstMessage()?.let { ApiException.Server(it) } ?: ApiException.Http(400)
+            document(JSONObject(r.jsonOrThrow()))
+        }
+    }
+
+    fun rights(): PaperRights? = try {
         val o = JSONObject(get("ui_settings"))
-        o.optJSONObject("user")?.optBoolean("is_superuser") == true || "add_document" in o.optJSONArray("permissions").strings()
+        val all = o.optJSONObject("user")?.optBoolean("is_superuser") == true
+        val some = o.optJSONArray("permissions").strings()
+        PaperRights(all || "add_document" in some, all || "change_document" in some)
     } catch (_: ApiException.Forbidden) {
         null
     }
@@ -227,6 +253,7 @@ class PaperlessClient(server: ServerConfig) {
         pages = if (o.isNull("page_count")) 0 else o.optInt("page_count"),
         fileName = o.text("original_file_name"),
         archiveNumber = o.id("archive_serial_number"),
+        canChange = o.optBoolean("user_can_change", true),
     )
 
     private fun JSONObject.id(name: String): Long? = if (isNull(name)) null else optLong(name)
@@ -252,7 +279,7 @@ class PaperlessClient(server: ServerConfig) {
         private const val MAX_LABELS = 5_000
         private const val API_WITH_TEXT = 10
         private const val FIELDS =
-            "id,title,correspondent,document_type,tags,created,added,page_count,original_file_name,archive_serial_number"
+            "id,title,correspondent,document_type,tags,created,added,page_count,original_file_name,archive_serial_number,user_can_change"
 
         /** A document is held in memory while it is open. */
         internal const val MAX_FILE = 32L * 1024 * 1024

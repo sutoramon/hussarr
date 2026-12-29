@@ -82,6 +82,7 @@ internal object DemoPhotos {
             path == "assets/statistics" -> obj("images" to shots.count { !it.video }, "videos" to shots.count { it.video })
             path == "timeline/buckets" -> arr(scope(call).groupBy { month(it) }.map { (key, list) -> obj("timeBucket" to key, "count" to list.size) })
             path == "timeline/bucket" -> bucket(scope(call).filter { month(it) == call.query("timeBucket") })
+            path == "shared-links" -> arr(links)
             path == "albums" -> arr(albums.map { (id, name) ->
                 val list = album(id)
                 obj(
@@ -103,6 +104,8 @@ internal object DemoPhotos {
         }
     }
 
+    private val links = mutableListOf<JSONObject>()
+
     private fun picture(shot: Shot, large: Boolean, media: DemoPictures?): Any {
         val longest = if (large) 1280 else 320
         val scale = longest.toFloat() / maxOf(shot.width, shot.height)
@@ -120,6 +123,15 @@ internal object DemoPhotos {
             path == "assets" && call.method == "DELETE" -> chosen.forEach { it.kept = Place.TRASH }
             path == "assets" -> return upload(call)
             parts[0] == "assets" -> all.firstOrNull { it.id == parts[1] }?.let { edit(it, body) }
+            path == "shared-links" -> {
+                val album = body.optString("albumId").ifBlank { null }
+                return obj(
+                    "id" to "${links.size + 1}", "key" to "demo-link-${links.size + 1}", "createdAt" to Instant.now().toString(), "expiresAt" to body.text("expiresAt").ifBlank { null },
+                    "allowDownload" to body.optBoolean("allowDownload"), "assets" to (body.optJSONArray("assetIds") ?: arr(emptyList<Any>())),
+                    "album" to album?.let { obj("albumName" to albums[it], "assetCount" to album(it).size) },
+                ).also(links::add)
+            }
+            parts[0] == "shared-links" -> links.removeAll { it.optString("id") == parts[1] }
             path == "trash/restore/assets" -> chosen.forEach { it.kept = Place.TIMELINE }
             path == "albums" -> {
                 val id = "${(albums.keys.maxOfOrNull { it.toInt() } ?: 0) + 1}"

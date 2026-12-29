@@ -69,7 +69,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 
-private enum class PhotoDialog { ALBUM, PLACE, TRASH }
+private enum class PhotoDialog { ALBUM, PLACE, TRASH, SHARE }
 
 /**
  * What can be done with [photos], as icons in a bar: only what the server allows. The same for a
@@ -96,11 +96,12 @@ internal fun RowScope.PhotoButtons(server: ServerConfig, state: PhotosUiState, p
     if (can.addToAlbum) ActionIcon(R.drawable.ic_playlist_add, stringResource(R.string.add_to_album), { dialog = PhotoDialog.ALBUM })
     if (can.trash) ActionIcon(R.drawable.ic_delete, stringResource(R.string.move_to_trash), { dialog = PhotoDialog.TRASH })
     val album = (source as? PhotoSource.Album)?.album?.takeIf { can.removeFromAlbum }
-    if (can.edit || album != null) {
+    if (can.edit || can.share || album != null) {
         var more by remember { mutableStateOf(false) }
         Box {
             ActionIcon(R.drawable.ic_more_vert, stringResource(R.string.more), { more = true })
             DropdownMenu(more, { more = false }) {
+                if (can.share) DropdownMenuItem({ Text(stringResource(R.string.share_link)) }, { more = false; dialog = PhotoDialog.SHARE })
                 if (can.edit) {
                     val archived = source == PhotoSource.Archive
                     DropdownMenuItem(
@@ -117,6 +118,7 @@ internal fun RowScope.PhotoButtons(server: ServerConfig, state: PhotosUiState, p
     }
     when (dialog) {
         PhotoDialog.ALBUM -> AlbumSheet(server, state, photos, actions) { dialog = null }
+        PhotoDialog.SHARE -> ShareLinkDialog({ dialog = null }) { days, download -> actions.onShare(photos, null, days, download) }
         PhotoDialog.PLACE -> PlaceDialog(state, photos, actions) { dialog = null }
         PhotoDialog.TRASH -> ConfirmDialog(
             stringResource(R.string.trash_title, photos.size),
@@ -265,13 +267,16 @@ internal fun DateDialog(initial: LocalDateTime?, onDismiss: () -> Unit, onSelect
 /** Rename or delete the album that is open. */
 @Composable
 internal fun AlbumMenu(album: PhotoAlbum, state: PhotosUiState, actions: PhotosActions) {
-    if (!state.can.editAlbum && !state.can.deleteAlbum) return
+    if (!state.can.editAlbum && !state.can.deleteAlbum && !state.can.share) return
+    var sharing by remember { mutableStateOf(false) }
+    if (sharing) ShareLinkDialog({ sharing = false }) { days, download -> actions.onShare(emptyList(), album, days, download) }
     var open by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     Box {
         ActionIcon(R.drawable.ic_more_vert, stringResource(R.string.more), { open = true })
         DropdownMenu(open, { open = false }) {
+            if (state.can.share) DropdownMenuItem({ Text(stringResource(R.string.share_link)) }, { open = false; sharing = true })
             if (state.can.editAlbum) DropdownMenuItem({ Text(stringResource(R.string.rename)) }, { open = false; renaming = true })
             if (state.can.deleteAlbum) DropdownMenuItem({ Text(stringResource(R.string.delete_album)) }, { open = false; deleting = true })
         }

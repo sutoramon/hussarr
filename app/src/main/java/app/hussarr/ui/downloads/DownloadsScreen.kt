@@ -1,8 +1,10 @@
 package app.hussarr.ui.downloads
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,12 +21,13 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,10 +50,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
+import app.hussarr.Shared
 import app.hussarr.data.ServerConfig
 import app.hussarr.net.DownloadJob
-import app.hussarr.net.Speeds
 import app.hussarr.net.JobState
+import app.hussarr.net.SpeedLimits
+import app.hussarr.net.Speeds
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
@@ -58,6 +63,7 @@ import app.hussarr.ui.common.EmptyState
 import app.hussarr.ui.common.ErrorBanner
 import app.hussarr.ui.common.Loading
 import app.hussarr.ui.common.ServerPicker
+import app.hussarr.ui.common.Tag
 import app.hussarr.ui.common.formatBytes
 import app.hussarr.ui.common.formatEta
 import app.hussarr.ui.common.formatSpeed
@@ -75,10 +81,29 @@ data class DownloadsActions(
     val onDelete: (DownloadJob, Boolean) -> Unit = { _, _ -> },
     val onRemove: (QueueItem, Boolean) -> Unit = { _, _ -> },
     val onMessageShown: () -> Unit = {},
+    val onStartAdding: () -> Unit = {},
+    val onCancelAdd: () -> Unit = {},
+    val onAdd: (NewDownload) -> Unit = {},
+    val onCategory: (DownloadJob, String) -> Unit = { _, _ -> },
+    val onLimits: (SpeedLimits) -> Unit = {},
 )
 
 @Composable
-fun DownloadsScreen(onMenu: () -> Unit, onOpenSettings: () -> Unit, showQueue: Boolean = false, vm: DownloadsViewModel = viewModel()) {
+fun DownloadsScreen(
+    onMenu: () -> Unit,
+    onOpenSettings: () -> Unit,
+    showQueue: Boolean = false,
+    shared: Shared? = null,
+    onSharedTaken: () -> Unit = {},
+    vm: DownloadsViewModel = viewModel(),
+) {
+    LaunchedEffect(shared) {
+        if (shared == null) return@LaunchedEffect
+        val file = shared.files.firstOrNull()
+        if (file != null) vm.startAdding(file) else vm.startAdding(shared.link.orEmpty())
+        onSharedTaken()
+    }
+
     val state by vm.state.collectAsStateWithLifecycle()
     val owner = LocalLifecycleOwner.current
     // Polling stops as soon as the app goes to the background.
@@ -87,7 +112,7 @@ fun DownloadsScreen(onMenu: () -> Unit, onOpenSettings: () -> Unit, showQueue: B
         state,
         DownloadsActions(
             onMenu, onOpenSettings, vm::selectServer, vm::refresh, vm::setFilter, vm::stop, vm::start, vm::delete,
-            vm::removeFromQueue, vm::messageShown,
+            vm::removeFromQueue, vm::messageShown, vm::startAdding, vm::cancelAdding, vm::add, vm::setCategory, vm::setLimits,
         ),
         showQueue,
     )
@@ -99,12 +124,23 @@ fun DownloadsContent(state: DownloadsUiState, actions: DownloadsActions, showQue
     val hasClient = state.server != null
     val hasQueue = state.managers.isNotEmpty()
     val onQueue = hasQueue && (queueTab || !hasClient)
+    var limiting by remember { mutableStateOf(false) }
+    if (limiting) state.limits?.let { LimitDialog(it, { limiting = false }, actions.onLimits) }
+    if (hasClient) state.adding?.let { AddDialog(state, it, actions) }
     AppScaffold(
         stringResource(R.string.nav_downloads),
         actions.onMenu,
         message = state.message,
         onMessageShown = actions.onMessageShown,
         subtitle = { if (!onQueue) ServerPicker(state.servers.orEmpty(), state.server, actions.onSelectServer) },
+        actions = {
+            if (!onQueue && state.limits != null) ActionIcon(R.drawable.ic_speed, stringResource(R.string.speed_limit), { limiting = true })
+        },
+        floatingActionButton = {
+            if (hasClient && !onQueue) {
+                FloatingActionButton(actions.onStartAdding) { AppIcon(R.drawable.ic_add, stringResource(R.string.add_download)) }
+            }
+        },
     ) { padding ->
         if (state.servers == null) return@AppScaffold
         if (!hasClient && !hasQueue) {
@@ -145,6 +181,7 @@ private fun QueueTabLabel(problems: Int) {
 @Composable
 private fun JobsTab(state: DownloadsUiState, actions: DownloadsActions) {
     var deleting by remember { mutableStateOf<DownloadJob?>(null) }
+    var sorting by remember { mutableStateOf<DownloadJob?>(null) }
     when {
         state.jobs == null && state.error != null -> EmptyState(
             R.drawable.ic_error,
@@ -156,7 +193,7 @@ private fun JobsTab(state: DownloadsUiState, actions: DownloadsActions) {
         state.jobs == null -> Loading(stringResource(R.string.loading_downloads))
         else -> Column {
             Spacer(Modifier.height(12.dp))
-            state.speeds?.let { Speeds(it) }
+            state.speeds?.let { Speeds(it, state.limits) }
             Filters(state.filter, actions.onFilter)
             state.error?.let { ErrorBanner(it.text(), Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             val shown = state.shown
@@ -167,14 +204,20 @@ private fun JobsTab(state: DownloadsUiState, actions: DownloadsActions) {
                 )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(shown, key = { it.id }) { t ->
-                        JobCard(t, { if (t.stopped) actions.onStart(t) else actions.onStop(t) }, { deleting = t })
+                        JobCard(t, { sorting = t }.takeIf { state.categories.isNotEmpty() }, { if (t.stopped) actions.onStart(t) else actions.onStop(t) }, { deleting = t })
                     }
                 }
             }
+        }
+    }
+    sorting?.let { t ->
+        CategoryDialog(t, state.categories, { sorting = null }) {
+            sorting = null
+            actions.onCategory(t, it)
         }
     }
     deleting?.let { t ->
@@ -186,15 +229,15 @@ private fun JobsTab(state: DownloadsUiState, actions: DownloadsActions) {
 }
 
 @Composable
-private fun Speeds(speeds: Speeds) {
+private fun Speeds(speeds: Speeds, limits: SpeedLimits?) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        SpeedTile(R.drawable.ic_download, R.string.download_speed, speeds.down, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-        speeds.up?.let { SpeedTile(R.drawable.ic_upload, R.string.upload_speed, it, StatusColors.ok, Modifier.weight(1f)) }
+        SpeedTile(R.drawable.ic_download, R.string.download_speed, speeds.down, limits?.down, MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+        speeds.up?.let { SpeedTile(R.drawable.ic_upload, R.string.upload_speed, it, limits?.up, StatusColors.ok, Modifier.weight(1f)) }
     }
 }
 
 @Composable
-private fun SpeedTile(icon: Int, @StringRes label: Int, speed: Long, tint: Color, modifier: Modifier) {
+private fun SpeedTile(icon: Int, @StringRes label: Int, speed: Long, limit: Long?, tint: Color, modifier: Modifier) {
     Surface(modifier, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AppIcon(icon, null, Modifier.size(22.dp), tint)
@@ -202,7 +245,7 @@ private fun SpeedTile(icon: Int, @StringRes label: Int, speed: Long, tint: Color
             Column {
                 Text(formatSpeed(speed), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    stringResource(label),
+                    if (limit != null && limit > 0) stringResource(R.string.at_most, formatSpeed(limit)) else stringResource(label),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -230,11 +273,16 @@ private fun Filters(selected: DownloadsFilter, onSelect: (DownloadsFilter) -> Un
 }
 
 @Composable
-private fun JobCard(t: DownloadJob, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun JobCard(t: DownloadJob, onCategory: (() -> Unit)?, onToggle: () -> Unit, onDelete: () -> Unit) {
     val (label, color) = stateLabel(t.state)
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
         Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 6.dp)) {
             Text(t.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (onCategory != null) {
+                Box(Modifier.padding(top = 6.dp).clickable(onClickLabel = stringResource(R.string.category), onClick = onCategory)) {
+                    Tag(t.category.ifEmpty { stringResource(R.string.no_category) })
+                }
+            }
             Spacer(Modifier.height(10.dp))
             LinearProgressIndicator({ t.progress.coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = color, drawStopIndicator = {})
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
