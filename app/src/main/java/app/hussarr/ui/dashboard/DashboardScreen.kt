@@ -79,6 +79,7 @@ import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
 import app.hussarr.ui.common.ConfirmDialog
 import app.hussarr.ui.common.EmptyState
+import app.hussarr.ui.common.PageActions
 import app.hussarr.ui.common.Poster
 import app.hussarr.ui.common.SectionHeader
 import app.hussarr.ui.common.dayLabel
@@ -91,9 +92,14 @@ import app.hussarr.ui.common.icon
 import app.hussarr.ui.common.relativeTime
 import app.hussarr.ui.common.text
 import app.hussarr.ui.common.toUiText
+import app.hussarr.ui.everywhere.EverywhereScreen
+import app.hussarr.ui.everywhere.Hit
 import app.hussarr.ui.library.OpenRequest
+import app.hussarr.ui.monitors.monitorSummary
 import app.hussarr.ui.photos.photoLabel
 import app.hussarr.ui.settings.DiagnosisScreen
+import app.hussarr.ui.smarthome.EntityCard
+import app.hussarr.ui.smarthome.SmartHomeActions
 import app.hussarr.ui.theme.StatusColors
 import coil.compose.AsyncImage
 
@@ -103,15 +109,20 @@ fun DashboardScreen(
     onNavigate: (Destination) -> Unit,
     onOpenItem: (OpenRequest) -> Unit,
     onOpenQueue: () -> Unit,
+    onOpenHit: (Hit) -> Unit = {},
     vm: DashboardViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     var customizing by rememberSaveable { mutableStateOf(false) }
     var diagnosing by rememberSaveable { mutableStateOf(false) }
+    // Stays open, so that coming back from a result leads to the others.
+    var searching by rememberSaveable { mutableStateOf(false) }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
-    if (diagnosing) {
+    if (searching) {
+        EverywhereScreen({ searching = false }, onOpenHit)
+    } else if (diagnosing) {
         DiagnosisScreen({ diagnosing = false })
     } else if (customizing) {
         CustomizeScreen(settings.home, state.servers.orEmpty(), vm::changeLayout) {
@@ -122,7 +133,13 @@ fun DashboardScreen(
     } else {
         DashboardContent(
             state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
-            vm::control, vm::messageShown, settings.wake, vm::wake,
+            vm::control, vm::messageShown, settings.wake, vm::wake, { searching = true },
+            { server ->
+                SmartHomeActions(
+                    PageActions(), { e, on -> vm.control(server) { setOn(e, on) } }, { e -> vm.control(server) { stop(e) } }, { e -> vm.control(server) { press(e) } },
+                    { e, percent -> vm.control(server) { setBrightness(e, percent) } }, { e, degrees -> vm.control(server) { setTarget(e, degrees) } }, { vm.toggleFavorite(server, it) },
+                )
+            },
         )
     }
 }
@@ -145,6 +162,8 @@ fun DashboardContent(
     onMessageShown: () -> Unit = {},
     wake: List<WakeDevice> = emptyList(),
     onWake: (WakeDevice) -> Unit = {},
+    onSearch: () -> Unit = {},
+    devices: (ServerConfig) -> SmartHomeActions = { SmartHomeActions() },
 ) {
     AppScaffold(
         stringResource(R.string.nav_home),
@@ -161,7 +180,10 @@ fun DashboardContent(
             }
         },
         actions = {
-            if (!state.servers.isNullOrEmpty()) ActionIcon(R.drawable.ic_edit, stringResource(R.string.customize_home), onCustomize)
+            if (!state.servers.isNullOrEmpty()) {
+                ActionIcon(R.drawable.ic_search, stringResource(R.string.search_everywhere), onSearch)
+                ActionIcon(R.drawable.ic_edit, stringResource(R.string.customize_home), onCustomize)
+            }
         },
     ) { padding ->
         val servers = state.servers ?: return@AppScaffold
@@ -208,6 +230,14 @@ fun DashboardContent(
                             }
                         }
                         HomeSection.WAKE -> if (wake.isNotEmpty()) item("wake") { Wake(wake, onWake) }
+                        HomeSection.SMART_HOME -> servers.forEach { s ->
+                            val list = state.devices[s.id].orEmpty()
+                            if (list.isEmpty()) return@forEach
+                            item("devices-${s.id}") {
+                                SectionHeader(stringResource(R.string.nav_smart_home), action = stringResource(R.string.see_all)) { onNavigate(Destination.SMART_HOME) }
+                            }
+                            items(list, key = { "device-${s.id}-${it.id}" }) { EntityCard(it, true, false, devices(s)) }
+                        }
                         HomeSection.DOWNLOADS -> if (state.active.isNotEmpty()) {
                             item("active") { ActiveDownloads(state.active) { onNavigate(Destination.DOWNLOADS) } }
                         }
@@ -330,6 +360,10 @@ private val ServerType.destination: Destination?
         ServerType.UNRAID -> Destination.UNRAID
         ServerType.IMMICH -> Destination.PHOTOS
         ServerType.PAPERLESS -> Destination.DOCUMENTS
+        ServerType.LIDARR -> Destination.MUSIC
+        ServerType.HOME_ASSISTANT -> Destination.SMART_HOME
+        ServerType.UPTIME_KUMA -> Destination.MONITORS
+        ServerType.ADGUARD, ServerType.PIHOLE -> Destination.DNS
         ServerType.EMBY, ServerType.JELLYFIN -> null
     }
 
@@ -408,6 +442,10 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
             val total = pluralStringResource(R.plurals.document_count, stats.total, formatCount(stats.total))
             val inbox = stats.inbox ?: 0
             if (inbox > 0) "$total · ${stringResource(R.string.in_inbox, formatCount(inbox))}" else total
+        } ?: plain
+        ServerType.UPTIME_KUMA -> state.monitors[s.id]?.let { monitorSummary(it) } ?: plain
+        ServerType.ADGUARD, ServerType.PIHOLE -> state.dns[s.id]?.let {
+            if (it.enabled) stringResource(R.string.share_blocked, "%.0f%%".format(it.share * 100)) else stringResource(R.string.blocking_is_off)
         } ?: plain
         ServerType.SABNZBD -> "↓ ${formatSpeed(state.downSpeeds[s.id] ?: 0)}"
         ServerType.EMBY, ServerType.JELLYFIN -> {

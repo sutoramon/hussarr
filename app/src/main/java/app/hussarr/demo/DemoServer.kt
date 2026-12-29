@@ -40,6 +40,7 @@ object DemoServer : Interceptor {
     fun servers(): List<ServerConfig> = listOf(
         ServerType.SONARR, ServerType.RADARR, ServerType.QBITTORRENT, ServerType.PROWLARR,
         ServerType.IMMICH, ServerType.PAPERLESS, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
+        ServerType.LIDARR, ServerType.HOME_ASSISTANT, ServerType.UPTIME_KUMA, ServerType.ADGUARD,
     ).map { ServerConfig(type = it.name, name = if (it == ServerType.UNRAID) "Tower" else "", baseUrl = ServerConfig.DEMO_URL + it.name.lowercase()) }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -76,6 +77,10 @@ object DemoServer : Interceptor {
         "immich" -> DemoPhotos.answer(call, media)
         "paperless" -> DemoPapers.answer(call, media)
         "unraid" -> DemoUnraid.answer(call)
+        "lidarr" -> DemoMusic.answer(call)
+        "home_assistant" -> DemoSmartHome.answer(call)
+        "uptime_kuma" -> DemoKuma.answer(call)
+        "adguard" -> DemoDns.answer(call)
         "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
         else -> Unit
     }
@@ -86,6 +91,7 @@ object DemoServer : Interceptor {
         val (kind, seed) = call.path.split('/').let { it.first() to (it.last().toIntOrNull() ?: 0) }
         return when (kind) {
             "poster" -> media.landscape(seed, 300, 450)
+            "album" -> media.landscape(seed, 400, 400)
             "fanart" -> media.landscape(seed, 960, 540)
             else -> media.face(seed)
         }

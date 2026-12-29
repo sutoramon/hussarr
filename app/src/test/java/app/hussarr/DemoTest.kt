@@ -4,20 +4,26 @@ import app.hussarr.data.ServerType
 import app.hussarr.demo.DemoPage
 import app.hussarr.demo.DemoPictures
 import app.hussarr.demo.DemoServer
+import app.hussarr.net.AlbumChoice
 import app.hussarr.net.ArrClient
 import app.hussarr.net.BazarrClient
 import app.hussarr.net.ContainerAction
+import app.hussarr.net.DnsFilterClient
+import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.JobState
+import app.hussarr.net.KumaClient
 import app.hussarr.net.LabelKind
 import app.hussarr.net.MediaServerClient
-import app.hussarr.net.ParityAction
-import app.hussarr.net.ParityState
+import app.hussarr.net.MonitorState
+import app.hussarr.net.MusicClient
 import app.hussarr.net.PaperFile
 import app.hussarr.net.PaperFilter
 import app.hussarr.net.PaperTask
 import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
+import app.hussarr.net.ParityAction
+import app.hussarr.net.ParityState
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PhotoScope
 import app.hussarr.net.PhotoSize
@@ -31,15 +37,15 @@ import app.hussarr.net.SeerrClient
 import app.hussarr.net.UnraidClient
 import app.hussarr.net.VmAction
 import app.hussarr.net.probe
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 /** The demo answers the real clients, so this also shows that every page of it has something on it. */
 class DemoTest {
@@ -262,5 +268,38 @@ class DemoTest {
         assertTrue(seerr.pending().none { it.id == request.id })
         val bazarr = BazarrClient(server(ServerType.BAZARR))
         bazarr.missing().forEach { bazarr.download(it, it.languages.first()) }
+    }
+
+    @Test
+    fun `the new services have content and answer to their buttons`() {
+        val music = MusicClient(server(ServerType.LIDARR))
+        val artist = music.artists().first { it.missing }
+        val album = music.albums(artist.id).first()
+        music.setAlbumMonitored(album.id, false)
+        assertFalse(music.albums(artist.id).first().monitored)
+        val new = music.lookup("abc").first()
+        val options = music.options()
+        val id = music.add(new, options.quality.first().id, options.metadata.first().id, options.folders.first().path, AlbumChoice.ALL, true)
+        assertTrue(music.artists().any { it.id == id } && music.albums(id).isNotEmpty())
+        music.search(id)
+        music.delete(id, true)
+        assertTrue(music.artists().none { it.id == id })
+
+        val home = HomeAssistantClient(server(ServerType.HOME_ASSISTANT))
+        val lamp = home.entities().first { it.domain == "light" && !it.isOn }
+        home.setOn(lamp, true)
+        assertTrue(home.entity(lamp.id).isOn && lamp.area.isNotBlank())
+        val thermostat = home.entities().first { it.domain == "climate" }
+        home.setTarget(thermostat, 19.0)
+        assertEquals(19.0, home.entity(thermostat.id).target)
+
+        val monitors = KumaClient(server(ServerType.UPTIME_KUMA)).monitors()
+        assertEquals(MonitorState.DOWN, monitors.first().state)
+
+        val dns = DnsFilterClient.of(server(ServerType.ADGUARD))
+        dns.setEnabled(false, 300)
+        assertTrue(dns.status().run { !enabled && resumesIn!! in 290..300 && topBlocked.isNotEmpty() })
+        dns.setEnabled(true)
+        assertTrue(dns.status().enabled)
     }
 }

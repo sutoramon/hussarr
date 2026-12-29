@@ -191,7 +191,7 @@ private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: Set
             if (servers.isNotEmpty()) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onDiagnose, Modifier.weight(1f)) { Text(stringResource(R.string.check_connection), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        OutlinedButton(onDiagnose, Modifier.weight(1f)) { Text(stringResource(R.string.connections), maxLines = 1) }
                         OutlinedButton(onWake, Modifier.weight(1f)) { Text(stringResource(R.string.wake_on_lan), maxLines = 1) }
                     }
                 }
@@ -414,7 +414,7 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             )
             if (type.needsApiKey) {
-                SecretField(draft.apiKey, R.string.field_api_key) { actions.onChange(draft.copy(apiKey = it)) }
+                SecretField(draft.apiKey, if (type == ServerType.PIHOLE) R.string.field_password else R.string.field_api_key) { actions.onChange(draft.copy(apiKey = it)) }
             } else {
                 OutlinedTextField(
                     draft.username,
@@ -429,6 +429,9 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
             val hint = when (type) {
                 ServerType.IMMICH -> R.string.immich_key_hint
                 ServerType.PAPERLESS -> R.string.paperless_key_hint
+                ServerType.HOME_ASSISTANT -> R.string.home_assistant_key_hint
+                ServerType.UPTIME_KUMA -> R.string.kuma_key_hint
+                ServerType.PIHOLE -> R.string.pihole_key_hint
                 else -> null
             }
             if (hint != null) {

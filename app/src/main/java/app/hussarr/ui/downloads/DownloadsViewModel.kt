@@ -79,7 +79,7 @@ class DownloadsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             repo.servers.collect { all ->
                 val servers = all.filter { it.serverType in DownloadClient.TYPES }
-                val managers = all.filter { it.serverType == ServerType.SONARR || it.serverType == ServerType.RADARR }
+                val managers = all.filter { it.serverType in ArrClient.TYPES }
                 _state.update { it.copy(servers = servers, managers = managers) }
                 val pick = selection.pick(servers)
                 if (pick != _state.value.server) show(pick)

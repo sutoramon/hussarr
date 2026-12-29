@@ -151,10 +151,16 @@ data class ArrEpisode(
     val hasFile: Boolean,
 )
 
-/** Sonarr and Radarr share the same v3 API shape. */
+/** Sonarr and Radarr share the same v3 API shape, and Lidarr has the same queue and history. */
 class ArrClient(private val server: ServerConfig) {
+    companion object {
+        /** Those with a queue of downloads. */
+        val TYPES = setOf(ServerType.SONARR, ServerType.RADARR, ServerType.LIDARR)
+    }
+
     private val type = server.serverType
     private val isSonarr = type == ServerType.SONARR
+    private val api = if (type == ServerType.LIDARR) "api/v1" else "api/v3"
     private val media = if (isSonarr) "api/v3/series" else "api/v3/movie"
     private val rest = RestClient(server, mapOf("X-Api-Key" to server.apiKey))
 
@@ -298,19 +304,19 @@ class ArrClient(private val server: ServerConfig) {
     }
 
     fun queue(): List<QueueEntry> {
-        val query = mapOf(
-            "page" to 1,
-            "pageSize" to 200,
-            (if (isSonarr) "includeUnknownSeriesItems" else "includeUnknownMovieItems") to true,
-            (if (isSonarr) "includeSeries" else "includeMovie") to true,
-        ) + if (isSonarr) mapOf("includeEpisode" to true) else emptyMap()
-        val records = JSONObject(rest.get("api/v3/queue", query)).optJSONArray("records") ?: return emptyList()
+        val names = when (type) {
+            ServerType.SONARR -> listOf("includeUnknownSeriesItems", "includeSeries", "includeEpisode")
+            ServerType.LIDARR -> listOf("includeUnknownArtistItems", "includeArtist", "includeAlbum")
+            else -> listOf("includeUnknownMovieItems", "includeMovie")
+        }
+        val query = mapOf("page" to 1, "pageSize" to 200) + names.associateWith { true }
+        val records = JSONObject(rest.get("$api/queue", query)).optJSONArray("records") ?: return emptyList()
         return records.mapObjects(::parseQueueEntry)
     }
 
     /** [blocklist] also makes the server look for another release. */
     fun removeFromQueue(id: Long, blocklist: Boolean) =
-        rest.send("DELETE", "api/v3/queue/$id", mapOf("removeFromClient" to true, "blocklist" to blocklist))
+        rest.send("DELETE", "$api/queue/$id", mapOf("removeFromClient" to true, "blocklist" to blocklist))
 
     private fun parseQueueEntry(o: JSONObject): QueueEntry {
         val size = o.optDouble("size", 0.0)
@@ -325,6 +331,8 @@ class ArrClient(private val server: ServerConfig) {
             title = o.text("title"),
             media = listOf(
                 (o.optJSONObject("series") ?: o.optJSONObject("movie"))?.text("title").orEmpty(),
+                o.optJSONObject("artist")?.text("artistName").orEmpty(),
+                o.optJSONObject("album")?.text("title").orEmpty(),
                 episode?.let { "S%02dE%02d".format(it.optInt("seasonNumber"), it.optInt("episodeNumber")) }.orEmpty(),
             ).filter { it.isNotBlank() }.joinToString(" "),
             state = when {
@@ -345,7 +353,7 @@ class ArrClient(private val server: ServerConfig) {
 
     fun history(limit: Int = 50): List<ArrHistoryEntry> {
         val query = mapOf("page" to 1, "pageSize" to limit, "sortKey" to "date", "sortDirection" to "descending")
-        return JSONObject(rest.get("api/v3/history", query)).optJSONArray("records")?.mapObjects(::parseHistory).orEmpty()
+        return JSONObject(rest.get("$api/history", query)).optJSONArray("records")?.mapObjects(::parseHistory).orEmpty()
     }
 
     /** What happened to one title, newest first. */

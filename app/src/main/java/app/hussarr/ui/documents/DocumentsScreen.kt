@@ -80,6 +80,7 @@ import app.hussarr.ui.common.Tag
 import app.hussarr.ui.common.formatCount
 import app.hussarr.ui.common.formatDate
 import app.hussarr.ui.common.text
+import app.hussarr.ui.everywhere.Hit
 import coil.compose.AsyncImage
 
 data class DocumentsActions(
@@ -108,7 +109,13 @@ data class DocumentsActions(
 )
 
 @Composable
-fun DocumentsScreen(onMenu: () -> Unit, shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: DocumentsViewModel = viewModel()) {
+fun DocumentsScreen(onMenu: () -> Unit, shared: Shared? = null, onSharedTaken: () -> Unit = {}, open: Hit.Document? = null, onOpened: () -> Unit = {}, vm: DocumentsViewModel = viewModel()) {
+    LaunchedEffect(open) {
+        if (open == null) return@LaunchedEffect
+        if (vm.state.value.server != open.server) vm.selectServer(open.server)
+        vm.open(open.document)
+        onOpened()
+    }
     LaunchedEffect(shared) {
         if (shared == null) return@LaunchedEffect
         vm.close()

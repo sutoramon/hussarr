@@ -40,28 +40,37 @@ import app.hussarr.Shared
 import app.hussarr.data.ServerType
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.dashboard.DashboardScreen
+import app.hussarr.ui.dns.DnsScreen
 import app.hussarr.ui.documents.DocumentsScreen
 import app.hussarr.ui.downloads.DownloadsScreen
+import app.hussarr.ui.everywhere.Hit
 import app.hussarr.ui.library.LibraryScreen
 import app.hussarr.ui.library.OpenRequest
+import app.hussarr.ui.monitors.MonitorsScreen
+import app.hussarr.ui.music.MusicScreen
 import app.hussarr.ui.photos.PhotosScreen
 import app.hussarr.ui.requests.RequestsScreen
 import app.hussarr.ui.search.SearchScreen
 import app.hussarr.ui.settings.SettingsScreen
+import app.hussarr.ui.smarthome.SmartHomeScreen
 import app.hussarr.ui.subtitles.SubtitlesScreen
 import app.hussarr.ui.unraid.UnraidScreen
 import kotlinx.coroutines.launch
 
-/** Screens in menu order. One with [needs] is only listed when such a server exists. */
-enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, val needs: ServerType? = null) {
+/** Screens in menu order. One with [needs] is only listed when one of these servers exists. */
+enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, vararg val needs: ServerType) {
     HOME(R.string.nav_home, R.drawable.ic_home),
     SERIES(R.string.nav_series, R.drawable.ic_tv),
     MOVIES(R.string.nav_movies, R.drawable.ic_movie),
+    MUSIC(R.string.nav_music, R.drawable.ic_music, ServerType.LIDARR),
     DOWNLOADS(R.string.nav_downloads, R.drawable.ic_download),
     SEARCH(R.string.nav_search, R.drawable.ic_search),
     PHOTOS(R.string.nav_photos, R.drawable.ic_photo, ServerType.IMMICH),
     DOCUMENTS(R.string.nav_documents, R.drawable.ic_description, ServerType.PAPERLESS),
+    SMART_HOME(R.string.nav_smart_home, R.drawable.ic_lightbulb, ServerType.HOME_ASSISTANT),
     UNRAID(R.string.nav_unraid, R.drawable.ic_storage, ServerType.UNRAID),
+    MONITORS(R.string.nav_monitors, R.drawable.ic_monitoring, ServerType.UPTIME_KUMA),
+    DNS(R.string.nav_dns, R.drawable.ic_shield, ServerType.ADGUARD, ServerType.PIHOLE),
     REQUESTS(R.string.nav_requests, R.drawable.ic_playlist_add, ServerType.SEERR),
     SUBTITLES(R.string.nav_subtitles, R.drawable.ic_subtitles, ServerType.BAZARR),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
@@ -74,6 +83,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppVi
     var forPage by remember { mutableStateOf<Pair<Destination, Shared>?>(null) }
     var current by rememberSaveable { mutableStateOf(Destination.HOME) }
     var openRequest by remember { mutableStateOf<OpenRequest?>(null) }
+    var found by remember { mutableStateOf<Hit?>(null) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -110,6 +120,19 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppVi
                     onMenu = openMenu,
                     onNavigate = { showQueue = false; current = it },
                     onOpenQueue = { showQueue = true; current = Destination.DOWNLOADS },
+                    onOpenHit = { hit ->
+                        found = hit
+                        current = when (hit) {
+                            is Hit.Title -> {
+                                openRequest = OpenRequest(hit.server.serverType, hit.server.id, hit.item.id)
+                                if (hit.server.serverType == ServerType.SONARR) Destination.SERIES else Destination.MOVIES
+                            }
+                            is Hit.Music -> Destination.MUSIC
+                            is Hit.Document -> Destination.DOCUMENTS
+                            is Hit.Picture -> Destination.PHOTOS
+                            is Hit.Device -> Destination.SMART_HOME
+                        }
+                    },
                     onOpenItem = {
                         openRequest = it
                         current = if (it.type == ServerType.SONARR) Destination.SERIES else Destination.MOVIES
@@ -126,9 +149,13 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppVi
                     DownloadsScreen(openMenu, { current = Destination.SETTINGS }, showQueue, shareFor(Destination.DOWNLOADS), { forPage = null })
                 }
                 Destination.SEARCH -> SearchScreen(openMenu, { current = Destination.SETTINGS })
-                Destination.PHOTOS -> PhotosScreen(openMenu, shareFor(Destination.PHOTOS), { forPage = null })
-                Destination.DOCUMENTS -> DocumentsScreen(openMenu, shareFor(Destination.DOCUMENTS), { forPage = null })
+                Destination.PHOTOS -> PhotosScreen(openMenu, shareFor(Destination.PHOTOS), { forPage = null }, found as? Hit.Picture, { found = null })
+                Destination.DOCUMENTS -> DocumentsScreen(openMenu, shareFor(Destination.DOCUMENTS), { forPage = null }, found as? Hit.Document, { found = null })
                 Destination.UNRAID -> UnraidScreen(openMenu)
+                Destination.MUSIC -> MusicScreen(openMenu, found as? Hit.Music, { found = null })
+                Destination.SMART_HOME -> SmartHomeScreen(openMenu, found as? Hit.Device, { found = null })
+                Destination.MONITORS -> MonitorsScreen(openMenu)
+                Destination.DNS -> DnsScreen(openMenu)
                 Destination.REQUESTS -> RequestsScreen(openMenu)
                 Destination.SUBTITLES -> SubtitlesScreen(openMenu)
                 Destination.SETTINGS -> SettingsScreen(openMenu)
@@ -149,7 +176,7 @@ fun DrawerContent(current: Destination, types: Set<ServerType>, onSelect: (Desti
                 AppIcon(R.drawable.ic_launcher_monochrome, null, Modifier.size(48.dp), MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
             }
-            Destination.entries.filter { it.needs == null || it.needs in types }.forEach { d ->
+            Destination.entries.filter { it.needs.isEmpty() || it.needs.any { n -> n in types } }.forEach { d ->
                 if (d == Destination.SETTINGS) {
                     HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
                 }

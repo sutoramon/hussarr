@@ -289,6 +289,10 @@ val ServerType.icon: Int
         ServerType.PAPERLESS -> R.drawable.ic_description
         ServerType.UNRAID -> R.drawable.ic_storage
         ServerType.QBITTORRENT, ServerType.SABNZBD -> R.drawable.ic_download
+        ServerType.LIDARR -> R.drawable.ic_music
+        ServerType.HOME_ASSISTANT -> R.drawable.ic_lightbulb
+        ServerType.UPTIME_KUMA -> R.drawable.ic_monitoring
+        ServerType.ADGUARD, ServerType.PIHOLE -> R.drawable.ic_shield
     }
 
 /** A filter whose values are in a menu. */

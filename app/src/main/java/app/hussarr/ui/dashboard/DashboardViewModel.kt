@@ -3,6 +3,7 @@ package app.hussarr.ui.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.hussarr.data.FavoriteStore
 import app.hussarr.data.HomeLayout
 import app.hussarr.data.HomeSection
 import app.hussarr.data.ServerConfig
@@ -16,10 +17,16 @@ import app.hussarr.net.ArrEpisode
 import app.hussarr.net.ArrHistoryEntry
 import app.hussarr.net.ArrItem
 import app.hussarr.net.BazarrClient
+import app.hussarr.net.DnsFilterClient
+import app.hussarr.net.DnsStatus
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.DownloadJob
+import app.hussarr.net.HaEntity
+import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
+import app.hussarr.net.KumaClient
 import app.hussarr.net.MediaServerClient
+import app.hussarr.net.Monitor
 import app.hussarr.net.PaperStats
 import app.hussarr.net.PaperlessClient
 import app.hussarr.net.PhoneNetwork
@@ -44,6 +51,8 @@ import app.hussarr.widget.WidgetContent
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +89,10 @@ data class DashboardUiState(
     /** Requests or missing subtitles waiting for the user. */
     val waiting: Map<Long, Int> = emptyMap(),
     val storage: Map<Long, UnraidStorage> = emptyMap(),
+    val monitors: Map<Long, List<Monitor>> = emptyMap(),
+    val dns: Map<Long, DnsStatus> = emptyMap(),
+    /** The favorites of the smart home. */
+    val devices: Map<Long, List<HaEntity>> = emptyMap(),
     val loads: Map<Long, UnraidLoad> = emptyMap(),
     val newPhotos: Map<Long, List<Pair<ServerConfig, Photo>>> = emptyMap(),
 ) {
@@ -112,6 +125,7 @@ data class DashboardUiState(
 class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ServerRepository.from(app)
     private val store = SettingsStore.get(app)
+    private val favorites = FavoriteStore.get(app)
     private var job: Job? = null
 
     private val _state = MutableStateFlow(DashboardUiState())
@@ -207,6 +221,26 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             delay(1_500)
             apiCall { client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
         }
+    }
+
+    private suspend fun loadDevices(s: ServerConfig) {
+        val client = HomeAssistantClient(s)
+        // One that was removed from Home Assistant is left out.
+        val found = favorites.of(s).take(MOST_DEVICES).map { id -> viewModelScope.async { apiCall { client.entity(id) } } }.awaitAll().mapNotNull { it.getOrNull() }
+        _state.update { it.copy(devices = it.devices + (s.id to found)) }
+    }
+
+    fun control(server: ServerConfig, call: HomeAssistantClient.() -> Unit) {
+        viewModelScope.launch {
+            apiCall { HomeAssistantClient(server).call() }.onFailure { e -> _state.update { it.copy(message = e.toUiText()) } }
+            delay(700)
+            loadDevices(server)
+        }
+    }
+
+    fun toggleFavorite(server: ServerConfig, device: HaEntity) {
+        favorites.toggle(server, device.id)
+        viewModelScope.launch { loadDevices(server) }
     }
 
     fun wake(device: WakeDevice) {
@@ -310,6 +344,13 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     launch { load { client.load() }.onSuccess { load -> update { it.copy(loads = it.loads + (s.id to load)) } } }
                 }
             }
+            ServerType.LIDARR -> load { ArrClient(s).queue().count { it.state == QueueState.PROBLEM } }.onSuccess { count ->
+                update { it.copy(problems = it.problems + (s.id to count)) }
+            }
+            // The state of a lamp from some time ago is of no use.
+            ServerType.HOME_ASSISTANT -> if (!kept && settings.value.home.shows(HomeSection.SMART_HOME)) loadDevices(s)
+            ServerType.UPTIME_KUMA -> load { KumaClient(s).monitors() }.onSuccess { list -> update { it.copy(monitors = it.monitors + (s.id to list)) } }
+            ServerType.ADGUARD, ServerType.PIHOLE -> load { DnsFilterClient.of(s).status(details = false) }.onSuccess { d -> update { it.copy(dns = it.dns + (s.id to d)) } }
             ServerType.JACKETT, ServerType.PROWLARR -> Unit
         }
     }
@@ -317,6 +358,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         val RETRY_MILLIS = longArrayOf(1_500, 4_000, 8_000)
         const val SETTLE_MILLIS = 1_000L
+        const val MOST_DEVICES = 12
         const val LOOK_AGAIN_MILLIS = 30_000L
         /** After that, coming back to the page loads it again. */
         const val OLD_MILLIS = 60_000L

@@ -85,6 +85,7 @@ import app.hussarr.ui.common.ServerPicker
 import app.hussarr.ui.common.Tag
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.text
+import app.hussarr.ui.everywhere.Hit
 import coil.compose.AsyncImage
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -137,7 +138,14 @@ data class PhotosActions(
 )
 
 @Composable
-fun PhotosScreen(onMenu: () -> Unit, shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: PhotosViewModel = viewModel()) {
+fun PhotosScreen(onMenu: () -> Unit, shared: Shared? = null, onSharedTaken: () -> Unit = {}, open: Hit.Picture? = null, onOpened: () -> Unit = {}, vm: PhotosViewModel = viewModel()) {
+    LaunchedEffect(open) {
+        if (open == null) return@LaunchedEffect
+        if (vm.state.value.server != open.server) vm.selectServer(open.server)
+        vm.closeAll()
+        vm.openSearch(PhotoFilter(text = open.text))
+        onOpened()
+    }
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }

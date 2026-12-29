@@ -27,6 +27,13 @@ suspend fun probe(server: ServerConfig): Result<ServiceInfo> = apiCall {
         ServerType.SABNZBD -> versionOf(SabClient(server).version())
         ServerType.EMBY, ServerType.JELLYFIN -> versionOf(MediaServerClient(server).version())
         ServerType.UNRAID -> ServiceInfo.ArrayState(UnraidClient(server).arrayState())
+        ServerType.LIDARR -> versionOf(MusicClient(server).version())
+        ServerType.HOME_ASSISTANT -> versionOf(HomeAssistantClient(server).version())
+        ServerType.UPTIME_KUMA -> {
+            KumaClient(server).check()
+            ServiceInfo.Online
+        }
+        ServerType.ADGUARD, ServerType.PIHOLE -> versionOf(DnsFilterClient.of(server).version())
         ServerType.QBITTORRENT -> ServiceInfo.Transfer(QbClient(server).transfer())
     }
 }

@@ -14,4 +14,10 @@ enum class ServerType(val displayName: String, val needsApiKey: Boolean, val def
     SEERR("Seerr", true, 5055),
     IMMICH("Immich", true, 2283),
     PAPERLESS("Paperless-ngx", true, 8000),
+    LIDARR("Lidarr", true, 8686),
+    HOME_ASSISTANT("Home Assistant", true, 8123),
+    UPTIME_KUMA("Uptime Kuma", true, 3001),
+    ADGUARD("AdGuard Home", false, 3000),
+    /** Its key is a password. */
+    PIHOLE("Pi-hole", true, 80),
 }

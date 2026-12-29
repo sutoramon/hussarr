@@ -20,6 +20,8 @@ import app.hussarr.net.ArrClient
 import app.hussarr.net.ArrEpisode
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.JobState
+import app.hussarr.net.KumaClient
+import app.hussarr.net.MonitorState
 import app.hussarr.net.QbClient
 import app.hussarr.net.QueueState
 import app.hussarr.net.SabClient
@@ -79,7 +81,7 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         if (error != null) return base
         return apiCall {
             when (s.serverType) {
-                ServerType.SONARR, ServerType.RADARR -> {
+                in ArrClient.TYPES -> {
                     val client = ArrClient(s)
                     val history = client.history()
                     val queue = client.queue()
@@ -97,6 +99,9 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 ServerType.QBITTORRENT -> base.copy(downloads = QbClient(s).finished().map { Ended(s.id, it.id, it.name, it.completedAt, false) })
                 ServerType.SABNZBD ->
                     base.copy(downloads = SabClient(s).finished(30).map { Ended(s.id, it.id, it.name, it.completedAt, it.failed) })
+                ServerType.UPTIME_KUMA -> base.copy(
+                    troubles = mapOf(s.id to KumaClient(s).monitors().filter { it.state == MonitorState.DOWN }.map { Trouble(it.id, it.name, applicationContext.getString(R.string.monitor_down)) }),
+                )
                 ServerType.UNRAID -> base.copy(troubles = mapOf(s.id to troubles(UnraidClient(s))))
                 else -> base
             }
@@ -154,7 +159,7 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
     companion object {
         private const val PERIODIC = "watch"
-        private val IMPORTED = setOf("downloadFolderImported", "movieFolderImported")
+        private val IMPORTED = setOf("downloadFolderImported", "movieFolderImported", "downloadImported")
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         /** Starts or stops the background work, depending on whether anything needs it. */

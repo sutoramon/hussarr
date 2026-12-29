@@ -93,6 +93,7 @@ internal val HomeSection.label: Int
         HomeSection.SERVICES -> R.string.services
         HomeSection.SYSTEM -> R.string.server_load
         HomeSection.WAKE -> R.string.wake_up
+        HomeSection.SMART_HOME -> R.string.nav_smart_home
         HomeSection.DOWNLOADS -> R.string.active_downloads
         HomeSection.RECENT -> R.string.recently_added
         HomeSection.UPCOMING -> R.string.upcoming
@@ -110,5 +111,6 @@ internal val HomeSection.needs: Set<ServerType>?
         HomeSection.PLAYING -> setOf(ServerType.EMBY, ServerType.JELLYFIN)
         HomeSection.DOWNLOADS -> setOf(ServerType.QBITTORRENT, ServerType.SABNZBD)
         HomeSection.PHOTOS -> setOf(ServerType.IMMICH)
+        HomeSection.SMART_HOME -> setOf(ServerType.HOME_ASSISTANT)
         HomeSection.SYSTEM, HomeSection.STORAGE -> setOf(ServerType.UNRAID)
     }
