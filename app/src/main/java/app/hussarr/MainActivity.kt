@@ -28,6 +28,8 @@ import app.hussarr.data.ThemeChoice
 import app.hussarr.ui.HussarrApp
 import app.hussarr.ui.LockScreen
 import app.hussarr.ui.theme.HussarrTheme
+import app.hussarr.widget.DownloadsWidget
+import app.hussarr.widget.ServersWidget
 import app.hussarr.widget.UpcomingWidget
 
 class MainActivity : ComponentActivity() {
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
                 if (settings.language != shownLanguage) {
                     (application as HussarrApplication).useLanguage()
                     UpcomingWidget.redraw(application)
+                    ServersWidget().redraw(application)
+                    DownloadsWidget().redraw(application)
                     recreate()
                 }
             }

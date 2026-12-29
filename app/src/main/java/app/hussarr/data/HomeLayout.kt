@@ -2,7 +2,7 @@ package app.hussarr.data
 
 /** Parts of the first page, in the order they have until the user changes it. */
 enum class HomeSection(val shownAtFirst: Boolean = true) {
-    NEWEST, PLAYING, SERVICES, SYSTEM(false), DOWNLOADS, RECENT, UPCOMING, PHOTOS(false), STORAGE, HISTORY
+    NEWEST, PLAYING, SERVICES, SYSTEM(false), WAKE, DOWNLOADS, RECENT, UPCOMING, PHOTOS(false), STORAGE, HISTORY
 }
 
 /**

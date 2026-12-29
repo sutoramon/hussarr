@@ -66,6 +66,11 @@ class QbClient(private val server: ServerConfig) : DownloadClient {
         if (answer.trim() == "Fails.") throw ApiException.Rejected()
     }
 
+    override fun pauseAll(): List<String> =
+        torrents().filter { !it.stopped && !it.finished }.map { it.id }.also { if (it.isNotEmpty()) stop(it.joinToString("|")) }
+
+    override fun resumeAll(ids: List<String>) = start(ids.joinToString("|"))
+
     override fun categories(): List<String> = JSONObject(call("torrents/categories")).keys().asSequence().sortedBy { it.lowercase() }.toList()
 
     override fun setCategory(id: String, category: String) {

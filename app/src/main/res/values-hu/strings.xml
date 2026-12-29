@@ -730,4 +730,31 @@
         <item quantity="one">%1$d nap</item>
         <item quantity="other">%1$d nap</item>
     </plurals>
+    <string name="notify_unraid_setting">Unraid-figyelmeztetések</string>
+    <string name="notify_unraid_body">Lemezhibák, magas hőmérséklet, sikertelen mentések és minden más, amire az Unraid figyelmeztet.</string>
+    <string name="wake_on_lan">Wake-on-LAN</string>
+    <string name="wake_up">Ébresztés</string>
+    <string name="wake">Ébresztés</string>
+    <string name="add_device">Eszköz hozzáadása</string>
+    <string name="edit_device">Eszköz szerkesztése</string>
+    <string name="no_devices">Még nincs eszköz</string>
+    <string name="wake_body">Az otthoni hálózaton át bekapcsol egy számítógépet. A BIOS-ában engedélyezni kell a Wake-on-LAN funkciót, és jó, ha kábellel csatlakozik.</string>
+    <string name="mac_address">MAC-cím</string>
+    <string name="mac_wrong">Tizenkét jegy, 0–9 és A–F</string>
+    <string name="mac_unknown">A szerver nem adta meg a MAC-címét.</string>
+    <string name="ask_server">Lekérdezés innen: %1$s</string>
+    <string name="wake_address">Címzett (nem kötelező)</string>
+    <string name="wake_address_hint">Hagyd üresen, akkor a telefon teljes hálózatának szól.</string>
+    <string name="wake_sent">Jel elküldve: %1$s</string>
+    <string name="wake_failed">A jelet nem sikerült elküldeni. A telefonnak az otthoni hálózaton kell lennie.</string>
+    <string name="tile_stopped">Leállítva</string>
+    <string name="tile_working">Egy pillanat…</string>
+    <string name="widget_no_servers">Még nincs szerver</string>
+    <string name="widget_error">Hiba</string>
+    <string name="widget_servers_description">Melyik szervered érhető el</string>
+    <string name="widget_downloads_description">Futó letöltések és sebességük</string>
+    <plurals name="notify_troubles">
+        <item quantity="one">%1$d Unraid-figyelmeztetés</item>
+        <item quantity="other">%1$d Unraid-figyelmeztetés</item>
+    </plurals>
 </resources>

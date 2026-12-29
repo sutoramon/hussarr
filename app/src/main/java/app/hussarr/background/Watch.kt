@@ -9,12 +9,16 @@ sealed interface Alert {
     data class Stuck(val title: String, val reason: String) : Alert
     data class ServerDown(val name: String) : Alert
     data class ServerUp(val name: String) : Alert
+    data class Trouble(val server: String, val title: String, val text: String) : Alert
 }
 
 /** Something that ended, as told by one server. [source] is that server's id. */
 data class Ended(val source: Long, val downloadId: String, val title: String, val at: Long, val failed: Boolean)
 
 data class Stuck(val key: String, val title: String, val reason: String)
+
+/** Something that a server itself warns about. */
+data class Trouble(val key: String, val title: String, val text: String)
 
 /** What one look at the servers showed. */
 data class Observation(
@@ -27,6 +31,8 @@ data class Observation(
     /** Downloads that Sonarr or Radarr looks after, including those still in their queue. */
     val managedIds: Set<String> = emptySet(),
     val stuck: List<Stuck> = emptyList(),
+    /** By server; one that could not be asked is missing. */
+    val troubles: Map<Long, List<Trouble>> = emptyMap(),
 )
 
 /** What has to be remembered between two looks. */
@@ -37,10 +43,13 @@ data class Memory(
     val suspected: Set<Long> = emptySet(),
     val down: Set<Long> = emptySet(),
     val stuck: Set<String> = emptySet(),
+    /** What each server warned about last time. */
+    val troubles: Map<Long, Set<String>> = emptyMap(),
 ) {
     fun toJson(): String = JSONObject()
         .put("newest", JSONObject(newest.mapKeys { it.key.toString() }))
         .put("suspected", JSONArray(suspected)).put("down", JSONArray(down)).put("stuck", JSONArray(stuck))
+        .put("troubles", JSONObject(troubles.map { (id, keys) -> "$id" to JSONArray(keys) }.toMap()))
         .toString()
 
     companion object {
@@ -53,6 +62,10 @@ data class Memory(
                 suspected = ids("suspected"),
                 down = ids("down"),
                 stuck = o.getJSONArray("stuck").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() },
+                // Missing in what an earlier version of the app remembered.
+                troubles = o.optJSONObject("troubles")?.let { t ->
+                    t.keys().asSequence().associate { id -> id.toLong() to t.getJSONArray(id).let { a -> (0 until a.length()).map(a::getString).toSet() } }
+                }.orEmpty(),
             )
         }.getOrNull()
     }
@@ -76,6 +89,11 @@ fun watch(before: Memory?, now: Observation): Pair<List<Alert>, Memory> {
         if (before != null) {
             now.stuck.filter { it.key !in known.stuck }.distinctBy { it.title }.forEach { add(Alert.Stuck(it.title, it.reason)) }
         }
+        now.troubles.forEach { (id, list) ->
+            // The first look at a server only shows what was there before.
+            val old = known.troubles[id] ?: return@forEach
+            list.filter { it.key !in old }.forEach { add(Alert.Trouble(now.servers[id]?.first.orEmpty(), it.title, it.text)) }
+        }
         now.servers.forEach { (id, server) ->
             val (name, reachable) = server
             // Two looks in a row, so that a restart or a brief outage stays quiet.
@@ -93,5 +111,6 @@ fun watch(before: Memory?, now: Observation): Pair<List<Alert>, Memory> {
         suspected = unreachable - down,
         down = down,
         stuck = now.stuck.map { it.key }.toSet(),
+        troubles = known.troubles.filterKeys { it in now.servers } + now.troubles.mapValues { (_, list) -> list.map { it.key }.toSet() },
     )
 }

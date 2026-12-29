@@ -53,7 +53,7 @@ class HussarrApplication : Application(), ImageLoaderFactory {
     private fun follow(manager: ConnectivityManager) {
         var default: Network? = null
         var wifi: Network? = null
-        fun tell() = PhoneNetwork.update { it.copy(wifi = wifi?.let { w -> PhoneNetwork.Wifi(w.socketFactory, default = w == default) }) }
+        fun tell() = PhoneNetwork.update { it.copy(wifi = wifi?.let { w -> PhoneNetwork.Wifi(w.socketFactory, default = w == default, bind = w::bindSocket) }) }
         manager.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {

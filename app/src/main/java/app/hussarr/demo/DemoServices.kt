@@ -192,6 +192,7 @@ internal object DemoUnraid {
                 "parityCheckStatus" to obj("status" to parity, "progress" to 37, "speed" to "152", "errors" to 0, "duration" to 21_000),
             ),
             "info" to obj(
+                "primaryNetwork" to obj("macAddress" to "02:00:00:12:34:56"),
                 "os" to obj("hostname" to "Tower", "uptime" to Instant.now().minus(15, ChronoUnit.DAYS).toString()),
                 "cpu" to obj("manufacturer" to "Demo", "brand" to "CPU", "cores" to 6, "threads" to 12), "baseboard" to obj("manufacturer" to "Demo", "model" to "Board"),
                 "versions" to obj("core" to obj("unraid" to "7.2.1", "api" to "4.27.0", "kernel" to "6.12.54")),

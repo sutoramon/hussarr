@@ -41,6 +41,9 @@ interface DownloadClient {
     fun categories(): List<String>
     /** Empty for none. */
     fun setCategory(id: String, category: String)
+    /** Stops whatever is not finished and returns what [resumeAll] needs to start the same again. */
+    fun pauseAll(): List<String>
+    fun resumeAll(ids: List<String>)
     fun limits(): SpeedLimits
     fun setLimits(limits: SpeedLimits)
 

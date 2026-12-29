@@ -19,12 +19,14 @@ data class AppSettings(
     val notifyFinished: Boolean = false,
     val notifyProblems: Boolean = false,
     val notifyServers: Boolean = false,
+    val notifyUnraid: Boolean = false,
     val photoLayout: PhotoLayout = PhotoLayout.MEDIUM,
     val photosByDay: Boolean = false,
     val language: LanguageChoice = LanguageChoice.ENGLISH,
     val home: HomeLayout = HomeLayout(),
+    val wake: List<WakeDevice> = emptyList(),
 ) {
-    val notifies: Boolean get() = notifyFinished || notifyProblems || notifyServers
+    val notifies: Boolean get() = notifyFinished || notifyProblems || notifyServers || notifyUnraid
 }
 
 /** App-wide choices that are not tied to a server. */
@@ -41,6 +43,8 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("notifyFinished", next.notifyFinished)
             .putBoolean("notifyProblems", next.notifyProblems)
             .putBoolean("notifyServers", next.notifyServers)
+            .putBoolean("notifyUnraid", next.notifyUnraid)
+            .putString("wake", WakeDevice.encode(next.wake))
             .putString("photoLayout", next.photoLayout.name)
             .putBoolean("photosByDay", next.photosByDay)
             .putString("language", next.language.name)
@@ -55,6 +59,8 @@ class SettingsStore private constructor(context: Context) {
         notifyFinished = prefs.getBoolean("notifyFinished", false),
         notifyProblems = prefs.getBoolean("notifyProblems", false),
         notifyServers = prefs.getBoolean("notifyServers", false),
+        notifyUnraid = prefs.getBoolean("notifyUnraid", false),
+        wake = WakeDevice.decode(prefs.getString("wake", null)),
         photoLayout = runCatching { PhotoLayout.valueOf(prefs.getString("photoLayout", "")!!) }.getOrDefault(PhotoLayout.MEDIUM),
         photosByDay = prefs.getBoolean("photosByDay", false),
         language = language(prefs),

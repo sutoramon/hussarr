@@ -150,17 +150,19 @@ fun SettingsScreen(onMenu: () -> Unit, vm: SettingsViewModel = viewModel()) {
 fun SettingsContent(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean = true) {
     var about by rememberSaveable { mutableStateOf<AboutPage?>(null) }
     var diagnosing by rememberSaveable { mutableStateOf(false) }
+    var waking by rememberSaveable { mutableStateOf(false) }
     val page = about
     when {
         diagnosing -> DiagnosisScreen({ diagnosing = false })
+        waking -> WakeScreen({ waking = false })
         page != null -> AboutScreen(page) { about = null }
         state.form != null -> FormPage(state.form, actions)
-        else -> ListPage(state, settings, actions, canLock, { diagnosing = true }) { about = it }
+        else -> ListPage(state, settings, actions, canLock, { diagnosing = true }, { waking = true }) { about = it }
     }
 }
 
 @Composable
-private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean, onDiagnose: () -> Unit, onAbout: (AboutPage) -> Unit) {
+private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean, onDiagnose: () -> Unit, onWake: () -> Unit, onAbout: (AboutPage) -> Unit) {
     var exporting by remember { mutableStateOf(false) }
     AppScaffold(
         stringResource(R.string.nav_settings),
@@ -187,7 +189,12 @@ private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: Set
                 }
             }
             if (servers.isNotEmpty()) {
-                item { OutlinedButton(onDiagnose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.check_connection)) } }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onDiagnose, Modifier.weight(1f)) { Text(stringResource(R.string.check_connection), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        OutlinedButton(onWake, Modifier.weight(1f)) { Text(stringResource(R.string.wake_on_lan), maxLines = 1) }
+                    }
+                }
             }
             item { SectionHeader(stringResource(R.string.appearance)) }
             item {
@@ -225,6 +232,10 @@ private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: Set
                     SwitchRow(stringResource(R.string.notify_finished_setting), settings.notifyFinished, { on -> toggle(on) { it.copy(notifyFinished = on) } })
                     SwitchRow(stringResource(R.string.notify_problems_setting), settings.notifyProblems, { on -> toggle(on) { it.copy(notifyProblems = on) } })
                     SwitchRow(stringResource(R.string.notify_servers_setting), settings.notifyServers, { on -> toggle(on) { it.copy(notifyServers = on) } })
+                    SwitchRow(
+                        stringResource(R.string.notify_unraid_setting), settings.notifyUnraid, { on -> toggle(on) { it.copy(notifyUnraid = on) } },
+                        body = stringResource(R.string.notify_unraid_body),
+                    )
                     Text(
                         stringResource(R.string.notify_note),
                         Modifier.padding(bottom = 8.dp),

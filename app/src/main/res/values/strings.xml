@@ -731,4 +731,31 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="notify_unraid_setting">Unraid warnings</string>
+    <string name="notify_unraid_body">Disk errors, high temperatures, failed backups and whatever else Unraid warns about.</string>
+    <string name="wake_on_lan">Wake-on-LAN</string>
+    <string name="wake_up">Wake up</string>
+    <string name="wake">Wake up</string>
+    <string name="add_device">Add device</string>
+    <string name="edit_device">Edit device</string>
+    <string name="no_devices">No devices yet</string>
+    <string name="wake_body">Switches a computer on over your home network. Wake-on-LAN has to be enabled in its BIOS, and it should be connected with a cable.</string>
+    <string name="mac_address">MAC address</string>
+    <string name="mac_wrong">Twelve digits from 0 to 9 and A to F</string>
+    <string name="mac_unknown">The server did not tell its MAC address.</string>
+    <string name="ask_server">Ask %1$s</string>
+    <string name="wake_address">Send to (optional)</string>
+    <string name="wake_address_hint">Leave empty to reach the whole network the phone is in.</string>
+    <string name="wake_sent">Signal sent to %1$s</string>
+    <string name="wake_failed">The signal could not be sent. The phone has to be on your home network.</string>
+    <string name="tile_stopped">Stopped</string>
+    <string name="tile_working">One moment…</string>
+    <string name="widget_no_servers">No servers yet</string>
+    <string name="widget_error">Error</string>
+    <string name="widget_servers_description">Which of your servers can be reached</string>
+    <string name="widget_downloads_description">Running downloads and their speed</string>
+    <plurals name="notify_troubles">
+        <item quantity="one">Unraid has %1$d warning</item>
+        <item quantity="other">Unraid has %1$d warnings</item>
+    </plurals>
 </resources>

@@ -1,9 +1,10 @@
 package app.hussarr.net
 
 import app.hussarr.data.ServerConfig
+import app.hussarr.data.WakeDevice
+import java.time.Instant
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.Instant
 
 data class UnraidStorage(val state: String, val usedBytes: Long, val totalBytes: Long) {
     val usedFraction: Float get() = fraction(usedBytes, totalBytes)
@@ -335,6 +336,15 @@ class UnraidClient(private val server: ServerConfig) {
 
     fun setArrayStarted(started: Boolean) =
         mutate("mutation { array { setState(input: { desiredState: ${if (started) "START" else "STOP"} }) { state } } }", timeoutSec = 180)
+
+    /** The hardware address that wakes the server up over the network, or null when it does not tell. */
+    fun mac(): String? {
+        val info = query("{ info { primaryNetwork { macAddress } networkInterfaces { name macAddress operstate } } }").obj("info")
+        val main = info.optJSONObject("primaryNetwork")?.text("macAddress")
+        val others = info.optJSONArray("networkInterfaces")?.mapObjects { it }.orEmpty().filter { it.text("operstate") != "down" }
+        return (listOfNotNull(main) + others.sortedBy { it.text("name") }.map { it.text("macAddress") })
+            .firstNotNullOfOrNull { WakeDevice.mac(it)?.takeIf { m -> m != "00:00:00:00:00:00" } }
+    }
 
     /** Unread notifications, the most important first. */
     fun notices(): List<UnraidNotice> = query(

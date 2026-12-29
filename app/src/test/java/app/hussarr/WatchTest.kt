@@ -5,6 +5,7 @@ import app.hussarr.background.Ended
 import app.hussarr.background.Memory
 import app.hussarr.background.Observation
 import app.hussarr.background.Stuck
+import app.hussarr.background.Trouble
 import app.hussarr.background.watch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,5 +61,19 @@ class WatchTest {
         val (_, m1) = watch(null, Observation(up, imports = listOf(event("a", 10))))
         val (_, m2) = watch(m1, Observation(mapOf(1L to ("Sonarr" to false), 2L to ("qB" to true))))
         assertEquals(listOf(Alert.Finished("T-b")), watch(m2, Observation(up, imports = listOf(event("a", 10), event("b", 15)))).first)
+    }
+
+    @Test
+    fun `warnings of a server are reported once`() {
+        fun look(vararg keys: String) = Observation(up, troubles = mapOf(1L to keys.map { Trouble(it, "T-$it", "text") }))
+        // What an earlier version of the app remembered knows no warnings.
+        val old = Memory.fromJson("""{"newest":{"1":5},"suspected":[],"down":[],"stuck":[]}""")
+        val (first, m1) = watch(old, look("a"))
+        assertTrue(first.isEmpty())
+        val (second, m2) = watch(Memory.fromJson(m1.toJson()), look("a", "b"))
+        assertEquals(listOf(Alert.Trouble("Sonarr", "T-b", "text")), second)
+        // A look that could not ask changes nothing.
+        val (_, m3) = watch(m2, Observation(up))
+        assertTrue(watch(m3, look("a", "b")).first.isEmpty())
     }
 }

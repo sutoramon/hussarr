@@ -9,6 +9,7 @@ import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
 import app.hussarr.data.SettingsStore
+import app.hussarr.data.WakeDevice
 import app.hussarr.net.ApiException
 import app.hussarr.net.ArrClient
 import app.hussarr.net.ArrEpisode
@@ -37,6 +38,7 @@ import app.hussarr.net.apiCall
 import app.hussarr.net.probe
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.toUiText
+import app.hussarr.ui.settings.wakeUp
 import app.hussarr.widget.UpcomingWidget
 import app.hussarr.widget.WidgetContent
 import java.time.LocalDate
@@ -204,6 +206,13 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             result.onFailure { e -> _state.update { it.copy(message = e.toUiText()) } }
             delay(1_500)
             apiCall { client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
+        }
+    }
+
+    fun wake(device: WakeDevice) {
+        viewModelScope.launch {
+            val message = wakeUp(device)
+            _state.update { it.copy(message = message) }
         }
     }
 

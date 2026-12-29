@@ -69,6 +69,17 @@ class SabClient(private val server: ServerConfig) : DownloadClient {
         checked(rest.raw("api", query("addfile", "cat" to category.ifEmpty { null }), body = body) { it.textOrThrow() })
     }
 
+    /** The queue stops as a whole. */
+    override fun pauseAll(): List<String> {
+        if (call("queue", "limit" to 1).optJSONObject("queue")?.optBoolean("paused") == true) return emptyList()
+        call("pause")
+        return listOf("queue")
+    }
+
+    override fun resumeAll(ids: List<String>) {
+        call("resume")
+    }
+
     /** "*" stands for the default one. */
     override fun categories(): List<String> = call("get_cats").optJSONArray("categories").strings().filter { it != "*" }
 

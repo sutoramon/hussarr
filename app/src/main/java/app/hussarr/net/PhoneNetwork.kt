@@ -1,14 +1,15 @@
 package app.hussarr.net
 
+import java.net.DatagramSocket
+import javax.net.SocketFactory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import javax.net.SocketFactory
 
 /** What is known about the phone's own connection; the application keeps it up to date. */
 object PhoneNetwork {
     /** [default] when Wi-Fi is what everything uses anyway, so that trying it again is of no use. */
-    data class Wifi(val sockets: SocketFactory, val default: Boolean)
+    data class Wifi(val sockets: SocketFactory, val default: Boolean, val bind: (DatagramSocket) -> Unit = {})
 
     data class State(val online: Boolean = true, val wifi: Wifi? = null, val vpn: Boolean = false)
 

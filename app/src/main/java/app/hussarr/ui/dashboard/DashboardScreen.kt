@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,6 +59,7 @@ import app.hussarr.data.HomeLayout
 import app.hussarr.data.HomeSection
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerType
+import app.hussarr.data.WakeDevice
 import app.hussarr.net.ArrEpisode
 import app.hussarr.net.ArrHistoryEntry
 import app.hussarr.net.ArrItem
@@ -118,7 +122,7 @@ fun DashboardScreen(
     } else {
         DashboardContent(
             state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
-            vm::control, vm::messageShown,
+            vm::control, vm::messageShown, settings.wake, vm::wake,
         )
     }
 }
@@ -139,6 +143,8 @@ fun DashboardContent(
     onDiagnose: () -> Unit = {},
     onControl: (PlayingSession, Boolean) -> Unit = { _, _ -> },
     onMessageShown: () -> Unit = {},
+    wake: List<WakeDevice> = emptyList(),
+    onWake: (WakeDevice) -> Unit = {},
 ) {
     AppScaffold(
         stringResource(R.string.nav_home),
@@ -201,6 +207,7 @@ fun DashboardContent(
                                 }
                             }
                         }
+                        HomeSection.WAKE -> if (wake.isNotEmpty()) item("wake") { Wake(wake, onWake) }
                         HomeSection.DOWNLOADS -> if (state.active.isNotEmpty()) {
                             item("active") { ActiveDownloads(state.active) { onNavigate(Destination.DOWNLOADS) } }
                         }
@@ -223,6 +230,19 @@ fun DashboardContent(
                         HomeSection.HISTORY -> if (state.history.isNotEmpty()) item("history") { History(state.history) }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Wake(devices: List<WakeDevice>, onWake: (WakeDevice) -> Unit) {
+    Column {
+        SectionHeader(stringResource(R.string.wake_up))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            devices.forEach { d ->
+                AssistChip({ onWake(d) }, { Text(d.name.ifBlank { d.mac }) }, leadingIcon = { AppIcon(R.drawable.ic_power, null, Modifier.size(18.dp)) })
             }
         }
     }

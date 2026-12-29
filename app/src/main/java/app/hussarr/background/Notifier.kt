@@ -29,6 +29,15 @@ class Notifier(private val context: Context) {
                 post(PROBLEMS, context.getString(R.string.notify_stuck), listOf(it.title, it.reason).filter(String::isNotBlank).joinToString("\n"), it.title)
             }
         }
+        if (settings.notifyUnraid) {
+            val troubles = alerts.filterIsInstance<Alert.Trouble>()
+            if (troubles.size <= 3) {
+                troubles.forEach { post(UNRAID, "${it.server}: ${it.title}", it.text, it.title) }
+            } else {
+                val title = context.resources.getQuantityString(R.plurals.notify_troubles, troubles.size, troubles.size)
+                post(UNRAID, title, troubles.joinToString("\n") { it.title }, "group")
+            }
+        }
         if (settings.notifyServers) {
             alerts.forEach {
                 // Same tag, so "back" replaces "unreachable".
@@ -73,6 +82,7 @@ class Notifier(private val context: Context) {
             FINISHED to R.string.notify_finished_setting,
             PROBLEMS to R.string.notify_problems_setting,
             SERVERS to R.string.notify_servers_setting,
+            UNRAID to R.string.notify_unraid_setting,
         ).forEach { (id, name) ->
             manager.createNotificationChannel(
                 NotificationChannel(id, context.getString(name), NotificationManager.IMPORTANCE_DEFAULT),
@@ -84,6 +94,7 @@ class Notifier(private val context: Context) {
         private const val FINISHED = "finished"
         private const val PROBLEMS = "problems"
         private const val SERVERS = "servers"
+        private const val UNRAID = "unraid"
 
         fun allowed(context: Context): Boolean =
             Build.VERSION.SDK_INT < 33 ||
