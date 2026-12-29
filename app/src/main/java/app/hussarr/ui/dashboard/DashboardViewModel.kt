@@ -9,38 +9,46 @@ import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
 import app.hussarr.data.SettingsStore
+import app.hussarr.net.ApiException
 import app.hussarr.net.ArrClient
 import app.hussarr.net.ArrEpisode
 import app.hussarr.net.ArrHistoryEntry
 import app.hussarr.net.ArrItem
 import app.hussarr.net.BazarrClient
 import app.hussarr.net.DownloadClient
+import app.hussarr.net.DownloadJob
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.MediaServerClient
 import app.hussarr.net.PaperStats
 import app.hussarr.net.PaperlessClient
+import app.hussarr.net.PhoneNetwork
 import app.hussarr.net.Photo
 import app.hussarr.net.PhotoCounts
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PlayingSession
 import app.hussarr.net.QueueState
 import app.hussarr.net.SeerrClient
-import app.hussarr.widget.UpcomingWidget
-import app.hussarr.widget.WidgetContent
-import app.hussarr.net.DownloadJob
 import app.hussarr.net.ServiceInfo
+import app.hussarr.net.Snapshot
 import app.hussarr.net.UnraidClient
 import app.hussarr.net.UnraidLoad
 import app.hussarr.net.UnraidStorage
 import app.hussarr.net.apiCall
 import app.hussarr.net.probe
+import app.hussarr.widget.UpcomingWidget
+import app.hussarr.widget.WidgetContent
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import kotlinx.coroutines.withContext
 
 data class RecentItem(val server: ServerConfig, val item: ArrItem)
 
@@ -49,6 +57,10 @@ data class DashboardUiState(
     val servers: List<ServerConfig>? = null,
     val status: Map<Long, Result<ServiceInfo>> = emptyMap(),
     val refreshing: Boolean = false,
+    /** Servers that are still being looked for; their failures are not final. */
+    val trying: Set<Long> = emptySet(),
+    /** Servers whose data is from an earlier time, and which. */
+    val kept: Map<Long, Long> = emptyMap(),
     // Keyed by server id, so each server fills in its own part as it answers.
     val libraries: Map<Long, List<RecentItem>> = emptyMap(),
     val calendars: Map<Long, List<ArrEpisode>> = emptyMap(),
@@ -80,6 +92,10 @@ data class DashboardUiState(
 
     val isDemo: Boolean get() = servers.orEmpty().any { it.isDemo }
 
+    /** Those that can't be reached, once that is certain. */
+    val unreachable: List<ServerConfig>
+        get() = servers.orEmpty().filter { it.id !in trying && status[it.id]?.exceptionOrNull().isPassing }
+
     val nowPlaying: List<PlayingSession> get() = playing.values.flatten()
     val problemCount: Int get() = problems.values.sum()
 
@@ -97,10 +113,19 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val state = _state.asStateFlow()
     val settings = store.settings
 
+    /** When each server last answered. */
+    private val seen = mutableMapOf<Long, Long>()
+
     init {
         viewModelScope.launch {
             repo.servers.collect { list ->
+                val before = _state.value.servers.orEmpty()
                 _state.value = DashboardUiState(servers = list)
+                withContext(Dispatchers.IO) {
+                    Snapshot.forgetAllBut(list.map { it.id }.toSet())
+                    // What was kept may be from another server when its address was changed.
+                    list.filter { s -> before.any { it.id == s.id && it != s } }.forEach { Snapshot.forget(it.id) }
+                }
                 refresh()
             }
         }
@@ -111,19 +136,60 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         job?.cancel()
         if (servers.isEmpty()) return
         job = viewModelScope.launch {
-            _state.update { it.copy(refreshing = true) }
-            coroutineScope {
-                servers.forEach { s ->
-                    launch {
-                        val result = probe(s)
-                        _state.update { it.copy(status = it.status + (s.id to result)) }
-                    }
-                    launch { loadDetails(s) }
-                }
-            }
+            _state.update { it.copy(refreshing = true, trying = servers.map { s -> s.id }.toSet()) }
+            // What is known from the last time bridges the wait for the first answers.
+            if (_state.value.status.isEmpty()) servers.forEach { s -> launch { showKept(s) } }
+            coroutineScope { servers.forEach { s -> launch { check(s) } } }
             _state.update { it.copy(refreshing = false) }
             updateWidget()
+            // Wi-Fi or a VPN may need a moment after the phone wakes up, so nothing is final yet.
+            for (wait in RETRY_MILLIS) {
+                val missing = servers.filter { _state.value.status[it.id]?.exceptionOrNull().isPassing }
+                if (missing.isEmpty()) break
+                delay(wait)
+                coroutineScope { missing.forEach { s -> launch { check(s) } } }
+            }
+            _state.update { it.copy(trying = emptySet()) }
         }
+    }
+
+    /** While the page is on screen: looks again after a pause, after a change of the network, and as long as something is missing. */
+    suspend fun watch() = coroutineScope {
+        val oldest = _state.value.servers.orEmpty().minOfOrNull { seen[it.id] ?: 0 }
+        if (oldest != null && System.currentTimeMillis() - oldest > OLD_MILLIS && job?.isActive != true) refresh()
+        launch {
+            PhoneNetwork.changes.drop(1).collectLatest {
+                // Several networks can come and go within a second.
+                delay(SETTLE_MILLIS)
+                refresh()
+            }
+        }
+        while (true) {
+            delay(LOOK_AGAIN_MILLIS)
+            if (job?.isActive == true) continue
+            val missing = _state.value.servers.orEmpty().filter { _state.value.status[it.id]?.exceptionOrNull().isPassing }
+            missing.forEach { s -> launch { check(s) } }
+        }
+    }
+
+    private suspend fun check(s: ServerConfig) {
+        val result = probe(s)
+        if (result.isSuccess) seen[s.id] = System.currentTimeMillis()
+        _state.update {
+            it.copy(
+                status = it.status + (s.id to result),
+                trying = if (result.exceptionOrNull().isPassing) it.trying else it.trying - s.id,
+                kept = if (result.isSuccess) it.kept - s.id else it.kept,
+            )
+        }
+        if (result.isSuccess) loadDetails(s) { call -> if (s.isDemo) call() else Snapshot.record(s.id, call) }
+    }
+
+    private suspend fun showKept(s: ServerConfig) {
+        if (s.isDemo) return
+        val time = withContext(Dispatchers.IO) { Snapshot.time(s.id) } ?: return
+        _state.update { if (s.id in it.status) it else it.copy(kept = it.kept + (s.id to time)) }
+        loadDetails(s, kept = true) { call -> Snapshot.replay(s.id, call) }
     }
 
     fun changeLayout(change: (HomeLayout) -> HomeLayout) = store.update { it.copy(home = change(it.home)) }
@@ -147,73 +213,89 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Failures are not reported here: the server's own tile already shows them. */
-    private suspend fun loadDetails(s: ServerConfig) {
+    private suspend fun loadDetails(s: ServerConfig, kept: Boolean = false, through: (() -> Any?) -> Any?) {
+        // Answers of the server itself are never replaced by older ones.
+        fun update(change: (DashboardUiState) -> DashboardUiState) = _state.update { if (kept && it.status[s.id]?.isSuccess == true) it else change(it) }
+        @Suppress("UNCHECKED_CAST")
+        suspend fun <T> load(call: () -> T): Result<T> = apiCall { through(call) as T }
         when (s.serverType) {
             ServerType.SONARR, ServerType.RADARR -> coroutineScope {
                 val client = ArrClient(s)
                 launch {
-                    apiCall { client.list() }.onSuccess { list ->
+                    load { client.list() }.onSuccess { list ->
                         val newest = list.sortedByDescending { it.added }.take(DashboardUiState.RECENT)
-                        _state.update { st -> st.copy(libraries = st.libraries + (s.id to newest.map { RecentItem(s, it) })) }
+                        update { st -> st.copy(libraries = st.libraries + (s.id to newest.map { RecentItem(s, it) })) }
                     }
                 }
                 launch {
-                    apiCall { client.history(limit = 5) }.onSuccess { list ->
-                        _state.update { it.copy(histories = it.histories + (s.id to list)) }
+                    load { client.history(limit = 5) }.onSuccess { list ->
+                        update { it.copy(histories = it.histories + (s.id to list)) }
                     }
                 }
                 launch {
-                    apiCall { client.queue().count { it.state == QueueState.PROBLEM } }.onSuccess { count ->
-                        _state.update { it.copy(problems = it.problems + (s.id to count)) }
+                    load { client.queue().count { it.state == QueueState.PROBLEM } }.onSuccess { count ->
+                        update { it.copy(problems = it.problems + (s.id to count)) }
                     }
                 }
                 if (s.serverType == ServerType.SONARR) {
                     launch {
                         val today = LocalDate.now()
-                        apiCall { client.calendar(today, today.plusDays(7)) }.onSuccess { list ->
-                            _state.update { it.copy(calendars = it.calendars + (s.id to list)) }
+                        load { client.calendar(today, today.plusDays(7)) }.onSuccess { list ->
+                            update { it.copy(calendars = it.calendars + (s.id to list)) }
                         }
                     }
                 }
             }
-            ServerType.QBITTORRENT, ServerType.SABNZBD -> apiCall { DownloadClient.of(s).downloads() }.onSuccess { d ->
-                _state.update { it.copy(jobs = it.jobs + (s.id to d.jobs), downSpeeds = it.downSpeeds + (s.id to d.speeds.down)) }
+            ServerType.QBITTORRENT, ServerType.SABNZBD -> load { DownloadClient.of(s).downloads() }.onSuccess { d ->
+                update { it.copy(jobs = it.jobs + (s.id to d.jobs), downSpeeds = it.downSpeeds + (s.id to d.speeds.down)) }
             }
-            ServerType.EMBY, ServerType.JELLYFIN -> apiCall { MediaServerClient(s).playing() }.onSuccess { list ->
-                _state.update { it.copy(playing = it.playing + (s.id to list)) }
+            ServerType.EMBY, ServerType.JELLYFIN -> load { MediaServerClient(s).playing() }.onSuccess { list ->
+                update { it.copy(playing = it.playing + (s.id to list)) }
             }
             ServerType.IMMICH -> coroutineScope {
                 val client = ImmichClient(s)
                 launch {
-                    apiCall { client.counts() }.onSuccess { counts -> _state.update { it.copy(photos = it.photos + (s.id to counts)) } }
+                    load { client.counts() }.onSuccess { counts -> update { it.copy(photos = it.photos + (s.id to counts)) } }
                 }
-                if (settings.value.home.shows(HomeSection.PHOTOS)) {
+                // Photos are not kept on the phone, not even which ones there are.
+                if (!kept && settings.value.home.shows(HomeSection.PHOTOS)) {
                     launch {
                         apiCall { client.search(PhotoFilter(), size = DashboardUiState.RECENT).photos }.onSuccess { list ->
-                            _state.update { st -> st.copy(newPhotos = st.newPhotos + (s.id to list.map { s to it })) }
+                            update { st -> st.copy(newPhotos = st.newPhotos + (s.id to list.map { s to it })) }
                         }
                     }
                 }
             }
-            ServerType.PAPERLESS -> apiCall { PaperlessClient(s).stats() }.onSuccess { stats ->
-                _state.update { it.copy(documents = it.documents + (s.id to stats)) }
+            ServerType.PAPERLESS -> load { PaperlessClient(s).stats() }.onSuccess { stats ->
+                update { it.copy(documents = it.documents + (s.id to stats)) }
             }
-            ServerType.SEERR -> apiCall { SeerrClient(s).pending().size }.onSuccess { count ->
-                _state.update { it.copy(waiting = it.waiting + (s.id to count)) }
+            ServerType.SEERR -> load { SeerrClient(s).pending().size }.onSuccess { count ->
+                update { it.copy(waiting = it.waiting + (s.id to count)) }
             }
-            ServerType.BAZARR -> apiCall { BazarrClient(s).missing().size }.onSuccess { count ->
-                _state.update { it.copy(waiting = it.waiting + (s.id to count)) }
+            ServerType.BAZARR -> load { BazarrClient(s).missing().size }.onSuccess { count ->
+                update { it.copy(waiting = it.waiting + (s.id to count)) }
             }
             ServerType.UNRAID -> coroutineScope {
                 val client = UnraidClient(s)
                 launch {
-                    apiCall { client.storage() }.onSuccess { storage -> _state.update { it.copy(storage = it.storage + (s.id to storage)) } }
+                    load { client.storage() }.onSuccess { storage -> update { it.copy(storage = it.storage + (s.id to storage)) } }
                 }
                 if (settings.value.home.shows(HomeSection.SYSTEM)) {
-                    launch { apiCall { client.load() }.onSuccess { load -> _state.update { it.copy(loads = it.loads + (s.id to load)) } } }
+                    launch { load { client.load() }.onSuccess { load -> update { it.copy(loads = it.loads + (s.id to load)) } } }
                 }
             }
             ServerType.JACKETT, ServerType.PROWLARR -> Unit
         }
     }
+
+    private companion object {
+        val RETRY_MILLIS = longArrayOf(1_500, 4_000, 8_000)
+        const val SETTLE_MILLIS = 1_000L
+        const val LOOK_AGAIN_MILLIS = 30_000L
+        /** After that, coming back to the page loads it again. */
+        const val OLD_MILLIS = 60_000L
+    }
 }
+
+/** No answer at all, which can be different in a moment; an answer with an error can't. */
+val Throwable?.isPassing: Boolean get() = this is ApiException.Timeout || this is ApiException.Unreachable

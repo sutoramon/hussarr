@@ -6,15 +6,19 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import app.hussarr.background.WatchWorker
 import app.hussarr.demo.DemoMedia
 import app.hussarr.demo.DemoServer
-import app.hussarr.net.Routes
+import app.hussarr.net.PhoneNetwork
+import app.hussarr.net.Snapshot
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import okhttp3.OkHttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.io.File
 
 class HussarrApplication : Application(), ImageLoaderFactory {
     private var localized: Resources? = null
@@ -40,13 +44,51 @@ class HussarrApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         DemoServer.media = DemoMedia(this)
-        // At home or away: let each server's usual address have the first try again.
-        getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(
+        Snapshot.folder = File(filesDir, "home")
+        getSystemService(ConnectivityManager::class.java)?.let(::follow)
+        WatchWorker.sync(this)
+    }
+
+    /** At home or away, over Wi-Fi, mobile data or a VPN: servers are looked for again after each change. */
+    private fun follow(manager: ConnectivityManager) {
+        var default: Network? = null
+        var wifi: Network? = null
+        fun tell() = PhoneNetwork.update { it.copy(wifi = wifi?.let { w -> PhoneNetwork.Wifi(w.socketFactory, default = w == default) }) }
+        manager.registerDefaultNetworkCallback(
             object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = Routes.reset()
+                override fun onAvailable(network: Network) {
+                    default = network
+                    PhoneNetwork.update { it.copy(online = true) }
+                    tell()
+                    PhoneNetwork.changed()
+                }
+
+                override fun onLost(network: Network) {
+                    default = null
+                    PhoneNetwork.update { it.copy(online = false, vpn = false) }
+                    tell()
+                }
+
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) =
+                    PhoneNetwork.update { it.copy(vpn = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) }
             },
         )
-        WatchWorker.sync(this)
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        manager.registerNetworkCallback(
+            request,
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    wifi = network
+                    tell()
+                    PhoneNetwork.changed()
+                }
+
+                override fun onLost(network: Network) {
+                    if (wifi == network) wifi = null
+                    tell()
+                }
+            },
+        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -149,16 +149,18 @@ fun SettingsScreen(onMenu: () -> Unit, vm: SettingsViewModel = viewModel()) {
 @Composable
 fun SettingsContent(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean = true) {
     var about by rememberSaveable { mutableStateOf<AboutPage?>(null) }
+    var diagnosing by rememberSaveable { mutableStateOf(false) }
     val page = about
     when {
+        diagnosing -> DiagnosisScreen({ diagnosing = false })
         page != null -> AboutScreen(page) { about = null }
         state.form != null -> FormPage(state.form, actions)
-        else -> ListPage(state, settings, actions, canLock) { about = it }
+        else -> ListPage(state, settings, actions, canLock, { diagnosing = true }) { about = it }
     }
 }
 
 @Composable
-private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean, onAbout: (AboutPage) -> Unit) {
+private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean, onDiagnose: () -> Unit, onAbout: (AboutPage) -> Unit) {
     var exporting by remember { mutableStateOf(false) }
     AppScaffold(
         stringResource(R.string.nav_settings),
@@ -183,6 +185,9 @@ private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: Set
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.add_server))
                 }
+            }
+            if (servers.isNotEmpty()) {
+                item { OutlinedButton(onDiagnose, Modifier.fillMaxWidth()) { Text(stringResource(R.string.check_connection)) } }
             }
             item { SectionHeader(stringResource(R.string.appearance)) }
             item {

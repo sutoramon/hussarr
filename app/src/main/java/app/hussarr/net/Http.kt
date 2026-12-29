@@ -35,6 +35,7 @@ object Http {
         // Credentials travel in headers and form bodies: never carry them to another address.
         .followRedirects(false)
         .addInterceptor(DemoServer)
+        .addInterceptor(Snapshot)
         .build()
 
     private val pinned = ConcurrentHashMap<String, OkHttpClient>()
@@ -42,6 +43,9 @@ object Http {
     fun clientFor(fingerprint: String): OkHttpClient {
         return if (fingerprint.isBlank()) base else pinned.getOrPut(fingerprint) { pinnedClient(fingerprint) }
     }
+
+    /** All clients share the connections of the first one. */
+    internal fun forgetConnections() = base.connectionPool.evictAll()
 
     fun parseUrl(baseUrl: String): HttpUrl? = baseUrl.trim().toHttpUrlOrNull()
 

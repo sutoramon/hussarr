@@ -50,10 +50,13 @@ internal class RestClient(
         timeoutSec: Long = 0,
         read: (Response) -> T,
     ): T {
-        val addresses = Routes.inOrder(server.addresses)
+        val routes = Routes.inOrder(server.addresses).flatMap { address ->
+            val detour = Http.parseUrl(address.url)?.let { PhoneNetwork.detour(it.host) }
+            listOfNotNull(address to null, detour?.let { address to it })
+        }
         var firstFailure: ApiException? = null
-        addresses.forEachIndexed { i, address ->
-            val last = i == addresses.lastIndex
+        routes.forEachIndexed { i, (address, sockets) ->
+            val last = i == routes.lastIndex
             val base = Http.parseUrl(address.url) ?: throw firstFailure ?: ApiException.InvalidUrl()
             val request = Request.Builder().url(
                 base.newBuilder()
@@ -73,6 +76,7 @@ internal class RestClient(
             val client = Http.clientFor(address.certFingerprint).newBuilder().apply {
                 if (timeoutSec > 0) readTimeout(timeoutSec, TimeUnit.SECONDS)
                 if (!last) connectTimeout(3, TimeUnit.SECONDS)
+                if (sockets != null) socketFactory(sockets)
                 eventListener(object : EventListener() {
                     override fun requestHeadersStart(call: Call) {
                         sent = true

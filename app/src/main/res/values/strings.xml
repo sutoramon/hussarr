@@ -646,4 +646,28 @@
     <string name="right_people">Name and merge people</string>
     <string name="trash_off">Deleting is turned off</string>
     <string name="trash_off_body">The trash is turned off in Immich, so deleted photos could not be restored. Turn it on there to delete photos in Hussarr.</string>
+    <string name="data_from">Last data: %1$s</string>
+    <string name="check_connection">Check connections</string>
+    <string name="trying_again">Trying again…</string>
+    <string name="not_reachable">Not reachable</string>
+    <string name="unreachable_offline">The phone has no network connection.</string>
+    <string name="unreachable_away">The phone is not on Wi-Fi, and these servers only have an address at home. Give them a second one, for example of Tailscale.</string>
+    <string name="unreachable_home">They only have an address at home. Are you at home, and are they running?</string>
+    <string name="unreachable_vpn">Are they running, and is your VPN (for example Tailscale) turned on?</string>
+    <string name="this_phone">This phone</string>
+    <string name="phone_online">Connected to a network</string>
+    <string name="phone_offline">No network connection</string>
+    <string name="phone_wifi">On Wi-Fi</string>
+    <string name="phone_no_wifi">Not on Wi-Fi</string>
+    <string name="phone_vpn">VPN is on</string>
+    <string name="step_name_unknown">The name is not known</string>
+    <string name="step_no_connection">No connection</string>
+    <string name="step_connected">Connected (%1$d ms)</string>
+    <string name="step_connected_wifi">Connected, but only over Wi-Fi (%1$d ms)</string>
+    <string name="step_answer">Answers (%1$d ms)</string>
+    <string name="step_home_hint">This address only works at home. For on the way, add a second one.</string>
+    <plurals name="servers_unreachable">
+        <item quantity="one">%1$d server is not reachable</item>
+        <item quantity="other">%1$d servers are not reachable</item>
+    </plurals>
 </resources>

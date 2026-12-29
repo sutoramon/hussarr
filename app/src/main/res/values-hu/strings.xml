@@ -645,4 +645,28 @@
     <string name="right_people">Személyek elnevezése és összevonása</string>
     <string name="trash_off">A törlés ki van kapcsolva</string>
     <string name="trash_off_body">Az Immichben ki van kapcsolva a lomtár, ezért a törölt képeket nem lehetne visszaállítani. Ha a Hussarrból is törölnél, kapcsold be ott.</string>
+    <string name="data_from">Utolsó adatok: %1$s</string>
+    <string name="check_connection">Kapcsolatok ellenőrzése</string>
+    <string name="trying_again">Újrapróbálás…</string>
+    <string name="not_reachable">Nem elérhető</string>
+    <string name="unreachable_offline">A telefonnak nincs hálózati kapcsolata.</string>
+    <string name="unreachable_away">A telefon nincs Wi-Fin, ezeknek a szervereknek pedig csak otthoni címük van. Adj meg nekik egy második címet, például a Tailscale-eset.</string>
+    <string name="unreachable_home">Csak otthoni címük van. Otthon vagy, és futnak a szerverek?</string>
+    <string name="unreachable_vpn">Futnak a szerverek, és be van kapcsolva a VPN (például a Tailscale)?</string>
+    <string name="this_phone">Ez a telefon</string>
+    <string name="phone_online">Van hálózati kapcsolat</string>
+    <string name="phone_offline">Nincs hálózati kapcsolat</string>
+    <string name="phone_wifi">Wi-Fi csatlakoztatva</string>
+    <string name="phone_no_wifi">Nincs Wi-Fi</string>
+    <string name="phone_vpn">A VPN be van kapcsolva</string>
+    <string name="step_name_unknown">A név nem található</string>
+    <string name="step_no_connection">Nincs kapcsolat</string>
+    <string name="step_connected">Kapcsolódva (%1$d ms)</string>
+    <string name="step_connected_wifi">Kapcsolódva, de csak közvetlenül Wi-Fin át (%1$d ms)</string>
+    <string name="step_answer">Válaszol (%1$d ms)</string>
+    <string name="step_home_hint">Ez a cím csak otthon működik. Útközbenre adj meg egy másodikat.</string>
+    <plurals name="servers_unreachable">
+        <item quantity="one">%1$d szerver nem érhető el</item>
+        <item quantity="other">%1$d szerver nem érhető el</item>
+    </plurals>
 </resources>

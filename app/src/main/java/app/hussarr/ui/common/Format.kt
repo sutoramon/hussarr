@@ -67,3 +67,7 @@ fun formatEta(seconds: Long): String? = when {
     seconds < 86_400 -> stringResource(R.string.eta_hours, seconds / 3600, seconds % 3600 / 60)
     else -> stringResource(R.string.eta_days, seconds / 86_400)
 }
+
+/** How long ago something was, in the words of the phone. */
+fun formatAgo(millis: Long, now: Long = System.currentTimeMillis()): String =
+    android.text.format.DateUtils.getRelativeTimeSpanString(millis, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()

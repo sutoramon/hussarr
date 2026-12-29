@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,7 +45,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
 import app.hussarr.data.HomeLayout
@@ -55,7 +59,9 @@ import app.hussarr.net.ArrEpisode
 import app.hussarr.net.ArrHistoryEntry
 import app.hussarr.net.ArrItem
 import app.hussarr.net.DownloadJob
+import app.hussarr.net.Http
 import app.hussarr.net.ImmichImage
+import app.hussarr.net.PhoneNetwork
 import app.hussarr.net.Photo
 import app.hussarr.net.PhotoSize
 import app.hussarr.net.PlayingSession
@@ -70,6 +76,7 @@ import app.hussarr.ui.common.EmptyState
 import app.hussarr.ui.common.Poster
 import app.hussarr.ui.common.SectionHeader
 import app.hussarr.ui.common.dayLabel
+import app.hussarr.ui.common.formatAgo
 import app.hussarr.ui.common.formatBytes
 import app.hussarr.ui.common.formatCount
 import app.hussarr.ui.common.formatRating
@@ -80,6 +87,7 @@ import app.hussarr.ui.common.text
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.photos.photoLabel
+import app.hussarr.ui.settings.DiagnosisScreen
 import app.hussarr.ui.theme.StatusColors
 import coil.compose.AsyncImage
 
@@ -94,7 +102,12 @@ fun DashboardScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     var customizing by rememberSaveable { mutableStateOf(false) }
-    if (customizing) {
+    var diagnosing by rememberSaveable { mutableStateOf(false) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
+    if (diagnosing) {
+        DiagnosisScreen({ diagnosing = false })
+    } else if (customizing) {
         CustomizeScreen(settings.home, state.servers.orEmpty(), vm::changeLayout) {
             customizing = false
             // Sections that were just turned on have nothing yet.
@@ -102,7 +115,7 @@ fun DashboardScreen(
         }
     } else {
         DashboardContent(
-            state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true },
+            state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
         )
     }
 }
@@ -120,10 +133,20 @@ fun DashboardContent(
     onEndDemo: () -> Unit = {},
     layout: HomeLayout = HomeLayout(),
     onCustomize: () -> Unit = {},
+    onDiagnose: () -> Unit = {},
 ) {
     AppScaffold(
         stringResource(R.string.nav_home),
         onMenu,
+        subtitle = {
+            state.kept.values.minOrNull()?.let {
+                Text(
+                    stringResource(R.string.data_from, formatAgo(it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         actions = {
             if (!state.servers.isNullOrEmpty()) ActionIcon(R.drawable.ic_edit, stringResource(R.string.customize_home), onCustomize)
         },
@@ -149,6 +172,8 @@ fun DashboardContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (state.isDemo) item("demo") { DemoNote(onEndDemo) }
+                val lost = state.unreachable
+                if (lost.size > 1) item("unreachable") { Unreachable(lost, onRefresh, onDiagnose) }
                 if (state.problemCount > 0) item("problems") { Problems(state.problemCount, onOpenQueue) }
                 val open = { r: RecentItem -> onOpenItem(OpenRequest(r.server.serverType, r.server.id, r.item.id)) }
                 val hero = if (layout.shows(HomeSection.NEWEST)) state.recent.firstOrNull { it.item.fanart.isNotBlank() } else null
@@ -259,7 +284,7 @@ private fun Services(servers: List<ServerConfig>, state: DashboardUiState, compa
                 row.forEach { s ->
                     val status = state.status[s.id]
                     val target = if (status?.isFailure == true) Destination.SETTINGS else s.serverType.destination
-                    ServiceTile(s, status, if (compact) null else tileText(s, status, state), target?.let { { onNavigate(it) } }, Modifier.weight(1f))
+                    ServiceTile(s, status, s.id in state.trying, if (compact) null else tileText(s, status, state), target?.let { { onNavigate(it) } }, Modifier.weight(1f))
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -285,13 +310,14 @@ private val ServerType.destination: Destination?
 private fun ServiceTile(
     s: ServerConfig,
     status: Result<ServiceInfo>?,
+    trying: Boolean,
     /** Null for a small tile, which only has the name and the state. */
     text: String?,
     onClick: (() -> Unit)?,
     modifier: Modifier,
 ) {
     val color = when {
-        status == null -> MaterialTheme.colorScheme.outline
+        status == null || (trying && status.isFailure) -> MaterialTheme.colorScheme.outline
         status.isSuccess -> StatusColors.ok
         else -> MaterialTheme.colorScheme.error
     }
@@ -322,7 +348,7 @@ private fun ServiceTile(
             Text(
                 text,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (status?.isFailure == true) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (status?.isFailure == true && !trying) color else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -333,7 +359,15 @@ private fun ServiceTile(
 /** What matters most about a service at a glance; its version when there is nothing better. */
 @Composable
 private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: DashboardUiState): String {
-    if (status?.isSuccess != true) return statusText(status)
+    val passing = status == null || status.exceptionOrNull().isPassing
+    if (status?.isSuccess != true && !(passing && s.id in state.kept)) {
+        return when {
+            passing && s.id in state.trying && status != null -> stringResource(R.string.trying_again)
+            // The reason is above the tiles then, once for all.
+            passing && state.unreachable.size > 1 -> stringResource(R.string.not_reachable)
+            else -> statusText(status)
+        }
+    }
     val waiting = state.waiting[s.id] ?: 0
     return when (s.serverType) {
         ServerType.SEERR -> pluralStringResource(R.plurals.requests_waiting, waiting, waiting)
@@ -351,6 +385,34 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
             if (playing > 0) pluralStringResource(R.plurals.playing, playing, playing) else statusText(status)
         }
         else -> statusText(status)
+    }
+}
+
+/** One explanation for servers that are all missing for the same reason. */
+@Composable
+private fun Unreachable(servers: List<ServerConfig>, onRetry: () -> Unit, onDiagnose: () -> Unit) {
+    val phone by PhoneNetwork.state.collectAsStateWithLifecycle()
+    val home = servers.all { s -> s.addresses.all { a -> Http.parseUrl(a.url)?.let { PhoneNetwork.isHomeAddress(it.host) } == true } }
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.errorContainer) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp)) {
+            Text(pluralStringResource(R.plurals.servers_unreachable, servers.size, servers.size), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(
+                    when {
+                        !phone.online -> R.string.unreachable_offline
+                        home && phone.wifi == null -> R.string.unreachable_away
+                        home -> R.string.unreachable_home
+                        else -> R.string.unreachable_vpn
+                    },
+                ),
+                Modifier.padding(top = 4.dp, end = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(Modifier.align(Alignment.End)) {
+                TextButton(onDiagnose) { Text(stringResource(R.string.check_connection)) }
+                TextButton(onRetry) { Text(stringResource(R.string.retry)) }
+            }
+        }
     }
 }
 
