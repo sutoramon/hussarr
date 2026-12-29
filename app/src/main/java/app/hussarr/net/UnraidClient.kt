@@ -144,24 +144,48 @@ class UnraidClient(private val server: ServerConfig) {
         )
     }
 
+    /**
+     * The processor's temperature, or the highest one when that is unknown. Unraid lists everything
+     * its sensors measure as °C, so the speed of a fan is among them, and voltages. Their ids tell
+     * them apart: those of temperatures end like ":temp1_input".
+     */
+    private fun mainTemperature(sensors: JSONArray): Pair<String, Float>? {
+        val real = sensors.mapObjects { o ->
+            val current = o.optJSONObject("current")
+            val value = current?.optDouble("value") ?: Double.NaN
+            val celsius = when (current?.text("unit")) {
+                "FAHRENHEIT" -> (value - 32) / 1.8
+                "KELVIN" -> value - 273.15
+                "RANKINE" -> value / 1.8 - 273.15
+                else -> value
+            }
+            Triple(o, o.text("name"), celsius.toFloat())
+        }.filter { (o, _, celsius) ->
+            val source = o.text("id").substringAfterLast(':')
+            // Inputs of the board without a sensor often read as 127 degrees.
+            (!source.endsWith("_input") || source.startsWith("temp")) && celsius > 0 && celsius < 120
+        }
+        val processor = real.filter { (o, _, _) -> o.text("type") == "CPU_PACKAGE" }
+            .ifEmpty { real.filter { (o, name, _) -> o.text("type") == "CPU_CORE" || CPU_SENSORS.any { it in name.lowercase() } } }
+        return processor.ifEmpty { real }.maxByOrNull { it.third }?.let { it.second to it.third }
+    }
+
     fun load(): UnraidLoad {
         val metrics = query(
             "{ metrics { cpu { percentTotal } memory { total available percentTotal } " +
-                "temperature { summary { hottest { name current { value unit } } } } " +
+                "temperature { sensors { id name type current { value unit } } } " +
                 "network { name operstate rxSec txSec } } }",
         ).obj("metrics")
         val memory = metrics.optJSONObject("memory")
         val total = memory?.optLong("total") ?: 0
-        val hottest = metrics.optJSONObject("temperature")?.optJSONObject("summary")?.optJSONObject("hottest")
-        val reading = hottest?.optJSONObject("current")
-        val degrees = reading?.optDouble("value")?.takeIf { it.isFinite() }
+        val hottest = metrics.optJSONObject("temperature")?.optJSONArray("sensors")?.let(::mainTemperature)
         return UnraidLoad(
             cpuPercent = metrics.optJSONObject("cpu")?.optDouble("percentTotal")?.toFloat(),
             memoryPercent = memory?.optDouble("percentTotal")?.toFloat(),
             memoryUsed = (total - (memory?.optLong("available") ?: 0)).coerceAtLeast(0),
             memoryTotal = total,
-            hottestName = hottest?.text("name").orEmpty(),
-            hottestCelsius = (if (reading?.text("unit") == "FAHRENHEIT") degrees?.let { (it - 32) / 1.8 } else degrees)?.toFloat(),
+            hottestName = hottest?.first.orEmpty(),
+            hottestCelsius = hottest?.second,
             network = metrics.optJSONArray("network")?.let(::mainInterface),
         )
     }
@@ -373,6 +397,9 @@ class UnraidClient(private val server: ServerConfig) {
     private fun List<String>.joined() = filter { it.isNotBlank() }.joinToString(" ")
 
     internal companion object {
+        /** Drivers of AMD processors, and what boards call their own reading of the processor. */
+        private val CPU_SENSORS = listOf("k10temp", "zenpower", "cputin", "cpu temp")
+
         private const val MAX_RETRIES = 6
         private val FORBIDDEN = listOf("forbidden", "permission", "unauthorized")
         private val UNKNOWN = Regex("Cannot query field \"(\\w+)\"")

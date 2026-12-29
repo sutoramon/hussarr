@@ -90,6 +90,28 @@ class OtherClientsTest {
     }
 
     @Test
+    fun `unraid does not take fans and voltages for temperatures`() {
+        fun sensor(id: String, name: String, value: Double, type: String = "CUSTOM", unit: String = "CELSIUS") =
+            """{"id":"abc:$id","name":"$name","type":"$type","current":{"value":$value,"unit":"$unit"}}"""
+        fun load(vararg sensors: String) = UnraidClient(
+            FakeServer { json("""{"data":{"metrics":{"temperature":{"sensors":[${sensors.joinToString(",")}]}}}}""") }.config(ServerType.UNRAID),
+        ).load().run { hottestName to hottestCelsius }
+
+        val fan = sensor("nct6776-isa-0290:Array Fan:fan2_input", "nct6776-isa-0290 Array Fan", 824.0)
+        val slowFan = sensor("nct6776-isa-0290:Fan:fan1_input", "nct6776-isa-0290 Fan", 90.0)
+        val volts = sensor("nct6776-isa-0290:Vcore:in0_input", "nct6776-isa-0290 Vcore", 1.1, "CPU_CORE")
+        val open = sensor("nct6776-isa-0290:AUXTIN:temp3_input", "nct6776-isa-0290 AUXTIN", 127.0)
+        val disk = sensor("disk:x", "WDC", 41.0, "DISK")
+        val core = sensor("coretemp-isa-0000:Core 0:temp2_input", "coretemp-isa-0000 Core 0", 39.0, "CPU_CORE")
+        val cpu = sensor("coretemp-isa-0000:Package id 0:temp1_input", "Package id 0", 38.0, "CPU_PACKAGE")
+        assertEquals("Package id 0" to 38f, load(fan, slowFan, volts, open, disk, core, cpu))
+        assertEquals("coretemp-isa-0000 Core 0" to 39f, load(fan, disk, core))
+        assertEquals("WDC" to 41f, load(fan, slowFan, volts, open, disk))
+        assertEquals("" to null, load(fan, volts))
+        assertEquals(40f, load(sensor("ipmi:cpu", "CPU Temp", 104.0, unit = "FAHRENHEIT")).second!!, 0.01f)
+    }
+
+    @Test
     fun `unraid restarts containers on servers without a restart command`() {
         val server = FakeServer { call ->
             if ("restart(" in call.body) {

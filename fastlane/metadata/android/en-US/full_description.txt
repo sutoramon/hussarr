@@ -15,9 +15,9 @@ PHOTOS (Immich, read-only)
 • Five layouts, zoom, slideshow and video playback
 • Nothing is saved to your phone
 
-DOCUMENTS (Paperless-ngx, read-only)
+DOCUMENTS (Paperless-ngx)
 • Search titles and contents, filter by correspondent, type and tag
-• Read the PDFs in the app
+• Read the PDFs in the app and upload new documents
 
 SERVER (Unraid 7)
 • Processor, memory, network, temperature, disks, shares and UPS

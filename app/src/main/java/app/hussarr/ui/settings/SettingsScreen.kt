@@ -131,9 +131,9 @@ fun SettingsScreen(onMenu: () -> Unit, vm: SettingsViewModel = viewModel()) {
                     if (Build.VERSION.SDK_INT >= 33) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
-            onExport = { exportPassword = it; export.launch("hussarr-backup.json") },
+            onExport = { exportPassword = it; runCatching { export.launch("hussarr-backup.json") }.onFailure { vm.noPicker() } },
             // Some file managers do not know the JSON type.
-            onImport = { import.launch(arrayOf("*/*")) },
+            onImport = { runCatching { import.launch(arrayOf("*/*")) }.onFailure { vm.noPicker() } },
             onMessageShown = vm::messageShown,
         ),
         canLock = remember { MainActivity.canLock(context) },

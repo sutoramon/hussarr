@@ -1,0 +1,3 @@
+• Új: Paperless-ngx. Böngészd, keresd és olvasd a dokumentumaidat, és tölts fel újakat a telefonról.
+• Javítva: a fotók oldala összeomlott Android 13-on és régebbin.
+• Javítva: az Unraidnél ventilátor-fordulatszám jelenhetett meg hőmérsékletként.

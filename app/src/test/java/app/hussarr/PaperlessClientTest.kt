@@ -6,6 +6,8 @@ import app.hussarr.net.LabelKind
 import app.hussarr.net.PaperFile
 import app.hussarr.net.PaperFilter
 import app.hussarr.net.PaperStats
+import app.hussarr.net.PaperTask
+import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
 import okhttp3.mockwebserver.MockResponse
 import okio.Buffer
@@ -113,7 +115,52 @@ class PaperlessClientTest {
     }
 
     @Test
-    fun `nothing but reading is ever asked for`() {
+    fun `a file is uploaded with what is known about it`() {
+        val server = paperless { json("\"6f1c-task\"") }
+        val content = "%PDF-1.7 árvíztűrő".toByteArray()
+        val upload = PaperUpload("számla.pdf", "application/pdf", content.size.toLong(), " Villanyszámla ", correspondent = 3, tags = setOf(1, 4)) { content.inputStream() }
+        assertEquals("6f1c-task", server.client().upload(upload))
+        val call = server.calls.single()
+        assertEquals("POST" to "/api/documents/post_document/", call.method to call.path)
+        fun fields(name: String) = Regex("name=\"$name\"(?:;[^\r\n]*)?\r\n(?:[^\r\n]+\r\n)*\r\n([^\r\n]*)").findAll(call.body).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("Villanyszámla"), fields("title"))
+        assertEquals(listOf("3"), fields("correspondent"))
+        assertEquals(listOf("1", "4"), fields("tags"))
+        assertEquals(emptyList<String>(), fields("document_type"))
+        assertEquals(listOf("%PDF-1.7 árvíztűrő"), fields("document"))
+        assertTrue("filename=\"számla.pdf\"" in call.body)
+    }
+
+    @Test
+    fun `a refused upload says why`() {
+        val upload = PaperUpload("a.exe", "application/octet-stream", 1) { byteArrayOf(1).inputStream() }
+        val picky = paperless { status(400).setBody("""{"document":["File type application/x-dosexec not supported"]}""") }
+        val e = assertThrows(ApiException.Server::class.java) { picky.client().upload(upload) }
+        assertEquals("File type application/x-dosexec not supported", e.detail)
+        assertThrows(ApiException.Forbidden::class.java) { paperless { status(403) }.client().upload(upload) }
+    }
+
+    @Test
+    fun `an upload is followed until its end`() {
+        fun task(body: String) = paperless { json(body) }.client().task("t")
+        assertEquals(PaperTask.Running, task("[]"))
+        assertEquals(PaperTask.Running, task("""[{"status":"STARTED","result":null}]"""))
+        assertEquals(PaperTask.Done, task("""[{"status":"SUCCESS","result":"Success. New document id 5 created"}]"""))
+        assertEquals(PaperTask.Failed("It is a duplicate"), task("""[{"status":"FAILURE","result":"It is a duplicate"}]"""))
+        assertNull(paperless { status(403) }.client().task("t"))
+    }
+
+    @Test
+    fun `permission to upload is known beforehand`() {
+        fun can(body: String) = paperless { json(body) }.client().canUpload()
+        assertEquals(true, can("""{"user":{"is_superuser":false},"permissions":["view_document","add_document"]}"""))
+        assertEquals(true, can("""{"user":{"is_superuser":true},"permissions":[]}"""))
+        assertEquals(false, can("""{"user":{"is_superuser":false},"permissions":["view_document"]}"""))
+        assertNull(paperless { status(403) }.client().canUpload())
+    }
+
+    @Test
+    fun `looking around changes nothing`() {
         val server = paperless { c -> if (c.path == "/api/statistics/") json("""{"documents_total":5}""") else json(page) }
         server.client().run { version(); stats(); search(PaperFilter("x")); LabelKind.entries.forEach(::labels); thumbnail(1); file(1) }
         assertTrue(server.calls.all { it.method == "GET" })

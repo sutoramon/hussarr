@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0
+
+- Paperless-ngx: upload a file from the phone, with title, correspondent, type and tags. The app then tells whether
+  Paperless took it. The button is only there when the user on the server may add documents.
+- Fixed: Unraid could show the speed of a fan as a temperature. It now shows that of the processor.
+
 ## 0.9.0
 
 - Paperless-ngx (read-only): documents with a preview of their first page, search in titles and contents, filters for

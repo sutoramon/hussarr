@@ -1,0 +1,3 @@
+• New: Paperless-ngx. Browse, search and read your documents, and upload new ones from the phone.
+• Fixed: the photo pages crashed on Android 13 and older.
+• Fixed: Unraid could show the speed of a fan as a temperature.

@@ -572,11 +572,22 @@
     <string name="document_too_large">Ez a dokumentum túl nagy ahhoz, hogy itt megnyíljon</string>
     <string name="document_no_pdf">Ehhez a dokumentumhoz nincs PDF a Paperlessben</string>
     <string name="document_unreadable">Ez a PDF itt nem jeleníthető meg</string>
-    <string name="paperless_key_hint">Add meg az API-tokent a Paperless profilodból (My Profile). A Hussarr csak olvas, ezért elég egy olyan felhasználó, aki csak megtekinthet: dokumentumokat, címkéket, partnereket és dokumentumtípusokat.</string>
+    <string name="paperless_key_hint">Add meg az API-tokent a Paperless profilodból (My Profile). A böngészéshez a felhasználónak megtekintési jog kell a dokumentumokhoz, címkékhez, partnerekhez és dokumentumtípusokhoz. A feltöltéshez dokumentumok hozzáadására is kell jog.</string>
     <string name="privacy_documents_title">Dokumentumok</string>
-    <string name="privacy_documents">A Paperless-ngx dokumentumait az app csak megjeleníti. Futás közben a memóriában vannak, a telefonra nem mentődnek.</string>
+    <string name="privacy_documents">A Paperless-ngx dokumentumai az app futása közben a memóriában vannak, a telefonra nem mentődnek. A telefonodról csak az a fájl töltődik fel, amelyet kiválasztasz, és amelynél a Feltöltés gombra koppintasz, és csak a saját Paperless szerveredre.</string>
     <plurals name="document_count">
         <item quantity="one">%1$s dokumentum</item>
         <item quantity="other">%1$s dokumentum</item>
     </plurals>
+    <string name="upload_document">Dokumentum feltöltése</string>
+    <string name="upload">Feltöltés</string>
+    <string name="uploading">Feltöltés…</string>
+    <string name="upload_hint">A többi nem kötelező. Amit üresen hagysz, azt a Paperless a saját szabályai szerint kitöltheti.</string>
+    <string name="upload_sent">Feltöltve, a Paperless feldolgozza.</string>
+    <string name="upload_done">Dokumentum hozzáadva</string>
+    <string name="upload_failed">A Paperless nem vette fel a dokumentumot: %1$s</string>
+    <string name="file_unreadable">Ez a fájl nem olvasható</string>
+    <string name="not_set">Nincs megadva</string>
+    <string name="tags">Címkék</string>
+    <string name="no_file_picker">Ezen a telefonon nincs fájlválasztó app</string>
 </resources>

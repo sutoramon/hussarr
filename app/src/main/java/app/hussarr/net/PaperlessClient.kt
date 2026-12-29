@@ -1,8 +1,15 @@
 package app.hussarr.net
 
 import app.hussarr.data.ServerConfig
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import okhttp3.Response
+import okio.BufferedSink
+import okio.source
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStream
 import java.time.LocalDate
 
 /** A document as the list shows it. Correspondent, type and tags are ids of [PaperLabel]s. */
@@ -64,7 +71,27 @@ sealed interface PaperFile {
 /** The first page of a document as a picture that only the server's token can open. */
 data class PaperThumbnail(val server: ServerConfig, val documentId: Long)
 
-/** Paperless-ngx. This client only ever reads, so a user with view permissions is enough. */
+/** A new document. What is null or empty is left to the rules in Paperless. */
+class PaperUpload(
+    val fileName: String,
+    val mime: String,
+    val size: Long,
+    val title: String = "",
+    val correspondent: Long? = null,
+    val type: Long? = null,
+    val tags: Set<Long> = emptySet(),
+    val open: () -> InputStream,
+)
+
+/** What became of an upload. */
+sealed interface PaperTask {
+    data object Running : PaperTask
+    data object Done : PaperTask
+    /** Usually because the document is there already; [reason] is in the words of the server. */
+    data class Failed(val reason: String) : PaperTask
+}
+
+/** Paperless-ngx. It reads and adds documents; nothing that is there is ever changed or deleted. */
 class PaperlessClient(server: ServerConfig) {
     private val rest = RestClient(
         server,
@@ -139,6 +166,55 @@ class PaperlessClient(server: ServerConfig) {
             else -> PaperFile.Pdf(body.source().readByteArray())
         }
     }
+
+    /** Whether the user may add documents, or null when the server does not tell. */
+    fun canUpload(): Boolean? = try {
+        val o = JSONObject(get("ui_settings"))
+        o.optJSONObject("user")?.optBoolean("is_superuser") == true || "add_document" in o.optJSONArray("permissions").strings()
+    } catch (_: ApiException.Forbidden) {
+        null
+    }
+
+    /** Sends a file and returns the id of the task that takes it in. */
+    fun upload(document: PaperUpload): String {
+        val file = object : RequestBody() {
+            override fun contentType() = document.mime.toMediaTypeOrNull()
+            override fun contentLength() = document.size
+            override fun writeTo(sink: BufferedSink) {
+                document.open().source().use(sink::writeAll)
+            }
+        }
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM).apply {
+            if (document.title.isNotBlank()) addFormDataPart("title", document.title.trim())
+            document.correspondent?.let { addFormDataPart("correspondent", "$it") }
+            document.type?.let { addFormDataPart("document_type", "$it") }
+            document.tags.forEach { addFormDataPart("tags", "$it") }
+            addFormDataPart("document", document.fileName, file)
+        }.build()
+        return rest.raw("api/documents/post_document/", body = body, timeoutSec = 180) { r ->
+            // For example a kind of file that this server can't read.
+            if (r.code == 400) throw r.body?.string().orEmpty().firstMessage()?.let { ApiException.Server(it) } ?: ApiException.Http(400)
+            r.jsonOrThrow().trim().trim('"')
+        }
+    }
+
+    /** Null when the user may not see tasks. */
+    fun task(id: String): PaperTask? = try {
+        val o = JSONArray(get("tasks", mapOf("task_id" to id))).optJSONObject(0)
+        when (o?.text("status")) {
+            "SUCCESS" -> PaperTask.Done
+            "FAILURE", "REVOKED" -> PaperTask.Failed(o.text("result").take(200))
+            else -> PaperTask.Running
+        }
+    } catch (_: ApiException.Forbidden) {
+        null
+    }
+
+    /** Django explains a refusal as {"field": ["message"]}. */
+    private fun String.firstMessage(): String? = runCatching {
+        val o = JSONObject(this)
+        o.optJSONArray(o.keys().next())?.optString(0)
+    }.getOrNull()?.takeIf { it.isNotBlank() }?.take(200)
 
     private fun document(o: JSONObject) = PaperDocument(
         id = o.getLong("id"),

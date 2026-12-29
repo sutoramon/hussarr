@@ -22,7 +22,7 @@ A free, open-source Android app for the services in your homelab. *([Magyarul](R
 | Bazarr | See missing subtitles and search for them |
 | Emby, Jellyfin | See what is playing |
 | Immich 4 | Photos and videos by month, album, person and memory; search and filters, five layouts, storage and background jobs. Read-only |
-| Paperless-ngx 2.20 and 3.x | Browse, search and filter documents, and read their PDFs. Read-only |
+| Paperless-ngx 2.20 and 3.x | Browse, search and filter documents, read their PDFs, and upload new ones |
 | Unraid 7 | Load, disks, shares, UPS and notifications; control containers, virtual machines, parity check and array |
 
 Also: notifications, a home screen widget, a second address per server for when you are away, app lock,
@@ -47,8 +47,8 @@ Immich: the app only reads. A key with `asset.read`, `asset.view`, `asset.statis
 `person.read`, `server.storage` and `server.versionCheck` is enough; administrators can add `server.statistics` and `queue.read`.
 Photos stay in memory and are never written to the phone.
 
-Paperless-ngx: the app only reads. Create a user that can view documents, tags, correspondents and document types, and
-use the API token from its profile. That user sees documents that are shared with it or have no owner.
+Paperless-ngx: create a user that can view documents, tags, correspondents and document types, and use the API token from
+its profile. To upload, it also needs permission to add documents. The app never changes or deletes one. That user sees documents that are shared with it or have no owner.
 Documents stay in memory and are never written to the phone.
 
 See the [privacy policy](PRIVACY.md).

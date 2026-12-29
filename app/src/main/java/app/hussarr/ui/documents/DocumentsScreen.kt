@@ -1,5 +1,7 @@
 package app.hussarr.ui.documents
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -84,12 +87,26 @@ data class DocumentsActions(
     val onMore: () -> Unit = {},
     val onOpen: (PaperDocument) -> Unit = {},
     val onClose: () -> Unit = {},
+    val onPick: () -> Unit = {},
+    val onChangeUpload: (UploadForm) -> Unit = {},
+    val onUpload: () -> Unit = {},
+    val onCancelUpload: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
 )
 
 @Composable
 fun DocumentsScreen(onMenu: () -> Unit, vm: DocumentsViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    DocumentsContent(state, DocumentsActions(onMenu, vm::selectServer, vm::refresh, vm::search, vm::more, vm::open, vm::close))
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) vm.pick(it) }
+    DocumentsContent(
+        state,
+        DocumentsActions(
+            onMenu, vm::selectServer, vm::refresh, vm::search, vm::more, vm::open, vm::close,
+            // Which files Paperless takes depends on how it is set up, so it decides.
+            onPick = { runCatching { picker.launch(arrayOf("*/*")) }.onFailure { vm.noPicker() } },
+            vm::changeUpload, vm::upload, vm::cancelUpload, vm::messageShown,
+        ),
+    )
 }
 
 @Composable
@@ -101,9 +118,20 @@ fun DocumentsContent(state: DocumentsUiState, actions: DocumentsActions) {
         DocumentViewer(state.server, state, opened, actions)
         return
     }
+    if (state.upload != null) {
+        UploadPage(state, state.upload, actions)
+        return
+    }
     AppScaffold(
         stringResource(R.string.nav_documents),
         actions.onMenu,
+        message = state.message,
+        onMessageShown = actions.onMessageShown,
+        floatingActionButton = {
+            if (state.canUpload) {
+                FloatingActionButton(actions.onPick) { AppIcon(R.drawable.ic_upload, stringResource(R.string.upload_document)) }
+            }
+        },
         subtitle = { ServerPicker(state.servers, state.server, actions.onSelectServer) },
         // The best match comes first in a text search, whatever the order is otherwise.
         actions = { if (state.filter.text.isBlank()) SortMenu(state.filter, actions.onSearch) },
@@ -139,7 +167,7 @@ private fun Results(state: DocumentsUiState, list: LazyListState, actions: Docum
             LazyColumn(
                 Modifier.fillMaxSize(),
                 list,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = if (state.canUpload) 88.dp else 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 state.error?.let { item { ErrorBanner(it.text()) } }

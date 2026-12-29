@@ -573,11 +573,22 @@
     <string name="document_too_large">This document is too large to open here</string>
     <string name="document_no_pdf">Paperless has no PDF of this document</string>
     <string name="document_unreadable">This PDF can\'t be shown here</string>
-    <string name="paperless_key_hint">Enter the API token from “My Profile” in Paperless. Hussarr only reads, so a user that can only view is enough: documents, tags, correspondents and document types.</string>
+    <string name="paperless_key_hint">Enter the API token from “My Profile” in Paperless. To look around, its user needs permission to view documents, tags, correspondents and document types. To upload, it also needs permission to add documents.</string>
     <string name="privacy_documents_title">Documents</string>
-    <string name="privacy_documents">Documents from Paperless-ngx are only shown. They are kept in memory while the app runs and are not saved to the phone.</string>
+    <string name="privacy_documents">Documents from Paperless-ngx are kept in memory while the app runs and are not saved to the phone. A file from your phone is sent only when you choose it and tap Upload, and only to your own Paperless server.</string>
     <plurals name="document_count">
         <item quantity="one">%1$s document</item>
         <item quantity="other">%1$s documents</item>
     </plurals>
+    <string name="upload_document">Upload document</string>
+    <string name="upload">Upload</string>
+    <string name="uploading">Uploading…</string>
+    <string name="upload_hint">Everything else is optional. Paperless can fill in what you leave empty by its own rules.</string>
+    <string name="upload_sent">Uploaded. Paperless is processing it.</string>
+    <string name="upload_done">Document added</string>
+    <string name="upload_failed">Paperless did not add the document: %1$s</string>
+    <string name="file_unreadable">This file can\'t be read</string>
+    <string name="not_set">Not set</string>
+    <string name="tags">Tags</string>
+    <string name="no_file_picker">No app on this phone can choose files</string>
 </resources>

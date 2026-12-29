@@ -15,6 +15,8 @@ import app.hussarr.net.ParityAction
 import app.hussarr.net.ParityState
 import app.hussarr.net.PaperFile
 import app.hussarr.net.PaperFilter
+import app.hussarr.net.PaperTask
+import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PhotoSize
@@ -155,6 +157,13 @@ class DemoTest {
         val long = first.documents.first { it.pages > 1 }
         assertEquals("%PDF ${long.pages}", String((c.file(long.id) as PaperFile.Pdf).bytes))
         assertTrue(c.thumbnail(long.id).isNotEmpty())
+
+        assertEquals(true, c.canUpload())
+        val task = c.upload(PaperUpload("a.pdf", "application/pdf", 4, "Brand new", correspondent = 2, tags = setOf(3)) { "%PDF".byteInputStream() })
+        assertEquals(PaperTask.Done, c.task(task))
+        val added = c.search(PaperFilter()).documents.first()
+        assertEquals("Brand new" to 2L, added.title to added.correspondent)
+        assertTrue(3L in added.tags && c.stats().total == stats.total + 1)
     }
 
     @Test

@@ -26,7 +26,7 @@ internal object DemoPapers {
 
     private class Kind(val title: String, val sender: Int, val type: Int, val tags: List<Long>, val lines: List<Pair<String, String>>, val pages: Int = 1)
 
-    private val papers: List<Paper> by lazy {
+    private val papers: MutableList<Paper> by lazy {
         val energy = listOf(say("Electricity", "Villamos energia") to "142.30", say("Network fee", "Rendszerhasználat") to "38.10", say("Total", "Összesen") to "180.40")
         val terms = List(9) { i -> "${i + 1}. " + say("This is an invented condition of the demo.", "Ez a demó egy kitalált feltétele.") to "" }
         val kinds = listOf(
@@ -46,7 +46,17 @@ internal object DemoPapers {
             val tags = if (i < kinds.size) kind.tags else kind.tags - INBOX
             val pages = (1..kind.pages).map { n -> DemoPage(senders[kind.sender], if (n == 1) kind.title else "${kind.title} ($n)", kind.lines) }
             Paper(i + 1L, "${kind.title} ${created.year}/${created.monthValue}", kind.sender, kind.type, tags, created, pages)
-        }
+        }.toMutableList()
+    }
+
+    /** The file itself is not looked at; a page with its title takes its place. */
+    private fun add(call: DemoCall): String {
+        val title = call.part("title") ?: say("New document", "Új dokumentum")
+        val sender = (call.part("correspondent")?.toInt() ?: 1) - 1
+        val page = DemoPage(senders[sender], title, listOf(say("Added in the demo", "A demóban hozzáadva") to ""))
+        val tags = (call.parts("tags").map { it.toLong() } + INBOX).distinct()
+        papers.add(0, Paper(papers.size + 1L, title, sender, (call.part("document_type")?.toInt() ?: 5) - 1, tags, LocalDate.now(), listOf(page)))
+        return "\"demo-task\""
     }
 
     fun answer(call: DemoCall, media: DemoPictures?): Any {
@@ -56,6 +66,9 @@ internal object DemoPapers {
             parts == listOf("correspondents") -> labels(senders.map { it to null })
             parts == listOf("document_types") -> labels(types.map { it to null })
             parts == listOf("tags") -> labels(tags)
+            parts == listOf("ui_settings") -> obj("permissions" to arr(listOf("add_document")))
+            parts == listOf("documents", "post_document") -> add(call)
+            parts == listOf("tasks") -> arr(listOf(obj("status" to "SUCCESS")))
             parts == listOf("documents") -> search(call)
             parts.size == 3 -> {
                 val paper = papers.firstOrNull { "${it.id}" == parts[1] }

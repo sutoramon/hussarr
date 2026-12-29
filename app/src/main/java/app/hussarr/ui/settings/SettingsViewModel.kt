@@ -166,6 +166,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** A few phones have no app to choose files with. */
+    fun noPicker() = _state.update { it.copy(message = UiText(R.string.no_file_picker)) }
+
     fun export(target: Uri, password: String) = file(R.string.backup_failed) {
         val servers = repo.servers.first().filter { !it.isDemo }
         val text = Backup.write(servers, password)

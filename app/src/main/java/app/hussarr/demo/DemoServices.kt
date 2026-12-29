@@ -186,7 +186,7 @@ internal object DemoUnraid {
             "metrics" to obj(
                 "cpu" to obj("percentTotal" to 12 + 30 * wave(9.0)),
                 "memory" to obj("total" to total, "available" to (total * (0.52 - 0.05 * wave(31.0))).toLong(), "percentTotal" to 48 + 5 * wave(31.0)),
-                "temperature" to obj("summary" to obj("hottest" to obj("name" to "CPU", "current" to obj("value" to 48 + 7 * wave(17.0), "unit" to "CELSIUS")))),
+                "temperature" to obj("sensors" to arr(listOf(obj("id" to "demo:temp1_input", "name" to "CPU", "type" to "CPU_PACKAGE", "current" to obj("value" to 48 + 7 * wave(17.0), "unit" to "CELSIUS"))))),
                 "network" to arr(listOf(obj("name" to "eth0", "operstate" to "up", "rxSec" to 8_000_000 * wave(7.0), "txSec" to 1_500_000 * wave(11.0)))),
             ),
             "upsDevices" to arr(listOf(obj("name" to "ups", "model" to "Demo UPS 950", "status" to "ONLINE", "battery" to obj("chargeLevel" to 100, "estimatedRuntime" to 2400), "power" to obj("loadPercentage" to 18)))),

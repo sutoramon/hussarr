@@ -9,6 +9,9 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import okio.ForwardingSink
+import okio.blackholeSink
+import okio.buffer
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -89,16 +92,34 @@ object DemoServer : Interceptor {
     }
 }
 
+private const val MAX_TEXT = 1L shl 20
+
 /** A request, with the address of the service taken off its path. */
 internal class DemoCall(request: Request) {
     val service: String = request.url.pathSegments.first()
     val path: String = request.url.pathSegments.drop(1).joinToString("/")
     val method: String = request.method
     private val url = request.url
-    private val text: String by lazy { Buffer().also { request.body?.writeTo(it) }.readUtf8() }
+    private val text: String by lazy {
+        // An upload can be of any size, and only the fields in front of the file are of use here.
+        val kept = Buffer()
+        val sink = object : ForwardingSink(blackholeSink()) {
+            override fun write(source: Buffer, byteCount: Long) {
+                source.copyTo(kept, 0, minOf(byteCount, MAX_TEXT - kept.size))
+                source.skip(byteCount)
+            }
+        }.buffer()
+        request.body?.writeTo(sink)
+        sink.flush()
+        kept.readUtf8()
+    }
 
     fun query(name: String): String? = url.queryParameter(name)
     fun id(): Long = path.substringAfterLast('/').toLongOrNull() ?: 0
+    /** Fields of a form that also carries a file. */
+    fun parts(name: String): List<String> =
+        Regex("name=\"$name\"\r\n(?:[^\r\n]+\r\n)*\r\n([^\r\n]*)").findAll(text).map { it.groupValues[1] }.toList()
+    fun part(name: String): String? = parts(name).firstOrNull()
     fun json(): JSONObject = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
     fun form(name: String): String =
         text.split('&').firstOrNull { it.startsWith("$name=") }?.substringAfter('=')?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()

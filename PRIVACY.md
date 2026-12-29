@@ -18,7 +18,7 @@ Photos and videos from Immich are only shown. They are kept in memory while the 
 
 ## Documents
 
-Documents from Paperless-ngx are only shown. They are kept in memory while the app runs and are not saved to the phone.
+Documents from Paperless-ngx are kept in memory while the app runs and are not saved to the phone. A file from your phone is sent only when you choose it and tap Upload, and only to your own Paperless server.
 
 ## Other services
 
@@ -54,7 +54,7 @@ Az Immich fotóit és videóit az app csak megjeleníti. Futás közben a memór
 
 ## Dokumentumok
 
-A Paperless-ngx dokumentumait az app csak megjeleníti. Futás közben a memóriában vannak, a telefonra nem mentődnek.
+A Paperless-ngx dokumentumai az app futása közben a memóriában vannak, a telefonra nem mentődnek. A telefonodról csak az a fájl töltődik fel, amelyet kiválasztasz, és amelynél a Feltöltés gombra koppintasz, és csak a saját Paperless szerveredre.
 
 ## Más szolgáltatások
 
