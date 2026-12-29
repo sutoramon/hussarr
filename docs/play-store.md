@@ -11,7 +11,9 @@ Everything the store asks for is prepared here. Policies change, so compare with
 - [ ] Decide on the application id. `app.hussarr` can never change after the first upload.
 - [ ] Create an upload key, fill in `keystore.properties` (see the README) and keep a copy of both somewhere safe.
       Use Play App Signing. An install from Play and one signed with another key can't update each other.
-- [ ] `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`
+- [ ] Without a computer for building: store the key as the repository secrets `UPLOAD_KEYSTORE` (base64) and
+      `UPLOAD_KEYSTORE_PASSWORD`, then start **Actions > Play bundle**. The key must have the alias `upload`.
+- [ ] Or on your own computer: `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`
 
 ```bash
 keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
