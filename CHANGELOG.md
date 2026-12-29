@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Paperless-ngx (read-only): documents with a preview of their first page, search in titles and contents, filters for
+  inbox, correspondent, type and tag, and a PDF viewer with zoom. Documents are never saved to the phone.
+- Home shows how many documents there are and how many wait in the inbox. The demo has documents, too.
+- Fixed: the photo pages crashed on Android 13 and older.
+
 ## 0.8.1
 
 - The support page has its real addresses: source code, problem reports, e-mail and Ko-fi.

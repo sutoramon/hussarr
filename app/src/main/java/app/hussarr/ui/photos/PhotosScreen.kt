@@ -62,6 +62,7 @@ import app.hussarr.net.PhotoSize
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
+import app.hussarr.ui.common.CheckItem
 import app.hussarr.ui.common.EmptyState
 import app.hussarr.ui.common.Loading
 import app.hussarr.ui.common.ServerPicker
@@ -255,13 +256,6 @@ private fun PhotoLayout.label() = when (this) {
     PhotoLayout.MOSAIC -> R.string.layout_mosaic
     PhotoLayout.LIST -> R.string.layout_list
 }
-
-@Composable
-internal fun CheckItem(label: String, checked: Boolean, onClick: () -> Unit) = DropdownMenuItem(
-    { Text(label) },
-    onClick,
-    trailingIcon = { if (checked) AppIcon(R.drawable.ic_check, stringResource(R.string.selected), Modifier.size(20.dp)) },
-)
 
 @Composable
 private fun Memories(server: ServerConfig, memories: List<PhotoMemory>, onOpen: (PhotoMemory) -> Unit) {

@@ -1,6 +1,7 @@
 package app.hussarr
 
 import app.hussarr.data.ServerType
+import app.hussarr.demo.DemoPage
 import app.hussarr.demo.DemoPictures
 import app.hussarr.demo.DemoServer
 import app.hussarr.net.ArrClient
@@ -8,9 +9,13 @@ import app.hussarr.net.BazarrClient
 import app.hussarr.net.ContainerAction
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.JobState
+import app.hussarr.net.LabelKind
 import app.hussarr.net.MediaServerClient
 import app.hussarr.net.ParityAction
 import app.hussarr.net.ParityState
+import app.hussarr.net.PaperFile
+import app.hussarr.net.PaperFilter
+import app.hussarr.net.PaperlessClient
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PhotoSize
 import app.hussarr.net.PhotoSuggestion
@@ -40,6 +45,8 @@ class DemoTest {
             override fun landscape(seed: Int, width: Int, height: Int) = "$width x $height".toByteArray()
             override fun face(seed: Int) = "face".toByteArray()
             override fun video() = "video".toByteArray()
+            override fun paper(page: DemoPage) = page.heading.toByteArray()
+            override fun pdf(pages: List<DemoPage>) = "%PDF ${pages.size}".toByteArray()
         }
     }
 
@@ -129,6 +136,25 @@ class DemoTest {
         assertTrue(c.details(photo.id).exposure.isNotEmpty())
         assertTrue(c.image(photo.id, PhotoSize.THUMBNAIL).isNotEmpty() && c.image("1", PhotoSize.FACE).isNotEmpty())
         assertTrue(c.users().isNotEmpty() && c.queues().isNotEmpty() && ImmichClient.missing(c.permissions()).isEmpty())
+    }
+
+    @Test
+    fun `documents can be browsed, filtered and opened`() {
+        val c = PaperlessClient(server(ServerType.PAPERLESS))
+        val stats = c.stats()
+        val first = c.search(PaperFilter())
+        assertEquals(stats.total, first.total)
+        assertEquals(stats.total, (first.documents + c.search(PaperFilter(), first.next!!).documents).map { it.id }.toSet().size)
+        assertEquals(stats.inbox, c.search(PaperFilter(inbox = true)).total)
+        LabelKind.entries.forEach { kind ->
+            c.labels(kind).forEach { l -> assertTrue("${l.name} is used", c.search(PaperFilter().with(kind, l.id)).total in 1 until stats.total) }
+        }
+        val word = first.documents.first().title.substringBefore(' ')
+        assertTrue(c.search(PaperFilter(word)).total in 1 until stats.total)
+        assertEquals(0, c.search(PaperFilter("zzz")).total)
+        val long = first.documents.first { it.pages > 1 }
+        assertEquals("%PDF ${long.pages}", String((c.file(long.id) as PaperFile.Pdf).bytes))
+        assertTrue(c.thumbnail(long.id).isNotEmpty())
     }
 
     @Test

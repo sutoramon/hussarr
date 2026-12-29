@@ -410,9 +410,14 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                 )
                 SecretField(draft.password, R.string.field_password) { actions.onChange(draft.copy(password = it)) }
             }
-            if (type == ServerType.IMMICH) {
+            val hint = when (type) {
+                ServerType.IMMICH -> R.string.immich_key_hint
+                ServerType.PAPERLESS -> R.string.paperless_key_hint
+                else -> null
+            }
+            if (hint != null) {
                 Text(
-                    stringResource(R.string.immich_key_hint),
+                    stringResource(hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

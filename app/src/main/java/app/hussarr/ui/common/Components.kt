@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SnackbarHost
@@ -284,9 +286,32 @@ val ServerType.icon: Int
         ServerType.BAZARR -> R.drawable.ic_subtitles
         ServerType.SEERR -> R.drawable.ic_playlist_add
         ServerType.IMMICH -> R.drawable.ic_photo
+        ServerType.PAPERLESS -> R.drawable.ic_description
         ServerType.UNRAID -> R.drawable.ic_storage
         ServerType.QBITTORRENT, ServerType.SABNZBD -> R.drawable.ic_download
     }
+
+/** A filter whose values are in a menu. */
+@Composable
+fun MenuChip(label: String, selected: Boolean, items: @Composable (close: () -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected,
+            { open = true },
+            { Text(label, maxLines = 1) },
+            trailingIcon = { AppIcon(R.drawable.ic_expand_more, null, Modifier.size(18.dp)) },
+        )
+        DropdownMenu(open, { open = false }, Modifier.heightIn(max = 420.dp)) { items { open = false } }
+    }
+}
+
+@Composable
+fun CheckItem(label: String, checked: Boolean, onClick: () -> Unit) = DropdownMenuItem(
+    { Text(label) },
+    onClick,
+    trailingIcon = { if (checked) AppIcon(R.drawable.ic_check, stringResource(R.string.selected), Modifier.size(20.dp)) },
+)
 
 /** A closed list to choose one value from. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -277,6 +277,7 @@ private val ServerType.destination: Destination?
         ServerType.BAZARR -> Destination.SUBTITLES
         ServerType.UNRAID -> Destination.UNRAID
         ServerType.IMMICH -> Destination.PHOTOS
+        ServerType.PAPERLESS -> Destination.DOCUMENTS
         ServerType.EMBY, ServerType.JELLYFIN -> null
     }
 
@@ -339,6 +340,11 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
         ServerType.BAZARR -> pluralStringResource(R.plurals.subtitles_missing, waiting, waiting)
         ServerType.IMMICH -> state.photos[s.id]?.let { stringResource(R.string.photo_count, formatCount(it.images)) }
             ?: statusText(status)
+        ServerType.PAPERLESS -> state.documents[s.id]?.let { stats ->
+            val total = pluralStringResource(R.plurals.document_count, stats.total, formatCount(stats.total))
+            val inbox = stats.inbox ?: 0
+            if (inbox > 0) "$total · ${stringResource(R.string.in_inbox, formatCount(inbox))}" else total
+        } ?: statusText(status)
         ServerType.SABNZBD -> "↓ ${formatSpeed(state.downSpeeds[s.id] ?: 0)}"
         ServerType.EMBY, ServerType.JELLYFIN -> {
             val playing = state.playing[s.id].orEmpty().size

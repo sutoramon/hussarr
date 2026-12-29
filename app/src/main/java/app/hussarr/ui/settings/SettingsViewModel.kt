@@ -204,9 +204,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun messageShown() = _state.update { it.copy(message = null) }
 
-    /** Immich documents its address with /api, which its client adds by itself. */
+    /** These document their address with /api, which the clients add by themselves. */
     private fun ServerConfig.address(url: String) =
-        normalizeUrl(url).let { if (serverType == ServerType.IMMICH) it.removeSuffix("/api") else it }
+        normalizeUrl(url).let { if (serverType in setOf(ServerType.IMMICH, ServerType.PAPERLESS)) it.removeSuffix("/api") else it }
 
     /** Drops the credentials that the chosen type does not use. */
     private fun ServerConfig.ready() = copy(

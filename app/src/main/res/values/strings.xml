@@ -554,4 +554,30 @@
     <string name="share_app">Share Hussarr</string>
     <string name="share_app_body">With someone who has a homelab, too</string>
     <string name="share_text">Hussarr, an open-source app for your homelab: %1$s</string>
+    <string name="nav_documents">Documents</string>
+    <string name="loading_documents">Loading documents…</string>
+    <string name="loading_document">Opening the document…</string>
+    <string name="search_documents">Search titles and contents</string>
+    <string name="no_documents">No documents</string>
+    <string name="no_documents_body">A user of Paperless sees only documents that are shared with them or have no owner.</string>
+    <string name="inbox">Inbox</string>
+    <string name="in_inbox">%1$s in the inbox</string>
+    <string name="correspondent">Correspondent</string>
+    <string name="tag">Tag</string>
+    <string name="sort_document_date">Document date</string>
+    <string name="document_date">Date</string>
+    <string name="pages">Pages</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="archive_number">Archive number</string>
+    <string name="open_in_paperless">Open in Paperless</string>
+    <string name="document_too_large">This document is too large to open here</string>
+    <string name="document_no_pdf">Paperless has no PDF of this document</string>
+    <string name="document_unreadable">This PDF can\'t be shown here</string>
+    <string name="paperless_key_hint">Enter the API token from “My Profile” in Paperless. Hussarr only reads, so a user that can only view is enough: documents, tags, correspondents and document types.</string>
+    <string name="privacy_documents_title">Documents</string>
+    <string name="privacy_documents">Documents from Paperless-ngx are only shown. They are kept in memory while the app runs and are not saved to the phone.</string>
+    <plurals name="document_count">
+        <item quantity="one">%1$s document</item>
+        <item quantity="other">%1$s documents</item>
+    </plurals>
 </resources>

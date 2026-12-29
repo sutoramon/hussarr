@@ -1,6 +1,6 @@
 # Hussarr privacy policy
 
-Last updated: 28 December 2026 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
+Last updated: 29 December 2026 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
 
 Hussarr has no servers of its own, no accounts, no ads and no tracking. The developer receives no data from the app.
 
@@ -15,6 +15,10 @@ Server addresses and settings are stored on the phone. API keys and passwords ar
 ## Photos
 
 Photos and videos from Immich are only shown. They are kept in memory while the app runs and are not saved to the phone.
+
+## Documents
+
+Documents from Paperless-ngx are only shown. They are kept in memory while the app runs and are not saved to the phone.
 
 ## Other services
 
@@ -32,7 +36,7 @@ Questions and requests: [sramondev@gmail.com](mailto:sramondev@gmail.com) or [Gi
 
 # Hussarr adatvédelmi tájékoztató
 
-Utolsó módosítás: 2026. december 28.
+Utolsó módosítás: 2026. december 29.
 
 A Hussarrnak nincs saját szervere, nincs benne regisztráció, reklám vagy követés. A fejlesztő semmilyen adatot nem kap az appból.
 
@@ -47,6 +51,10 @@ A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat 
 ## Fotók
 
 Az Immich fotóit és videóit az app csak megjeleníti. Futás közben a memóriában vannak, a telefonra nem mentődnek.
+
+## Dokumentumok
+
+A Paperless-ngx dokumentumait az app csak megjeleníti. Futás közben a memóriában vannak, a telefonra nem mentődnek.
 
 ## Más szolgáltatások
 

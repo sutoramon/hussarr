@@ -13,4 +13,5 @@ enum class ServerType(val displayName: String, val needsApiKey: Boolean, val def
     JELLYFIN("Jellyfin", true, 8096),
     SEERR("Seerr", true, 5055),
     IMMICH("Immich", true, 2283),
+    PAPERLESS("Paperless-ngx", true, 8000),
 }

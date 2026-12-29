@@ -15,6 +15,10 @@ FOTÓK (Immich, csak olvasás)
 • Ötféle nézet, nagyítás, diavetítés és videólejátszás
 • Semmi nem mentődik a telefonra
 
+DOKUMENTUMOK (Paperless-ngx, csak olvasás)
+• Keresés a címekben és a szövegben, szűrés partnerre, típusra és címkére
+• A PDF-ek az appban olvashatók
+
 SZERVER (Unraid 7)
 • Processzor, memória, hálózat, hőmérséklet, lemezek, megosztások és UPS
 • Konténerek indítása, leállítása és frissítése, virtuális gépek vezérlése

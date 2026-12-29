@@ -1,0 +1,3 @@
+• New: read-only support for Paperless-ngx. Browse, search and filter your documents and read their PDFs.
+• The home page shows how many documents wait in the inbox.
+• Fixed: the photo pages crashed on Android 13 and older.

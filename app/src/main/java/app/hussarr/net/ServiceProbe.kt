@@ -21,6 +21,7 @@ suspend fun probe(server: ServerConfig): Result<ServiceInfo> = apiCall {
         }
         ServerType.PROWLARR -> versionOf(ProwlarrClient(server).version())
         ServerType.IMMICH -> versionOf(ImmichClient(server).version())
+        ServerType.PAPERLESS -> versionOf(PaperlessClient(server).version())
         ServerType.BAZARR -> versionOf(BazarrClient(server).version())
         ServerType.SEERR -> versionOf(SeerrClient(server).version())
         ServerType.SABNZBD -> versionOf(SabClient(server).version())

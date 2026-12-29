@@ -20,8 +20,8 @@ android {
         applicationId = "app.hussarr"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.8.1"
+        versionCode = 10
+        versionName = "0.9.0"
     }
 
     signingConfigs {
@@ -76,6 +76,9 @@ android {
 
     // The app can be set to another language than the phone, so both have to be installed.
     bundle { language { enableSplit = false } }
+
+    // Calls that older phones do not know crash there and nowhere else, so they stop a release build.
+    lint { fatal += "NewApi" }
 
     // Keeps Google's encrypted dependency list out of the APK; F-Droid rejects it.
     dependenciesInfo {

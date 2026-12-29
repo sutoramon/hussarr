@@ -1,0 +1,3 @@
+• Új: Paperless-ngx támogatás, csak olvasásra. Böngészd, keresd és szűrd a dokumentumaidat, és olvasd a PDF-eket.
+• A kezdőlap mutatja, hány beérkezett dokumentum vár.
+• Javítva: a fotók oldala összeomlott Android 13-on és régebbin.

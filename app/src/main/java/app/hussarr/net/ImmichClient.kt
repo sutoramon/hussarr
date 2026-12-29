@@ -12,7 +12,7 @@ import java.time.ZoneOffset
 
 /** A month of the timeline. [count] is known before its photos are loaded. */
 data class PhotoMonth(val key: String, val count: Int) {
-    val date: LocalDate get() = runCatching { LocalDate.parse(key.take(10)) }.getOrDefault(LocalDate.EPOCH)
+    val date: LocalDate get() = runCatching { LocalDate.parse(key.take(10)) }.getOrDefault(LocalDate.ofEpochDay(0))
 }
 
 data class Photo(

@@ -38,6 +38,7 @@ import app.hussarr.R
 import app.hussarr.data.ServerType
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.dashboard.DashboardScreen
+import app.hussarr.ui.documents.DocumentsScreen
 import app.hussarr.ui.downloads.DownloadsScreen
 import app.hussarr.ui.library.LibraryScreen
 import app.hussarr.ui.library.OpenRequest
@@ -57,6 +58,7 @@ enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, va
     DOWNLOADS(R.string.nav_downloads, R.drawable.ic_download),
     SEARCH(R.string.nav_search, R.drawable.ic_search),
     PHOTOS(R.string.nav_photos, R.drawable.ic_photo, ServerType.IMMICH),
+    DOCUMENTS(R.string.nav_documents, R.drawable.ic_description, ServerType.PAPERLESS),
     UNRAID(R.string.nav_unraid, R.drawable.ic_storage, ServerType.UNRAID),
     REQUESTS(R.string.nav_requests, R.drawable.ic_playlist_add, ServerType.SEERR),
     SUBTITLES(R.string.nav_subtitles, R.drawable.ic_subtitles, ServerType.BAZARR),
@@ -109,6 +111,7 @@ fun HussarrApp(vm: AppViewModel = viewModel()) {
                 }
                 Destination.SEARCH -> SearchScreen(openMenu, { current = Destination.SETTINGS })
                 Destination.PHOTOS -> PhotosScreen(openMenu)
+                Destination.DOCUMENTS -> DocumentsScreen(openMenu)
                 Destination.UNRAID -> UnraidScreen(openMenu)
                 Destination.REQUESTS -> RequestsScreen(openMenu)
                 Destination.SUBTITLES -> SubtitlesScreen(openMenu)

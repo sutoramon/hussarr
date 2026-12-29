@@ -3,21 +3,17 @@ package app.hussarr.ui.photos
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -48,7 +44,9 @@ import app.hussarr.net.PhotoFilter
 import app.hussarr.net.TextMatch
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
+import app.hussarr.ui.common.CheckItem
 import app.hussarr.ui.common.EmptyState
+import app.hussarr.ui.common.MenuChip
 import app.hussarr.ui.common.formatCount
 import app.hussarr.ui.common.formatDate
 import java.time.Instant
@@ -183,20 +181,6 @@ private fun ValueChip(label: Int, value: String?, values: List<String>, onSelect
     MenuChip(value ?: stringResource(label), value != null) { close ->
         CheckItem(stringResource(R.string.any), value == null) { close(); onSelect(null) }
         values.forEach { v -> CheckItem(v, v == value) { close(); onSelect(v) } }
-    }
-}
-
-@Composable
-private fun MenuChip(label: String, selected: Boolean, items: @Composable (close: () -> Unit) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        FilterChip(
-            selected,
-            { open = true },
-            { Text(label, maxLines = 1) },
-            trailingIcon = { AppIcon(R.drawable.ic_expand_more, null, Modifier.size(18.dp)) },
-        )
-        DropdownMenu(open, { open = false }, Modifier.heightIn(max = 420.dp)) { items { open = false } }
     }
 }
 

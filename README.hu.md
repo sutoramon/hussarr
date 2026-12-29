@@ -11,6 +11,7 @@ Szabad, nyílt forrású Android-app az otthoni szervered szolgáltatásaihoz. *
 - **Bazarr:** hiányzó feliratok keresése
 - **Emby, Jellyfin:** mi megy éppen
 - **Immich 4** (csak olvasás): fotók és videók hónapok, albumok, személyek és emlékek szerint, keresés, szűrők, ötféle nézet
+- **Paperless-ngx** (csak olvasás): dokumentumok böngészése, keresése és szűrése, PDF-ek olvasása
 - **Unraid 7:** terhelés, lemezek, megosztások, UPS, értesítések; konténerek, virtuális gépek, paritásellenőrzés és array vezérlése
 
 Értesítések, kezdőképernyő-widget, második cím szerverenként, alkalmazászár, világos és sötét téma, titkosított mentés.

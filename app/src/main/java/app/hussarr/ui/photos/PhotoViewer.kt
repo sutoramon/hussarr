@@ -2,12 +2,6 @@ package app.hussarr.ui.photos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateCentroid
-import androidx.compose.foundation.gestures.calculatePan
-import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,11 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -57,6 +46,7 @@ import app.hussarr.net.PhotoDetails
 import app.hussarr.net.PhotoSize
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.FactRow
+import app.hussarr.ui.common.Zoomable
 import app.hussarr.ui.common.formatBytes
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -183,71 +173,15 @@ private fun VideoNote(server: ServerConfig, photo: Photo, modifier: Modifier) {
 
 private fun webAddress(server: ServerConfig, photo: Photo) = "${server.baseUrl.trimEnd('/')}/photos/${photo.id}"
 
-/** Fingers zoom and move the photo; a plain swipe is left to the pager while it is not enlarged. */
 @Composable
 private fun ZoomablePhoto(server: ServerConfig, photo: Photo, active: Boolean, onTap: () -> Unit) {
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
-    LaunchedEffect(active) {
-        if (!active) {
-            scale = 1f
-            offset = Offset.Zero
-        }
-    }
-
-    fun PointerInputScope.zoomTo(target: Float, centre: Offset, pan: Offset) {
-        val next = target.coerceIn(1f, MAX_ZOOM)
-        val middle = Offset(size.width / 2f, size.height / 2f)
-        // Keep the point under the fingers where it is.
-        val moved = (offset - (centre - middle)) * (next / scale) + (centre - middle) + pan
-        val limit = Offset(size.width * (next - 1) / 2, size.height * (next - 1) / 2)
-        offset = Offset(moved.x.coerceIn(-limit.x, limit.x), moved.y.coerceIn(-limit.y, limit.y))
-        scale = next
-    }
-
-    Box(
-        Modifier.fillMaxSize()
-            .pointerInput(photo.id) {
-                detectTapGestures(
-                    onTap = { onTap() },
-                    onDoubleTap = { if (scale > 1f) zoomTo(1f, it, Offset.Zero) else zoomTo(2.5f, it, Offset.Zero) },
-                )
-            }
-            .pointerInput(photo.id) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false)
-                    var moved = Offset.Zero
-                    var moving = false
-                    do {
-                        val event = awaitPointerEvent()
-                        if (event.changes.size > 1 || scale > 1f) {
-                            // A finger that barely moves is a tap, which must still arrive.
-                            moved += event.calculatePan()
-                            moving = moving || event.changes.size > 1 || moved.getDistance() > viewConfiguration.touchSlop
-                            val centre = event.calculateCentroid()
-                            if (moving) {
-                                if (centre != Offset.Unspecified) zoomTo(scale * event.calculateZoom(), centre, event.calculatePan())
-                                event.changes.forEach { it.consume() }
-                            }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        val fit = Modifier.fillMaxSize().graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            translationX = offset.x
-            translationY = offset.y
-        }
+    Zoomable(photo.id, active, onTap) { fit ->
         // The thumbnail is already in memory and fills the wait for the larger picture.
         AsyncImage(ImmichImage(server, photo.id, PhotoSize.THUMBNAIL), null, fit, contentScale = ContentScale.Fit)
         AsyncImage(ImmichImage(server, photo.id, PhotoSize.PREVIEW), photoLabel(photo), fit, contentScale = ContentScale.Fit)
     }
 }
 
-private const val MAX_ZOOM = 6f
 private const val SLIDE_MILLIS = 4_000L
 
 @Composable

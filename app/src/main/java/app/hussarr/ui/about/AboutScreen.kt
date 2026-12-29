@@ -54,6 +54,7 @@ private fun Privacy() {
         R.string.privacy_servers_title to R.string.privacy_servers,
         R.string.privacy_storage_title to R.string.privacy_storage,
         R.string.privacy_photos_title to R.string.privacy_photos,
+        R.string.privacy_documents_title to R.string.privacy_documents,
         R.string.privacy_third_title to R.string.privacy_third,
         R.string.privacy_delete_title to R.string.privacy_delete,
     ).forEach { (title, body) ->

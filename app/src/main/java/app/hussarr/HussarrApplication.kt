@@ -54,6 +54,8 @@ class HussarrApplication : Application(), ImageLoaderFactory {
         .components {
             add(ImmichFetcher.ImageKeyer())
             add(ImmichFetcher.Factory())
+            add(PaperlessFetcher.ThumbnailKeyer())
+            add(PaperlessFetcher.Factory())
         }
         // Enough for a screen of thumbnails without flooding a small server while scrolling.
         .fetcherDispatcher(Dispatchers.IO.limitedParallelism(8))

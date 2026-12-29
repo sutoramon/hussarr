@@ -8,6 +8,7 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.pdf.PdfDocument
 import app.hussarr.R
 import java.io.ByteArrayOutputStream
 import kotlin.math.sin
@@ -70,6 +71,46 @@ class DemoMedia(private val context: Context) : DemoPictures {
         canvas.drawCircle(120f, 105f, 46f, paint)
     }
 
+    override fun paper(page: DemoPage): ByteArray = jpeg(PAPER_WIDTH, PAPER_HEIGHT) { print(it, page) }
+
+    override fun pdf(pages: List<DemoPage>): ByteArray {
+        val document = PdfDocument()
+        try {
+            pages.forEachIndexed { i, content ->
+                val page = document.startPage(PdfDocument.PageInfo.Builder(PAPER_WIDTH, PAPER_HEIGHT, i + 1).create())
+                print(page.canvas, content)
+                document.finishPage(page)
+            }
+            return ByteArrayOutputStream().also(document::writeTo).toByteArray()
+        } finally {
+            document.close()
+        }
+    }
+
+    private fun print(canvas: Canvas, page: DemoPage) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val right = PAPER_WIDTH - 60f
+        fun text(value: String, x: Float, y: Float, size: Float, bold: Boolean = false, align: Paint.Align = Paint.Align.LEFT) {
+            paint.textSize = size
+            paint.isFakeBoldText = bold
+            paint.textAlign = align
+            canvas.drawText(value, x, y, paint)
+        }
+        canvas.drawColor(Color.WHITE)
+        paint.color = hsv(page.sender.hashCode().mod(360).toFloat(), 0.6f, 0.6f)
+        canvas.drawRect(0f, 0f, PAPER_WIDTH.toFloat(), 14f, paint)
+        text(page.sender, 60f, 80f, 20f, bold = true)
+        paint.color = Color.rgb(40, 40, 40)
+        text(page.heading, 60f, 160f, 24f, bold = true)
+        page.lines.forEachIndexed { i, (label, amount) ->
+            val y = 220f + i * 34
+            text(label, 60f, y, 14f)
+            text(amount, right, y, 14f, align = Paint.Align.RIGHT)
+            canvas.drawLine(60f, y + 11, right, y + 11, paint.apply { strokeWidth = 0.5f })
+        }
+        text("Hussarr Demo", right, PAPER_HEIGHT - 50f, 10f, align = Paint.Align.RIGHT)
+    }
+
     private fun jpeg(width: Int, height: Int, draw: (Canvas) -> Unit): ByteArray {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         try {
@@ -84,6 +125,10 @@ class DemoMedia(private val context: Context) : DemoPictures {
 
     private companion object {
         const val NIGHT = 225f
+
+        /** A4 in points. */
+        const val PAPER_WIDTH = 595
+        const val PAPER_HEIGHT = 842
         val SKIES = listOf(205f to 210f, 18f to 45f, 265f to 20f, 190f to 50f, NIGHT to 235f, 35f to 350f)
         val HILLS = listOf(150f, 95f, 215f, 30f)
     }

@@ -17,6 +17,8 @@ import app.hussarr.net.BazarrClient
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.MediaServerClient
+import app.hussarr.net.PaperStats
+import app.hussarr.net.PaperlessClient
 import app.hussarr.net.Photo
 import app.hussarr.net.PhotoCounts
 import app.hussarr.net.PhotoFilter
@@ -55,6 +57,7 @@ data class DashboardUiState(
     val downSpeeds: Map<Long, Long> = emptyMap(),
     val playing: Map<Long, List<PlayingSession>> = emptyMap(),
     val photos: Map<Long, PhotoCounts> = emptyMap(),
+    val documents: Map<Long, PaperStats> = emptyMap(),
     /** Downloads that are stuck in Sonarr or Radarr. */
     val problems: Map<Long, Int> = emptyMap(),
     /** Requests or missing subtitles waiting for the user. */
@@ -191,6 +194,9 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
                 }
+            }
+            ServerType.PAPERLESS -> apiCall { PaperlessClient(s).stats() }.onSuccess { stats ->
+                _state.update { it.copy(documents = it.documents + (s.id to stats)) }
             }
             ServerType.SEERR -> apiCall { SeerrClient(s).pending().size }.onSuccess { count ->
                 _state.update { it.copy(waiting = it.waiting + (s.id to count)) }

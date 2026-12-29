@@ -84,7 +84,7 @@ data class Timeline(
         /** A page whose photos are all known. */
         fun of(source: PhotoSource, photos: List<Photo>, byDate: Boolean, next: String? = null, matches: Int? = null): Timeline {
             val groups = photos.groupBy { p ->
-                if (byDate) p.takenAt?.toLocalDate()?.withDayOfMonth(1)?.toString() ?: LocalDate.EPOCH.toString() else ""
+                if (byDate) p.takenAt?.toLocalDate()?.withDayOfMonth(1)?.toString() ?: LocalDate.ofEpochDay(0).toString() else ""
             }
             return Timeline(source, groups.map { (key, list) -> PhotoMonth(key, list.size) }, groups, next = next, matches = matches)
         }

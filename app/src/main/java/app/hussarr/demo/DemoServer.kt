@@ -17,7 +17,13 @@ interface DemoPictures {
     fun landscape(seed: Int, width: Int, height: Int): ByteArray
     fun face(seed: Int): ByteArray
     fun video(): ByteArray
+    /** One page of paper as a picture. */
+    fun paper(page: DemoPage): ByteArray
+    fun pdf(pages: List<DemoPage>): ByteArray
 }
+
+/** What is printed on a page: a heading, and lines that can have an amount at their end. */
+class DemoPage(val sender: String, val heading: String, val lines: List<Pair<String, String>>)
 
 /**
  * Answers for made-up servers inside the app, so everything can be tried without a homelab.
@@ -30,7 +36,7 @@ object DemoServer : Interceptor {
 
     fun servers(): List<ServerConfig> = listOf(
         ServerType.SONARR, ServerType.RADARR, ServerType.QBITTORRENT, ServerType.PROWLARR,
-        ServerType.IMMICH, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
+        ServerType.IMMICH, ServerType.PAPERLESS, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
     ).map { ServerConfig(type = it.name, name = if (it == ServerType.UNRAID) "Tower" else "", baseUrl = ServerConfig.DEMO_URL + it.name.lowercase()) }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -45,12 +51,14 @@ object DemoServer : Interceptor {
         }
         val type = when {
             request.url.encodedPath.endsWith("/playback") -> "video/mp4"
+            request.url.encodedPath.endsWith("/preview/") -> "application/pdf"
             body is ByteArray -> "image/jpeg"
             else -> "application/json"
         }
         return Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
             .code(if (found) 200 else 404).message(if (found) "OK" else "Not Found")
             .header("Content-Length", bytes.size.toString())
+            .apply { if (request.url.pathSegments.first() == "paperless") DemoPapers.HEADERS.forEach { (name, value) -> header(name, value) } }
             .body(bytes.toResponseBody(type.toMediaType()))
             .build()
     }
@@ -63,6 +71,7 @@ object DemoServer : Interceptor {
         "qbittorrent" -> DemoDownloads.answer(call)
         "prowlarr" -> DemoDownloads.search(call)
         "immich" -> DemoPhotos.answer(call, media)
+        "paperless" -> DemoPapers.answer(call, media)
         "unraid" -> DemoUnraid.answer(call)
         "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
         else -> Unit
