@@ -65,14 +65,23 @@ internal fun SearchPage(
     actions: PhotosActions,
 ) {
     BackHandler(onBack = actions.onClose)
+    val selecting = state.selected.isNotEmpty()
+    BackHandler(enabled = selecting, onBack = actions.onClearSelection)
     AppScaffold(
         // Usually opened from the page of people, where it stands for "photos of …".
-        filter.person?.name?.ifBlank { null } ?: stringResource(R.string.search),
+        if (selecting) selectedCount(state) else filter.person?.name?.ifBlank { null } ?: stringResource(R.string.search),
         {},
-        onBack = actions.onClose,
+        onBack = if (selecting) actions.onClearSelection else actions.onClose,
+        message = state.message,
+        onMessageShown = actions.onMessageShown,
         actions = {
-            if (!filter.isEmpty) TextButton({ actions.onSearch(PhotoFilter()) }) { Text(stringResource(R.string.clear)) }
+            if (selecting) {
+                PhotoButtons(server, state, state.selected.values.toList(), actions)
+                return@AppScaffold
+            }
+            if (!filter.isEmpty) TextButton({ actions.onSearch(PhotoFilter()) }) { Text(stringResource(R.string.reset)) }
             LayoutMenu(settings, actions.onChangeSettings)
+            filter.person?.let { PersonMenu(server, it, state, actions) }
         },
     ) { padding ->
         Column(Modifier.padding(padding)) {
@@ -91,7 +100,7 @@ internal fun SearchPage(
                 EmptyState(R.drawable.ic_search, stringResource(R.string.search_photos), body = stringResource(R.string.search_photos_hint))
             } else {
                 PullToRefreshBox(state.refreshing, actions.onRefresh, Modifier.fillMaxSize()) {
-                    PhotoList(server, results, settings, list, actions)
+                    PhotoList(server, results, settings, list, actions, state)
                 }
             }
         }

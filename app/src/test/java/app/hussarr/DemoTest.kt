@@ -19,8 +19,10 @@ import app.hussarr.net.PaperTask
 import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
 import app.hussarr.net.PhotoFilter
+import app.hussarr.net.PhotoScope
 import app.hussarr.net.PhotoSize
 import app.hussarr.net.PhotoSuggestion
+import app.hussarr.net.PhotoUpload
 import app.hussarr.net.ProwlarrClient
 import app.hussarr.net.QbClient
 import app.hussarr.net.QueueState
@@ -35,7 +37,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** The demo answers the real clients, so this also shows that every page of it has something on it. */
 class DemoTest {
@@ -105,11 +109,11 @@ class DemoTest {
     @Test
     fun `photos can be browsed, filtered and found`() {
         val c = ImmichClient(server(ServerType.IMMICH))
-        val months = c.months(null)
+        val months = c.months()
         assertEquals(c.counts().run { images + videos }, months.sumOf { it.count })
-        assertEquals(months[3].count, c.photos(months[3], null).size)
+        assertEquals(months[3].count, c.photos(months[3]).size)
         val album = c.albums().first()
-        assertEquals(album.count, c.months(album.id).sumOf { it.count })
+        assertEquals(album.count, c.months(PhotoScope(albumId = album.id)).sumOf { it.count })
         assertTrue(c.memories(LocalDate.now()).size >= 3)
         assertTrue(c.search(PhotoFilter(text = "lake")).photos.isNotEmpty())
 
@@ -134,10 +138,67 @@ class DemoTest {
         } while (cursor != null)
         assertEquals(c.count(all), ids.toSet().size)
 
-        val photo = c.photos(months[0], null).first()
+        val photo = c.photos(months[0]).first()
         assertTrue(c.details(photo.id).exposure.isNotEmpty())
         assertTrue(c.image(photo.id, PhotoSize.THUMBNAIL).isNotEmpty() && c.image("1", PhotoSize.FACE).isNotEmpty())
         assertTrue(c.users().isNotEmpty() && c.queues().isNotEmpty() && ImmichClient.missing(c.permissions()).isEmpty())
+    }
+
+    @Test
+    fun `photos can be changed`() {
+        val c = ImmichClient(server(ServerType.IMMICH))
+        val trash = PhotoScope(trash = true)
+        val archive = PhotoScope(archive = true)
+        fun total(scope: PhotoScope = PhotoScope()) = c.months(scope).sumOf { it.count }
+        assertTrue(c.rights().run { edit && this.trash && upload && createAlbum && renamePerson && mergePeople })
+        assertTrue(total(trash) > 0 && total(archive) > 0)
+
+        val before = total()
+        val photo = c.photos(c.months()[0]).last()
+        val ids = listOf(photo.id)
+        c.setFavorite(ids, !photo.favorite)
+        assertEquals(!photo.favorite, c.photos(c.months()[0]).last().favorite)
+        c.moveToTrash(ids)
+        assertEquals(before - 1, total())
+        assertTrue(c.months(trash).flatMap { c.photos(it, trash) }.any { it.id == photo.id })
+        c.restore(ids)
+        c.setArchived(ids, true)
+        assertEquals(before - 1, total())
+        c.setArchived(ids, false)
+        assertEquals(before, total())
+
+        c.setDescription(photo.id, "First snow")
+        assertEquals("First snow", c.details(photo.id).description)
+        val place = c.places("ble").single()
+        c.setPlace(ids, place)
+        assertTrue(c.details(photo.id).place.startsWith(place.name))
+        val at = LocalDateTime.of(2020, 2, 3, 4, 5)
+        c.setDate(photo.id, at, c.details(photo.id).zone!!)
+        assertTrue(c.photos(c.months().first { it.key == "2020-02-01" }).any { it.id == photo.id && it.takenAt == at })
+
+        val album = c.createAlbum("New", ids)
+        assertEquals(1, c.albums().single { it.id == album }.count)
+        assertEquals(0, c.removeFromAlbum(album, ids))
+        assertEquals("" to 0, c.albums().single { it.id == album }.run { coverId to count })
+        c.renameAlbum(album, "Newer")
+        assertTrue(c.albums().any { it.name == "Newer" })
+        c.deleteAlbum(album)
+        assertTrue(c.albums().none { it.id == album })
+
+        val sent = c.upload(PhotoUpload("snow.jpg", "image/jpeg", 4, "00", Instant.now()) { "jpeg".byteInputStream() })
+        assertEquals("snow.jpg", c.details(sent.id).fileName)
+        c.addToAlbum("0", listOf(sent.id))
+        assertEquals(sent.id, c.albums().single { it.id == "0" }.coverId)
+
+        val stranger = c.people().single { it.name.isBlank() }
+        val anna = c.people().first { it.name == "Anna" }
+        val hers = c.count(PhotoFilter(person = anna))!!
+        c.mergePeople(stranger.id, anna.id)
+        assertTrue(c.people().none { it.id == anna.id })
+        assertEquals("Anna", c.people().single { it.id == stranger.id }.name)
+        assertTrue(c.count(PhotoFilter(person = stranger))!! > hers)
+        c.renamePerson(stranger.id, "Anne")
+        assertEquals("Anne", c.people().single { it.id == stranger.id }.name)
     }
 
     @Test

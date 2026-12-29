@@ -9,11 +9,12 @@ LETÖLTÉSEK (qBittorrent, SABnzbd)
 • Letöltések követése, leállítása, folytatása és törlése
 • Látható, miért akadt el valami a várólistán
 
-FOTÓK (Immich, csak olvasás)
+FOTÓK (Immich)
 • Fotók és videók hónapok, albumok, személyek és emlékek szerint
 • Keresés tartalom alapján, szűrés helyre, időszakra, fényképezőgépre
 • Ötféle nézet, nagyítás, diavetítés és videólejátszás
-• Semmi nem mentődik a telefonra
+• Kedvencek, albumok, adatok és személyek kezelése, feltöltés a telefonról
+• A törölt képek a lomtárba kerülnek; a telefonra semmi nem mentődik
 
 DOKUMENTUMOK (Paperless-ngx)
 • Keresés a címekben és a szövegben, szűrés partnerre, típusra és címkére

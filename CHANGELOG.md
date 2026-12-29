@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Immich can be managed, as far as the API key allows it: favorites, archive, albums, description, date and place,
+  names of people and merging them, and uploads from the phone. A long press selects several photos.
+- Deleting moves photos to the trash of Immich, from where they can be restored. The app never deletes them for good,
+  and does not delete at all when the trash is turned off on the server.
+
 ## 0.10.0
 
 - Paperless-ngx: upload a file from the phone, with title, correspondent, type and tags. The app then tells whether

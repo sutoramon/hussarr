@@ -21,7 +21,7 @@ A free, open-source Android app for the services in your homelab. *([Magyarul](R
 | Seerr (Overseerr, Jellyseerr) | Approve or decline requests |
 | Bazarr | See missing subtitles and search for them |
 | Emby, Jellyfin | See what is playing |
-| Immich 4 | Photos and videos by month, album, person and memory; search and filters, five layouts, storage and background jobs. Read-only |
+| Immich 4 | Photos and videos by month, album, person and memory; search and filters, five layouts, storage and background jobs; favorites, archive, albums, details, people, upload and trash |
 | Paperless-ngx 2.20 and 3.x | Browse, search and filter documents, read their PDFs, and upload new ones |
 | Unraid 7 | Load, disks, shares, UPS and notifications; control containers, virtual machines, parity check and array |
 
@@ -43,8 +43,11 @@ loads artwork from the addresses Sonarr and Radarr supply and, for Seerr request
 Unraid: create the key under Settings, Management Access, API Keys. Read access is enough to look around;
 actions also need update access to Docker, VMs, array and notifications.
 
-Immich: the app only reads. A key with `asset.read`, `asset.view`, `asset.statistics`, `album.read`, `memory.read`,
-`person.read`, `server.storage` and `server.versionCheck` is enough; administrators can add `server.statistics` and `queue.read`.
+Immich: to look around, a key needs `asset.read`, `asset.view`, `asset.statistics`, `album.read`, `memory.read`, `person.read`,
+`server.storage` and `server.versionCheck`; administrators can add `server.statistics` and `queue.read`. For changes, add what
+the app may do: `asset.update`, `asset.delete`, `asset.upload`, `album.create`, `album.update`, `album.delete`,
+`albumAsset.create`, `albumAsset.delete`, `person.update`, `person.merge`. It only shows buttons for what the key allows.
+Deleting moves photos to the trash of Immich. When that is turned off, Immich would remove them for good, so the app refuses.
 Photos stay in memory and are never written to the phone.
 
 Paperless-ngx: create a user that can view documents, tags, correspondents and document types, and use the API token from

@@ -1,7 +1,9 @@
 package app.hussarr.ui.photos
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.hussarr.R
 import app.hussarr.data.AppSettings
@@ -59,6 +63,7 @@ internal fun PhotoList(
     settings: AppSettings,
     list: LazyListState,
     actions: PhotosActions,
+    state: PhotosUiState,
     jump: LocalDate? = null,
     onJumped: () -> Unit = {},
     top: @Composable () -> Unit = {},
@@ -72,9 +77,27 @@ internal fun PhotoList(
         months == null -> return Loading(stringResource(R.string.loading_photos))
         months.isEmpty() -> return EmptyState(
             R.drawable.ic_photo,
-            stringResource(if (timeline.source is PhotoSource.Search) R.string.no_matches else R.string.no_photos),
+            stringResource(
+                when (timeline.source) {
+                    is PhotoSource.Search -> R.string.no_matches
+                    PhotoSource.Trash -> R.string.trash_empty
+                    PhotoSource.Archive -> R.string.archive_empty
+                    else -> R.string.no_photos
+                },
+            ),
         )
     }
+    // A long press starts a selection; after that a tap is enough.
+    val selecting = state.selected.isNotEmpty()
+    val selectable = state.can.any
+    fun tap(index: Int) {
+        val photo = timeline.photoAt(index) ?: return
+        if (selecting) actions.onToggle(photo) else actions.onView(index)
+    }
+    fun press(index: Int) {
+        if (selectable) timeline.photoAt(index)?.let(actions.onToggle)
+    }
+    fun selected(index: Int): Boolean? = if (selecting) timeline.photoAt(index)?.id in state.selected else null
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth.value
         val layout = settings.photoLayout
@@ -103,7 +126,7 @@ internal fun PhotoList(
         LazyColumn(
             Modifier.fillMaxSize(),
             list,
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(PHOTO_GAP.dp),
         ) {
             item("top") {
@@ -129,13 +152,13 @@ internal fun PhotoList(
                         LaunchedEffect(row.month) { actions.onNeed(row.month) }
                         Row(horizontalArrangement = Arrangement.spacedBy(PHOTO_GAP.dp)) {
                             row.widths.forEachIndexed { i, w ->
-                                PhotoCell(server, timeline.photoAt(row.start + i), Modifier.size(w.dp, row.height.dp)) { actions.onView(row.start + i) }
+                                PhotoCell(server, timeline.photoAt(row.start + i), Modifier.size(w.dp, row.height.dp), selected(row.start + i), { press(row.start + i) }) { tap(row.start + i) }
                             }
                         }
                     }
                     is PhotoRow.Entry -> {
                         LaunchedEffect(row.month) { actions.onNeed(row.month) }
-                        PhotoEntry(server, timeline.photoAt(row.start)) { actions.onView(row.start) }
+                        PhotoEntry(server, timeline.photoAt(row.start), selected(row.start), { press(row.start) }) { tap(row.start) }
                     }
                 }
             }
@@ -162,11 +185,27 @@ private fun dayName(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "hu") "MMMM d., EEEE" else "EEEE, MMMM d", Locale.getDefault()))
         .replaceFirstChar { it.titlecase(Locale.getDefault()) }
 
+/** [selected] is null while nothing is being selected. */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.photoClick(photo: Photo?, selected: Boolean?, open: String, select: String, onLongClick: () -> Unit, onClick: () -> Unit) =
+    (if (selected == null) this else semantics { this.selected = selected })
+        .combinedClickable(photo != null, if (selected == null) open else select, Role.Button, select, onLongClick, onClick = onClick)
+
 @Composable
-private fun PhotoCell(server: ServerConfig, photo: Photo?, modifier: Modifier, onClick: () -> Unit) {
+private fun SelectionMark(selected: Boolean, modifier: Modifier) = Box(
+    modifier.size(24.dp).background(if (selected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.4f), CircleShape)
+        .border(2.dp, Color.White, CircleShape),
+    Alignment.Center,
+) {
+    if (selected) AppIcon(R.drawable.ic_check, null, Modifier.size(16.dp), MaterialTheme.colorScheme.onPrimary)
+}
+
+@Composable
+private fun PhotoCell(server: ServerConfig, photo: Photo?, modifier: Modifier, selected: Boolean?, onLongClick: () -> Unit, onClick: () -> Unit) {
     Box(
-        modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(photo != null, stringResource(R.string.open_link), Role.Button, onClick = onClick),
+        modifier.background(if (selected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .photoClick(photo, selected, stringResource(R.string.open_link), stringResource(R.string.select), onLongClick, onClick)
+            .padding(if (selected == true) 5.dp else 0.dp),
     ) {
         if (photo == null) return@Box
         AsyncImage(
@@ -192,13 +231,14 @@ private fun PhotoCell(server: ServerConfig, photo: Photo?, modifier: Modifier, o
                 Color.White,
             )
         }
+        if (selected != null) SelectionMark(selected, Modifier.align(Alignment.TopStart).padding(4.dp))
     }
 }
 
 @Composable
-private fun PhotoEntry(server: ServerConfig, photo: Photo?, onClick: () -> Unit) {
+private fun PhotoEntry(server: ServerConfig, photo: Photo?, selected: Boolean?, onLongClick: () -> Unit, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(photo != null, onClick = onClick).padding(horizontal = 16.dp, vertical = 5.dp),
+        Modifier.fillMaxWidth().photoClick(photo, selected, stringResource(R.string.open_link), stringResource(R.string.select), onLongClick, onClick).padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(64.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
@@ -219,6 +259,7 @@ private fun PhotoEntry(server: ServerConfig, photo: Photo?, onClick: () -> Unit)
             }
         }
         if (photo.favorite) AppIcon(R.drawable.ic_favorite, stringResource(R.string.favorite), Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+        if (selected != null) SelectionMark(selected, Modifier.padding(start = 12.dp))
     }
 }
 

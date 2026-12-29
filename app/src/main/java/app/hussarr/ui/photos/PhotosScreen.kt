@@ -1,12 +1,17 @@
 package app.hussarr.ui.photos
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,10 +24,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
@@ -58,11 +66,14 @@ import app.hussarr.net.PhotoAlbum
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PhotoMemory
 import app.hussarr.net.PhotoMonth
+import app.hussarr.net.PhotoPerson
+import app.hussarr.net.PhotoPlace
 import app.hussarr.net.PhotoSize
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
 import app.hussarr.ui.common.CheckItem
+import app.hussarr.ui.common.ConfirmDialog
 import app.hussarr.ui.common.EmptyState
 import app.hussarr.ui.common.Loading
 import app.hussarr.ui.common.ServerPicker
@@ -71,6 +82,7 @@ import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.text
 import coil.compose.AsyncImage
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 data class PhotosActions(
     val onMenu: () -> Unit = {},
@@ -89,20 +101,62 @@ data class PhotosActions(
     val onCloseViewer: () -> Unit = {},
     val onDetails: (Photo) -> Unit = {},
     val onChangeSettings: ((AppSettings) -> AppSettings) -> Unit = {},
+    val onOpenArchive: () -> Unit = {},
+    val onOpenTrash: () -> Unit = {},
+    val onToggle: (Photo) -> Unit = {},
+    val onClearSelection: () -> Unit = {},
+    val onFavorite: (List<Photo>, Boolean) -> Unit = { _, _ -> },
+    val onArchive: (List<Photo>, Boolean) -> Unit = { _, _ -> },
+    val onTrash: (List<Photo>) -> Unit = {},
+    val onRestore: (List<Photo>) -> Unit = {},
+    val onNeedAlbums: () -> Unit = {},
+    val onAddToAlbum: (List<Photo>, PhotoAlbum) -> Unit = { _, _ -> },
+    val onRemoveFromAlbum: (List<Photo>, PhotoAlbum) -> Unit = { _, _ -> },
+    val onCreateAlbum: (String, List<Photo>) -> Unit = { _, _ -> },
+    val onRenameAlbum: (PhotoAlbum, String) -> Unit = { _, _ -> },
+    val onDeleteAlbum: (PhotoAlbum) -> Unit = {},
+    val onRenamePerson: (PhotoPerson, String) -> Unit = { _, _ -> },
+    val onMergePeople: (PhotoPerson, PhotoPerson) -> Unit = { _, _ -> },
+    val onDescribe: (Photo, String) -> Unit = { _, _ -> },
+    val onDate: (Photo, LocalDateTime) -> Unit = { _, _ -> },
+    val onFindPlaces: (String) -> Unit = {},
+    val onPlace: (List<Photo>, PhotoPlace) -> Unit = { _, _ -> },
+    val onPickUpload: () -> Unit = {},
+    val onCancelUpload: () -> Unit = {},
+    val onMessageShown: () -> Unit = {},
 )
 
 @Composable
 fun PhotosScreen(onMenu: () -> Unit, vm: PhotosViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { picked = it }
     PhotosContent(
         state,
         settings,
         PhotosActions(
             onMenu, vm::selectServer, vm::setTab, vm::refresh, vm::need, vm::more, vm::openAlbum, vm::openMemory, vm::openSearch,
             { vm.search(it) }, vm::close, vm::view, vm::closeViewer, vm::loadDetails, vm::changeSettings,
+            vm::openArchive, vm::openTrash, vm::toggle, vm::clearSelection, vm::favorite, vm::archive, vm::trash, vm::restore, vm::needAlbums,
+            vm::addToAlbum, vm::removeFromAlbum, vm::createAlbum, vm::renameAlbum, vm::deleteAlbum, vm::renamePerson, vm::mergePeople,
+            vm::describe, vm::setDate, vm::findPlaces, vm::setPlace,
+            onPickUpload = { runCatching { picker.launch(arrayOf("image/*", "video/*")) }.onFailure { vm.noPicker() } },
+            vm::cancelUpload, vm::messageShown,
         ),
     )
+    // The dialog forgets the choice before it confirms.
+    val files = picked
+    if (files.isNotEmpty()) {
+        val album = (state.opened?.source as? PhotoSource.Album)?.album
+        ConfirmDialog(
+            stringResource(R.string.upload_photos_title, files.size),
+            listOfNotNull(album?.let { stringResource(R.string.upload_to_album, it.name) }, stringResource(R.string.upload_photos_body)).joinToString("\n\n"),
+            stringResource(R.string.upload),
+            { picked = emptyList() },
+            dangerous = false,
+        ) { vm.upload(files) }
+    }
 }
 
 @Composable
@@ -124,11 +178,28 @@ fun PhotosContent(state: PhotosUiState, settings: AppSettings, actions: PhotosAc
 @Composable
 private fun MainPage(server: ServerConfig, state: PhotosUiState, settings: AppSettings, list: LazyListState, actions: PhotosActions) {
     var jump by remember { mutableStateOf<LocalDate?>(null) }
+    val selecting = state.selected.isNotEmpty()
+    var naming by remember { mutableStateOf(false) }
+    BackHandler(enabled = selecting, onBack = actions.onClearSelection)
     AppScaffold(
-        stringResource(R.string.nav_photos),
+        if (selecting) selectedCount(state) else stringResource(R.string.nav_photos),
         actions.onMenu,
-        subtitle = { ServerPicker(state.servers, server, actions.onSelectServer) },
+        onBack = actions.onClearSelection.takeIf { selecting },
+        message = state.message,
+        onMessageShown = actions.onMessageShown,
+        subtitle = { if (!selecting) ServerPicker(state.servers, server, actions.onSelectServer) },
+        floatingActionButton = {
+            if (state.tab == PhotosTab.TIMELINE) {
+                UploadButton(state, actions)
+            } else if (state.tab == PhotosTab.ALBUMS && state.can.createAlbum) {
+                FloatingActionButton({ naming = true }) { AppIcon(R.drawable.ic_add, stringResource(R.string.new_album)) }
+            }
+        },
         actions = {
+            if (selecting) {
+                PhotoButtons(server, state, state.selected.values.toList(), actions)
+                return@AppScaffold
+            }
             if (state.tab == PhotosTab.TIMELINE) {
                 YearMenu(state.timeline) { jump = it }
                 LayoutMenu(settings, actions.onChangeSettings)
@@ -163,46 +234,75 @@ private fun MainPage(server: ServerConfig, state: PhotosUiState, settings: AppSe
                     }
                 }
             }
+            state.upload?.let { UploadBanner(it, actions.onCancelUpload) }
             PullToRefreshBox(state.refreshing, actions.onRefresh, Modifier.fillMaxSize()) {
                 when (state.tab) {
-                    PhotosTab.TIMELINE -> PhotoList(server, state.timeline, settings, list, actions, jump, { jump = null }) {
+                    PhotosTab.TIMELINE -> PhotoList(server, state.timeline, settings, list, actions, state, jump, { jump = null }) {
                         Memories(server, state.memories, actions.onOpenMemory)
                     }
                     PhotosTab.ALBUMS -> AlbumsGrid(server, state, actions)
                     PhotosTab.PEOPLE -> PeopleGrid(server, state, actions)
-                    PhotosTab.SERVER -> ServerTab(state.info, actions.onRefresh)
+                    PhotosTab.SERVER -> ServerTab(state.info, state.can, actions.onRefresh)
                 }
             }
         }
     }
+    if (naming) NameDialog(R.string.new_album, "", R.string.create, { naming = false }) { actions.onCreateAlbum(it, emptyList()) }
 }
 
-/** An album or a memory. */
+@Composable
+internal fun selectedCount(state: PhotosUiState): String = pluralStringResource(R.plurals.photo_items, state.selected.size, state.selected.size)
+
+@Composable
+private fun UploadButton(state: PhotosUiState, actions: PhotosActions) {
+    if (!state.can.upload || state.upload != null || state.selected.isNotEmpty()) return
+    FloatingActionButton(actions.onPickUpload) { AppIcon(R.drawable.ic_upload, stringResource(R.string.upload_photos)) }
+}
+
+/** An album, a memory, the archive or the trash. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OpenedPage(
     server: ServerConfig, state: PhotosUiState, timeline: Timeline, settings: AppSettings, list: LazyListState, actions: PhotosActions,
 ) {
     BackHandler(onBack = actions.onClose)
+    val selecting = state.selected.isNotEmpty()
+    BackHandler(enabled = selecting, onBack = actions.onClearSelection)
+    val album = (timeline.source as? PhotoSource.Album)?.album
     AppScaffold(
-        when (val source = timeline.source) {
+        if (selecting) selectedCount(state) else when (val source = timeline.source) {
+            PhotoSource.Archive -> stringResource(R.string.archive_page)
+            PhotoSource.Trash -> stringResource(R.string.trash)
             is PhotoSource.Album -> source.album.name.ifBlank { stringResource(R.string.no_title) }
             is PhotoSource.Memory -> yearsAgo(source.memory.year)
             else -> ""
         },
         {},
-        onBack = actions.onClose,
+        onBack = if (selecting) actions.onClearSelection else actions.onClose,
+        message = state.message,
+        onMessageShown = actions.onMessageShown,
+        floatingActionButton = { if (album != null && state.can.addToAlbum) UploadButton(state, actions) },
         subtitle = {
-            Text(
+            if (!selecting) Text(
                 pluralStringResource(R.plurals.photo_items, timeline.total, timeline.total),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        actions = { LayoutMenu(settings, actions.onChangeSettings) },
+        actions = {
+            if (selecting) {
+                PhotoButtons(server, state, state.selected.values.toList(), actions)
+            } else {
+                LayoutMenu(settings, actions.onChangeSettings)
+                if (album != null) AlbumMenu(album, state, actions)
+            }
+        },
     ) { padding ->
-        PullToRefreshBox(state.refreshing, actions.onRefresh, Modifier.padding(padding).fillMaxSize()) {
-            PhotoList(server, timeline, settings, list, actions)
+        Column(Modifier.padding(padding)) {
+            state.upload?.let { UploadBanner(it, actions.onCancelUpload) }
+            PullToRefreshBox(state.refreshing, actions.onRefresh, Modifier.fillMaxSize()) {
+                PhotoList(server, timeline, settings, list, actions, state)
+            }
         }
     }
 }
@@ -292,18 +392,32 @@ internal fun <T> Loaded(items: List<T>?, error: UiText?, empty: String, onRetry:
 }
 
 @Composable
-private fun AlbumsGrid(server: ServerConfig, state: PhotosUiState, actions: PhotosActions) =
+private fun AlbumsGrid(server: ServerConfig, state: PhotosUiState, actions: PhotosActions) = Column {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Shelf(R.drawable.ic_favorite, R.string.favorites) { actions.onOpenSearch(PhotoFilter(favorites = true)) }
+        Shelf(R.drawable.ic_archive, R.string.archive_page, actions.onOpenArchive)
+        Shelf(R.drawable.ic_delete, R.string.trash, actions.onOpenTrash)
+    }
     Loaded(state.albums, state.albumsError, stringResource(R.string.no_albums), actions.onRefresh) { albums ->
         LazyVerticalGrid(
             GridCells.Adaptive(150.dp),
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(albums, key = { it.id }) { album -> AlbumCard(server, album) { actions.onOpenAlbum(album) } }
         }
     }
+}
+
+/** Photos that are kept apart from the albums. */
+@Composable
+private fun Shelf(icon: Int, label: Int, onClick: () -> Unit) =
+    AssistChip(onClick, { Text(stringResource(label)) }, leadingIcon = { AppIcon(icon, null, Modifier.size(18.dp)) })
 
 @Composable
 private fun AlbumCard(server: ServerConfig, album: PhotoAlbum, onClick: () -> Unit) {

@@ -25,6 +25,7 @@ import app.hussarr.R
 import app.hussarr.net.ImmichQueue
 import app.hussarr.net.ImmichStorage
 import app.hussarr.net.ImmichUser
+import app.hussarr.net.PhotoRights
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.EmptyState
 import app.hussarr.ui.common.ErrorBanner
@@ -37,7 +38,7 @@ import app.hussarr.ui.common.text
 import app.hussarr.ui.theme.StatusColors
 
 @Composable
-internal fun ServerTab(info: ImmichServerInfo, onRetry: () -> Unit) {
+internal fun ServerTab(info: ImmichServerInfo, can: PhotoRights, onRetry: () -> Unit) {
     if (info.version == null) {
         return if (info.error == null) {
             Loading(stringResource(R.string.loading))
@@ -60,9 +61,9 @@ internal fun ServerTab(info: ImmichServerInfo, onRetry: () -> Unit) {
             }
         }
         info.storage?.let { item("storage") { StoragePanel(it) } }
-        if (info.keyCanWrite) {
-            item("key") { KeyNote(R.string.key_can_write, stringResource(R.string.key_can_write_body)) }
-        } else if (info.missingPermissions.isNotEmpty()) {
+        if (can.trashIsOff) item("trash") { KeyNote(R.string.trash_off, stringResource(R.string.trash_off_body)) }
+        item("rights") { Rights(can) }
+        if (info.missingPermissions.isNotEmpty()) {
             item("key") { KeyNote(R.string.key_lacks, stringResource(R.string.key_lacks_body, info.missingPermissions.joinToString(", "))) }
         }
         val users = info.users.orEmpty()
@@ -132,7 +133,33 @@ private fun StoragePanel(storage: ImmichStorage) {
     }
 }
 
-/** The app never writes, so a key that could is an unnecessary risk; one that lacks a permission hides features. */
+/** What the API key lets the app change; everything else has no buttons. */
+@Composable
+private fun Rights(can: PhotoRights) {
+    Column {
+        SectionHeader(stringResource(R.string.key_allows))
+        Panel {
+            listOf(
+                R.string.right_edit to can.edit,
+                R.string.right_trash to can.trash,
+                R.string.right_upload to can.upload,
+                R.string.right_albums to (can.createAlbum && can.editAlbum && can.deleteAlbum && can.addToAlbum && can.removeFromAlbum),
+                R.string.right_people to (can.renamePerson && can.mergePeople),
+            ).forEach { (label, allowed) ->
+                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(
+                        if (allowed) R.drawable.ic_check else R.drawable.ic_close, stringResource(if (allowed) R.string.allowed else R.string.not_allowed),
+                        Modifier.size(20.dp), if (allowed) StatusColors.ok else MaterialTheme.colorScheme.outline,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
+}
+
+/** Something about the key or the server that takes away features. */
 @Composable
 private fun KeyNote(title: Int, body: String) {
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerHigh) {

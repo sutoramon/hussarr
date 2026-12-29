@@ -14,7 +14,7 @@ Server addresses and settings are stored on the phone. API keys and passwords ar
 
 ## Photos
 
-Photos and videos from Immich are only shown. They are kept in memory while the app runs and are not saved to the phone.
+Photos and videos from Immich are kept in memory while the app runs and are not saved to the phone. Files from your phone are sent only when you choose them and confirm the upload, and only to your own Immich server.
 
 ## Documents
 
@@ -50,7 +50,7 @@ A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat 
 
 ## Fotók
 
-Az Immich fotóit és videóit az app csak megjeleníti. Futás közben a memóriában vannak, a telefonra nem mentődnek.
+Az Immich fotói és videói az app futása közben a memóriában vannak, a telefonra nem mentődnek. A telefonodról csak az a fájl töltődik fel, amelyet kiválasztasz, és amelynek a feltöltését jóváhagyod, és csak a saját Immich szerveredre.
 
 ## Dokumentumok
 

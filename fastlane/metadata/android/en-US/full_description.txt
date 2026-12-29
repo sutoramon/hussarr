@@ -9,11 +9,12 @@ DOWNLOADS (qBittorrent, SABnzbd)
 • Follow, stop, resume and delete downloads
 • See why something in the queue is stuck
 
-PHOTOS (Immich, read-only)
+PHOTOS (Immich)
 • Photos and videos by month, album, person and memory
 • Search by content, and filters for place, period, camera and more
 • Five layouts, zoom, slideshow and video playback
-• Nothing is saved to your phone
+• Manage favorites, albums, details and people, upload from the phone
+• Deleted photos go to the trash; nothing is saved to your phone
 
 DOCUMENTS (Paperless-ngx)
 • Search titles and contents, filter by correspondent, type and tag

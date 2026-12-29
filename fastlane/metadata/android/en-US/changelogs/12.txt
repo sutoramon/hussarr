@@ -1,0 +1,3 @@
+• New: manage your Immich photos. Favorites, archive, albums, description, date, place and people, and upload from the phone.
+• Long press to select several photos.
+• Deleted photos go to the trash and can be restored. What you can do depends on your API key.

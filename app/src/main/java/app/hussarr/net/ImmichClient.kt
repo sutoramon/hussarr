@@ -1,14 +1,22 @@
 package app.hussarr.net
 
 import app.hussarr.data.ServerConfig
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
+import okio.BufferedSink
+import okio.source
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStream
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 /** A month of the timeline. [count] is known before its photos are loaded. */
 data class PhotoMonth(val key: String, val count: Int) {
@@ -65,8 +73,44 @@ enum class PhotoSuggestion(internal val api: String) { COUNTRY("country"), CITY(
 /** Where a player finds a video, and what it has to send along. */
 class VideoSource(val url: String, val headers: Map<String, String>, val client: OkHttpClient)
 
+/** Which photos a timeline has: of the library, of an album, or those that were put aside. */
+data class PhotoScope(val albumId: String? = null, val archive: Boolean = false, val trash: Boolean = false)
+
+/** A place that can be given to photos. */
+data class PhotoPlace(val name: String, val region: String, val latitude: Double, val longitude: Double)
+
+/** What the API key and the settings of the server allow. */
+data class PhotoRights(
+    /** Favorites, archive, description, date and place. */
+    val edit: Boolean = false,
+    /** Only when the server keeps deleted photos for a while. */
+    val trash: Boolean = false,
+    val upload: Boolean = false,
+    val createAlbum: Boolean = false,
+    val editAlbum: Boolean = false,
+    val deleteAlbum: Boolean = false,
+    val addToAlbum: Boolean = false,
+    val removeFromAlbum: Boolean = false,
+    val renamePerson: Boolean = false,
+    val mergePeople: Boolean = false,
+    /** The key may delete, but the server has no trash, so this app doesn't. */
+    val trashIsOff: Boolean = false,
+    /** How long the trash keeps photos, or null when unknown. */
+    val trashDays: Int? = null,
+) {
+    val any: Boolean get() = edit || trash || upload || addToAlbum || removeFromAlbum
+}
+
+/** A photo or video from the phone. */
+class PhotoUpload(val fileName: String, val mime: String, val size: Long, val sha1: String, val takenAt: Instant, val open: () -> InputStream)
+
+/** [duplicate] when the server had the same file already; [id] is that one then. */
+data class PhotoUploaded(val id: String, val duplicate: Boolean)
+
 data class PhotoDetails(
     val fileName: String,
+    /** Where the camera was, for changes of the date. */
+    val zone: ZoneId?,
     val description: String,
     val sizeBytes: Long,
     val width: Int,
@@ -97,7 +141,10 @@ enum class PhotoSize(internal val api: String) { THUMBNAIL("thumbnail"), PREVIEW
 /** An image that only the server's API key can open; loaded by the app's image loader. [assetId] is a person's id for [PhotoSize.FACE]. */
 data class ImmichImage(val server: ServerConfig, val assetId: String, val size: PhotoSize)
 
-/** Immich. This client only ever reads, so an API key with read permissions is enough. */
+/**
+ * Immich. Changes are only made for something that the user does. Deleting moves to the trash;
+ * this client has no way to delete photos for good.
+ */
 class ImmichClient(private val server: ServerConfig) {
     private val rest = RestClient(server, mapOf("x-api-key" to server.apiKey))
 
@@ -125,13 +172,13 @@ class ImmichClient(private val server: ServerConfig) {
     }
 
     /** Months that have photos, newest first. */
-    fun months(albumId: String?): List<PhotoMonth> = JSONArray(get("timeline/buckets", scope(albumId))).mapObjects { o ->
+    fun months(scope: PhotoScope = PhotoScope()): List<PhotoMonth> = JSONArray(get("timeline/buckets", query(scope))).mapObjects { o ->
         PhotoMonth(o.text("timeBucket"), o.optInt("count"))
     }.filter { it.count > 0 }
 
-    fun photos(month: PhotoMonth, albumId: String?): List<Photo> {
+    fun photos(month: PhotoMonth, scope: PhotoScope = PhotoScope()): List<Photo> {
         // One array per property, all in the same order.
-        val o = JSONObject(get("timeline/bucket", scope(albumId) + ("timeBucket" to month.key)))
+        val o = JSONObject(get("timeline/bucket", query(scope) + ("timeBucket" to month.key)))
         val ids = o.optJSONArray("id") ?: return emptyList()
         val image = o.optJSONArray("isImage")
         val duration = o.optJSONArray("duration")
@@ -254,8 +301,12 @@ class ImmichClient(private val server: ServerConfig) {
     }
 
     /** Only the regular timeline: archived and locked photos stay where the user put them. */
-    private fun scope(albumId: String?): Map<String, Any?> =
-        if (albumId == null) mapOf("visibility" to "timeline", "withStacked" to true) else mapOf("albumId" to albumId)
+    private fun query(scope: PhotoScope): Map<String, Any?> = when {
+        scope.trash -> mapOf("isTrashed" to true)
+        scope.archive -> mapOf("visibility" to "archive")
+        scope.albumId != null -> mapOf("albumId" to scope.albumId)
+        else -> mapOf("visibility" to "timeline", "withStacked" to true)
+    }
 
     /** Milliseconds since Immich 3; "0:00:12.345" before. */
     private fun seconds(durations: JSONArray?, i: Int): Int =
@@ -278,6 +329,8 @@ class ImmichClient(private val server: ServerConfig) {
         val model = exif?.text("model").orEmpty()
         return PhotoDetails(
             fileName = o.text("originalFileName"),
+            // "Europe/Budapest" or "UTC+2"
+            zone = exif?.text("timeZone")?.takeIf { it.isNotBlank() }?.let { runCatching { ZoneId.of(it) }.getOrNull() },
             description = exif?.text("description").orEmpty(),
             sizeBytes = exif?.optLong("fileSizeInByte") ?: 0,
             width = o.optInt("width").takeIf { it > 0 } ?: exif?.optInt("exifImageWidth") ?: 0,
@@ -336,6 +389,123 @@ class ImmichClient(private val server: ServerConfig) {
             if (r.isSuccessful) r.body?.bytes() ?: ByteArray(0) else throw ApiException.Http(r.code)
         }
 
+    fun rights(): PhotoRights {
+        val key = permissions()
+        fun may(vararg names: String) = "all" in key || key.containsAll(names.toList())
+        val trash = trashIsOn()
+        val days = runCatching { JSONObject(get("server/config")).optInt("trashDays") }.getOrNull()?.takeIf { it > 0 }
+        return PhotoRights(
+            edit = may("asset.update"),
+            trash = trash && may("asset.delete"),
+            upload = may("asset.upload"),
+            createAlbum = may("album.create"),
+            editAlbum = may("album.update"),
+            deleteAlbum = may("album.delete"),
+            addToAlbum = may("albumAsset.create"),
+            removeFromAlbum = may("albumAsset.delete"),
+            renamePerson = may("person.update"),
+            mergePeople = may("person.merge"),
+            trashIsOff = !trash && may("asset.delete"),
+            trashDays = days,
+        )
+    }
+
+    private fun trashIsOn() = JSONObject(get("server/features")).optBoolean("trash")
+
+    fun setFavorite(ids: List<String>, on: Boolean) = change(ids, JSONObject().put("isFavorite", on))
+
+    /** Archived photos stay in their albums, but leave the timeline. */
+    fun setArchived(ids: List<String>, on: Boolean) = change(ids, JSONObject().put("visibility", if (on) "archive" else "timeline"))
+
+    fun setPlace(ids: List<String>, place: PhotoPlace) =
+        change(ids, JSONObject().put("latitude", place.latitude).put("longitude", place.longitude))
+
+    fun setDescription(id: String, text: String) =
+        change(listOf(id), JSONObject().put("description", text.trim().ifEmpty { JSONObject.NULL }))
+
+    /** [at] is the local time where the photo was taken. */
+    fun setDate(id: String, at: LocalDateTime, zone: ZoneId) {
+        send("PATCH", "assets/$id", JSONObject().put("dateTimeOriginal", at.atZone(zone).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)))
+    }
+
+    private fun change(ids: List<String>, what: JSONObject) {
+        send("PATCH", "assets", what.put("ids", JSONArray(ids)))
+    }
+
+    /**
+     * Without a trash, Immich removes photos for good on the next night, even if it is only asked
+     * to put them there. So the server is asked right before, whatever was known earlier.
+     */
+    fun moveToTrash(ids: List<String>) {
+        if (!trashIsOn()) throw ApiException.Rejected()
+        send("DELETE", "assets", JSONObject().put("ids", JSONArray(ids)).put("force", false))
+    }
+
+    fun restore(ids: List<String>) {
+        send("POST", "trash/restore/assets", JSONObject().put("ids", JSONArray(ids)))
+    }
+
+    /** Returns the id of the new album. */
+    fun createAlbum(name: String, ids: List<String> = emptyList()): String =
+        JSONObject(send("POST", "albums", JSONObject().put("albumName", name.trim()).put("assetIds", JSONArray(ids)))).text("id")
+
+    fun renameAlbum(id: String, name: String) {
+        send("PATCH", "albums/$id", JSONObject().put("albumName", name.trim()))
+    }
+
+    /** The photos stay in the library. */
+    fun deleteAlbum(id: String) {
+        send("DELETE", "albums/$id", null)
+    }
+
+    /** Returns how many were refused. Those that are in the album already don't count. */
+    fun addToAlbum(id: String, ids: List<String>): Int = refused(send("PUT", "albums/$id/assets", JSONObject().put("ids", JSONArray(ids))))
+
+    fun removeFromAlbum(id: String, ids: List<String>): Int = refused(send("DELETE", "albums/$id/assets", JSONObject().put("ids", JSONArray(ids))))
+
+    private fun refused(answer: String): Int =
+        JSONArray(answer).mapObjects { !it.optBoolean("success") && it.text("error") != "duplicate" }.count { it }
+
+    fun renamePerson(id: String, name: String) {
+        send("PATCH", "people/$id", JSONObject().put("name", name.trim()))
+    }
+
+    /** [other] becomes part of [person], which can't be undone. */
+    fun mergePeople(person: String, other: String) {
+        if (refused(send("POST", "people/merge", JSONObject().put("ids", JSONArray(listOf(person, other))))) > 0) throw ApiException.Rejected()
+    }
+
+    fun places(name: String): List<PhotoPlace> = JSONArray(get("search/places", mapOf("name" to name.trim()))).mapObjects { o ->
+        PhotoPlace(o.text("name"), listOf(o.text("admin2name"), o.text("admin1name")).joined(), o.optDouble("latitude"), o.optDouble("longitude"))
+    }.filter { it.latitude.isFinite() && it.longitude.isFinite() }
+
+    fun upload(photo: PhotoUpload): PhotoUploaded {
+        val file = object : RequestBody() {
+            override fun contentType() = photo.mime.toMediaTypeOrNull()
+            override fun contentLength() = photo.size
+            override fun writeTo(sink: BufferedSink) {
+                photo.open().source().use(sink::writeAll)
+            }
+        }
+        // The date in the photo itself wins; this one is for files without any.
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("fileCreatedAt", photo.takenAt.toString())
+            .addFormDataPart("fileModifiedAt", photo.takenAt.toString())
+            .addFormDataPart("filename", photo.fileName)
+            .addFormDataPart("assetData", photo.fileName, file)
+            .build()
+        return rest.raw("api/assets", extraHeaders = mapOf("x-immich-checksum" to photo.sha1), body = body, timeoutSec = 600) { r ->
+            r.checkPermission()
+            JSONObject(r.textOrThrow()).let { PhotoUploaded(it.text("id"), it.text("status") == "duplicate") }
+        }
+    }
+
+    private fun send(method: String, path: String, body: JSONObject?): String =
+        rest.raw("api/$path", body = body?.toString()?.toBody(), method = method, timeoutSec = 60) { r ->
+            r.checkPermission()
+            r.textOrThrow()
+        }
+
     private fun get(path: String, query: Map<String, Any?> = emptyMap()): String =
         rest.raw("api/$path", query, timeoutSec = 30) { r ->
             r.checkPermission()
@@ -359,7 +529,7 @@ class ImmichClient(private val server: ServerConfig) {
     companion object {
         private const val MAX_PEOPLE_PAGES = 6
 
-        /** Everything this app asks for, apart from what only administrators can see. */
+        /** What is needed to look at everything, apart from what only administrators can see. */
         val PERMISSIONS = listOf(
             "asset.read", "asset.view", "asset.statistics", "album.read", "memory.read", "person.read", "server.storage", "server.versionCheck",
         )
@@ -367,8 +537,10 @@ class ImmichClient(private val server: ServerConfig) {
         fun missing(permissions: List<String>): List<String> =
             if ("all" in permissions) emptyList() else PERMISSIONS - permissions.toSet()
 
-        /** Whether a key can change anything; this app never needs that. */
-        fun canWrite(permissions: List<String>): Boolean =
-            permissions.any { p -> p == "all" || p.substringAfterLast('.') in setOf("create", "update", "delete", "upload", "merge", "reassign", "rotate") }
+        /** For changes, each of which can be left out. */
+        val EDIT_PERMISSIONS = listOf(
+            "asset.update", "asset.delete", "asset.upload", "album.create", "album.update", "album.delete", "albumAsset.create", "albumAsset.delete",
+            "person.update", "person.merge",
+        )
     }
 }

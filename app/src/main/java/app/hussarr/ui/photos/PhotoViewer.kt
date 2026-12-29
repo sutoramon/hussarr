@@ -2,6 +2,8 @@ package app.hussarr.ui.photos
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +21,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -42,17 +47,16 @@ import app.hussarr.data.ServerConfig
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.ImmichImage
 import app.hussarr.net.Photo
-import app.hussarr.net.PhotoDetails
 import app.hussarr.net.PhotoSize
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.FactRow
 import app.hussarr.ui.common.Zoomable
 import app.hussarr.ui.common.formatBytes
 import coil.compose.AsyncImage
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** One photo at a time on black, whatever the theme. Swiping goes on through every month. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +72,16 @@ internal fun PhotoViewer(server: ServerConfig, state: PhotosUiState, start: Int,
     var unplayable by remember { mutableStateOf<String?>(null) }
     var slideshow by remember { mutableStateOf(false) }
     val photo = timeline.photoAt(pager.currentPage)
+
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    LaunchedEffect(state.message) {
+        val message = state.message ?: return@LaunchedEffect
+        // The message is at the bottom bar.
+        bars = true
+        snackbar.showSnackbar(message.resolve(context))
+        actions.onMessageShown()
+    }
 
     LightStatusIcons()
     LaunchedEffect(pager.settledPage) { playing = null }
@@ -141,23 +155,29 @@ internal fun PhotoViewer(server: ServerConfig, state: PhotosUiState, start: Int,
                         AppIcon(R.drawable.ic_info, stringResource(R.string.details))
                     }
                 }
-                if (photo != null && photo.id == unplayable) {
-                    VideoNote(server, photo, Modifier.align(Alignment.BottomCenter))
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).navigationBarsPadding()) {
+                    SnackbarHost(snackbar)
+                    if (photo != null && photo.id == unplayable) VideoNote(server, photo)
+                    if (photo != null && state.can.any) {
+                        Row(Modifier.fillMaxWidth().padding(4.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
+                            PhotoButtons(server, state, listOf(photo), actions)
+                        }
+                    }
                 }
             }
         }
     }
     if (info && photo != null) {
-        ModalBottomSheet({ info = false }) { Details(server, photo, state.details[photo.id]) }
+        ModalBottomSheet({ info = false }) { Details(server, photo, state, actions) }
     }
 }
 
 /** The phone can't decode every format that a camera records. */
 @Composable
-private fun VideoNote(server: ServerConfig, photo: Photo, modifier: Modifier) {
+private fun VideoNote(server: ServerConfig, photo: Photo) {
     val uris = LocalUriHandler.current
     Row(
-        modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).navigationBarsPadding().padding(start = 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -185,17 +205,22 @@ private fun ZoomablePhoto(server: ServerConfig, photo: Photo, active: Boolean, o
 private const val SLIDE_MILLIS = 4_000L
 
 @Composable
-internal fun Details(server: ServerConfig, photo: Photo, details: PhotoDetails?) {
+internal fun Details(server: ServerConfig, photo: Photo, state: PhotosUiState, actions: PhotosActions) {
     val uris = LocalUriHandler.current
+    val details = state.details[photo.id]
+    val edit = state.can.edit && state.current.source != PhotoSource.Trash
+    var describing by remember { mutableStateOf(false) }
+    var dating by remember { mutableStateOf(false) }
+    var placing by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
         Text(stringResource(R.string.details), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.titleLarge)
         if (details == null) {
             CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(24.dp))
             return@Column
         }
-        FactRow(stringResource(R.string.description), details.description)
-        FactRow(stringResource(R.string.taken), photo.takenAt?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.SHORT)).orEmpty())
-        FactRow(stringResource(R.string.place), details.place)
+        EditableFact(R.string.description, details.description, edit) { describing = true }
+        EditableFact(R.string.taken, photo.takenAt?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.SHORT)).orEmpty(), edit) { dating = true }
+        EditableFact(R.string.place, details.place, edit) { placing = true }
         FactRow(stringResource(R.string.people), details.people.joinToString(", "))
         FactRow(stringResource(R.string.camera), listOf(details.camera, details.lens).filter { it.isNotBlank() }.joinToString("\n"))
         FactRow(stringResource(R.string.exposure), details.exposure.joinToString("   ") { it.replace(' ', '\u00a0') })
@@ -210,5 +235,20 @@ internal fun Details(server: ServerConfig, photo: Photo, details: PhotoDetails?)
         TextButton({ runCatching { uris.openUri(webAddress(server, photo)) } }, Modifier.align(Alignment.End)) {
             Text(stringResource(R.string.open_in_immich))
         }
+    }
+    if (describing) {
+        NameDialog(R.string.description, details?.description.orEmpty(), R.string.save, { describing = false }, allowEmpty = true) { actions.onDescribe(photo, it) }
+    }
+    if (dating) DateDialog(photo.takenAt, { dating = false }) { actions.onDate(photo, it) }
+    if (placing) PlaceDialog(state, listOf(photo), actions) { placing = false }
+}
+
+/** Also there without a value when it can be given one. */
+@Composable
+private fun EditableFact(label: Int, value: String, edit: Boolean, onEdit: () -> Unit) {
+    if (!edit) return FactRow(stringResource(label), value)
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.edit), onClick = onEdit), verticalAlignment = Alignment.CenterVertically) {
+        FactRow(stringResource(label), value.ifBlank { stringResource(R.string.not_set) }, Modifier.weight(1f))
+        AppIcon(R.drawable.ic_edit, stringResource(R.string.edit), Modifier.size(18.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

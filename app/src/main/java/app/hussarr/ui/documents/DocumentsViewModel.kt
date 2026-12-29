@@ -17,8 +17,10 @@ import app.hussarr.net.PaperTask
 import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
 import app.hussarr.net.apiCall
+import app.hussarr.ui.common.PickedFile
 import app.hussarr.ui.common.ServerSelection
 import app.hussarr.ui.common.UiText
+import app.hussarr.ui.common.pickedFile
 import app.hussarr.ui.common.toUiText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

@@ -6,6 +6,7 @@ import app.hussarr.net.ImmichClient
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PhotoMonth
 import app.hussarr.net.PhotoPerson
+import app.hussarr.net.PhotoScope
 import app.hussarr.net.PhotoSize
 import app.hussarr.net.TextMatch
 import app.hussarr.ui.photos.Timeline
@@ -59,16 +60,16 @@ class ImmichClientTest {
 
     @Test
     fun `timeline columns become photos in local time`() {
-        val months = client.months(null)
+        val months = client.months()
         assertEquals("timeline", server.calls.last().query["visibility"])
-        val (photo, video) = client.photos(months[0], null)
+        val (photo, video) = client.photos(months[0])
         assertEquals("2026-12-01", server.calls.last().query["timeBucket"])
         assertEquals(LocalDateTime.of(2026, 12, 24, 18, 30), photo.takenAt)
         assertEquals("Budapest, Hungary", photo.place)
         assertTrue(video.isVideo && video.favorite)
         assertEquals(65, video.durationSeconds)
         assertEquals(LocalDateTime.of(2026, 12, 6, 0, 30), video.takenAt)
-        client.months("x")
+        client.months(PhotoScope(albumId = "x"))
         assertEquals(mapOf("albumId" to "x"), server.calls.last().query)
     }
 
@@ -147,18 +148,15 @@ class ImmichClientTest {
     }
 
     @Test
-    fun `this client only reads`() {
-        client.version(); client.months(null); client.details("a"); client.image("a", PhotoSize.THUMBNAIL)
+    fun `looking around changes nothing`() {
+        client.version(); client.months(); client.details("a"); client.image("a", PhotoSize.THUMBNAIL)
         assertTrue(server.calls.all { it.method == "GET" })
-        assertTrue(ImmichClient.canWrite(listOf("all")))
-        assertTrue(ImmichClient.canWrite(listOf("asset.read", "asset.delete")))
-        assertFalse(ImmichClient.canWrite(listOf("asset.read", "asset.view", "server.versionCheck")))
     }
 
     @Test
     fun `a position in the whole timeline finds its month and photo`() {
-        val months = client.months(null)
-        val t = Timeline(months = months, photos = mapOf(months[0].key to client.photos(months[0], null)))
+        val months = client.months()
+        val t = Timeline(months = months, photos = mapOf(months[0].key to client.photos(months[0])))
         assertEquals(3, t.total)
         assertEquals("b", t.photoAt(1)?.id)
         assertEquals("2026-11-01", t.monthAt(2)?.key)

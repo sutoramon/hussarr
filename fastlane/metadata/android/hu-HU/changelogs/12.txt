@@ -1,0 +1,3 @@
+• Új: kezeld az Immich-fotóidat. Kedvencek, archívum, albumok, leírás, dátum, hely és személyek, feltöltés a telefonról.
+• Hosszú nyomással több képet is kijelölhetsz.
+• A törölt képek a lomtárba kerülnek, és visszaállíthatók. A lehetőségek az API-kulcsodtól függenek.
