@@ -22,14 +22,15 @@ A free, open-source Android app for the services in your homelab. *([Magyarul](R
 | Seerr (Overseerr, Jellyseerr) | Approve or decline requests |
 | Bazarr | See missing subtitles and search for them |
 | Emby, Jellyfin | See what is playing; pause, resume and stop it |
+| Plex | See what is playing, libraries and what is new in them; stop playback if the server allows it |
 | Immich 4 | Photos and videos by month, album, person and memory; search and filters, five layouts, storage and background jobs; favorites, archive, albums, details, people, upload, trash and shared links |
 | Paperless-ngx 2.20 and 3.x | Browse, search and filter documents, read their PDFs, edit their details, upload new ones or scan them with the camera |
-| Home Assistant | Lights, switches, covers, climate, media, scenes and sensors by room; favorites on home |
+| Home Assistant | Your own pages of cards (buttons, charts, gauges, climate, groups, rooms); all devices by room, live, with history |
 | Uptime Kuma | See which monitors are up and down (read-only) |
 | AdGuard Home, Pi-hole 6 | Statistics; turn the blocking off for a while |
 | Unraid 7 | Load, disks, shares, UPS and notifications; control containers, virtual machines, parity check and array |
 
-Also: one search over all of them, sharing files and links into the app, notifications, three home screen widgets, a Quick
+Also: one search over all of them, sharing files and links into the app, notifications, four home screen widgets, a Quick
 Settings tile for downloads, Wake-on-LAN, a second address per server for when you are away, app lock,
 light and dark theme, and encrypted backup of your servers.
 
@@ -62,7 +63,9 @@ them. The app never deletes one. That user sees documents that are shared with i
 Documents stay in memory and are never written to the phone. While you scan, the camera app puts each photo into the app's
 private cache, from where it is deleted as soon as it has been read.
 
-Home Assistant: create a long-lived access token in your profile, under Security. Rooms are only known with an administrator's token.
+Home Assistant: create a long-lived access token in your profile, under Security. The app can do what that user can.
+
+Plex: open any movie in Plex Web, choose “Get Info”, then “View XML”; the token is at the end of the address, after `X-Plex-Token=`.
 
 Uptime Kuma: create an API key under Settings, API Keys. It has no official API for its monitors, so the app reads the metrics page.
 

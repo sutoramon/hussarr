@@ -459,7 +459,7 @@
     <string name="privacy_servers_title">Your servers</string>
     <string name="privacy_servers">The app connects only to the addresses you enter, and sends them the API key or password you entered for them. If an address starts with http://, this traffic is not encrypted.</string>
     <string name="privacy_storage_title">On your phone</string>
-    <string name="privacy_storage">Server addresses and settings are stored on the phone. API keys and passwords are encrypted with a key held by Android. The last data of the home page, such as titles and numbers, is kept as well, so that it can be shown at once; it is removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.</string>
+    <string name="privacy_storage">Server addresses and settings are stored on the phone. API keys and passwords are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.</string>
     <string name="privacy_photos_title">Photos</string>
     <string name="privacy_photos">Photos and videos from Immich are kept in memory while the app runs and are not saved to the phone. Files from your phone are sent only when you choose them and confirm the upload, and only to your own Immich server. When you share photos with a link, anyone who has the link can see them on your server until it expires or you delete it.</string>
     <string name="privacy_third_title">Other services</string>

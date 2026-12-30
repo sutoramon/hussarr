@@ -93,7 +93,7 @@ internal fun HomeCard.tile(all: Map<String, HaEntity>, points: List<HaPoint>, sa
         val changes = members.filter { it.available && it.isOn == on && !it.isEntrance }
         return tile(say(R.string.on_of, arrayOf(members.count { it.isOn }, members.size)), on, if (on) WidgetTile.Tap.OFF else WidgetTile.Tap.ON, changes)
     }
-    if (kind != CardKind.BUTTON) return tile(if (e.control == HaControl.CLIMATE && e.available && e.target != null) listOfNotNull(e.current, e.target).joinToString(" → ", transform = ::degrees) else stateText(e, say))
+    if (kind != CardKind.BUTTON) return tile(if (e.control == HaControl.CLIMATE && e.available && e.target != null) listOfNotNull(e.current, e.target).joinToString("→", transform = ::degrees) else stateText(e, say))
     val tap = when {
         e.state == "unavailable" -> WidgetTile.Tap.OPEN
         e.control == HaControl.PRESS -> WidgetTile.Tap.PRESS

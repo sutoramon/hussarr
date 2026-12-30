@@ -458,7 +458,7 @@
     <string name="privacy_servers_title">A szervereid</string>
     <string name="privacy_servers">Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított.</string>
     <string name="privacy_storage_title">A telefonodon</string>
-    <string name="privacy_storage">A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat és jelszavakat az Android által őrzött kulcs titkosítja. A kezdőlap utolsó adatai, például címek és számok is megmaradnak, hogy azonnal látsszanak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.</string>
+    <string name="privacy_storage">A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat és jelszavakat az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.</string>
     <string name="privacy_photos_title">Fotók</string>
     <string name="privacy_photos">Az Immich fotói és videói az app futása közben a memóriában vannak, a telefonra nem mentődnek. A telefonodról csak az a fájl töltődik fel, amelyet kiválasztasz, és amelynek a feltöltését jóváhagyod, és csak a saját Immich szerveredre. Ha linkkel osztasz meg képeket, a link birtokában bárki láthatja őket a szervereden, amíg a link le nem jár vagy nem törlöd.</string>
     <string name="privacy_third_title">Más szolgáltatások</string>

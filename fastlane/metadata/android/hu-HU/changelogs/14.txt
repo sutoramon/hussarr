@@ -1,0 +1,5 @@
+• Okosotthon: saját lapok kártyákból: gombok, grafikonok, mérők, klíma, szobák
+• Átláthatóbb eszközök, azonnal látszó változások, értékek előzményei
+• Új widget a saját kártyáiddal, működő gombokkal
+• Megújult szerver-, letöltés- és epizódwidget, akár átlátszó háttérrel
+• Új: Plex
