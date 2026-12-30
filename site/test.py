@@ -19,6 +19,8 @@ with sync_playwright() as playwright:
             assert page.locator('a[href="https://ko-fi.com/hussarr"]').count() == 1
             for link in page.locator('a[href^="#"]').all():
                 assert page.locator(link.get_attribute('href')).count() == 1
+            github = page.locator('a[href="https://github.com/sutoramon/hussarr"]')
+            assert github.count() == 1 and github.is_visible()
             buttons = page.locator('.choices button')
             assert buttons.count() == 6
             for index, button in enumerate(buttons.all()):
