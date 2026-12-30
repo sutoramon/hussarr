@@ -206,8 +206,9 @@ fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** [url] is an address, or whatever else the image loader knows. */
 @Composable
-fun Poster(url: String, title: String, modifier: Modifier = Modifier, corner: Dp = 10.dp) {
+fun Poster(url: Any?, title: String, modifier: Modifier = Modifier, corner: Dp = 10.dp) {
     Box(
         modifier
             .clip(RoundedCornerShape(corner))
@@ -225,7 +226,7 @@ fun Poster(url: String, title: String, modifier: Modifier = Modifier, corner: Dp
             overflow = TextOverflow.Ellipsis,
         )
         AsyncImage(
-            model = url.ifBlank { null },
+            model = url.takeIf { it != "" },
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize(),
@@ -282,7 +283,7 @@ val ServerType.icon: Int
         ServerType.SONARR -> R.drawable.ic_tv
         ServerType.RADARR -> R.drawable.ic_movie
         ServerType.JACKETT, ServerType.PROWLARR -> R.drawable.ic_search
-        ServerType.EMBY, ServerType.JELLYFIN -> R.drawable.ic_live_tv
+        ServerType.EMBY, ServerType.JELLYFIN, ServerType.PLEX -> R.drawable.ic_live_tv
         ServerType.BAZARR -> R.drawable.ic_subtitles
         ServerType.SEERR -> R.drawable.ic_playlist_add
         ServerType.IMMICH -> R.drawable.ic_photo

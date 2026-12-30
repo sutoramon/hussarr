@@ -149,6 +149,7 @@ data class ArrEpisode(
     val title: String,
     val airDate: LocalDate,
     val hasFile: Boolean,
+    val poster: String = "",
 )
 
 /** Sonarr and Radarr share the same v3 API shape, and Lidarr has the same queue and history. */
@@ -383,6 +384,7 @@ class ArrClient(private val server: ServerConfig) {
                 title = o.text("title"),
                 airDate = date,
                 hasFile = o.optBoolean("hasFile"),
+                poster = o.optJSONObject("series")?.image("poster").orEmpty(),
             )
         }
     }

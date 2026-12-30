@@ -23,6 +23,7 @@ class ServerRepository(
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
 
+    /** Returns its id. */
     suspend fun save(server: ServerConfig) = withContext(Dispatchers.IO) {
         dao.upsert(server.copy(apiKey = cipher.encrypt(server.apiKey), password = cipher.encrypt(server.password)))
     }

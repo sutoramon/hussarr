@@ -23,8 +23,9 @@ DOKUMENTUMOK (Paperless-ngx)
 • Cím, dátum, partner, típus és címkék módosítása
 
 OKOSOTTHON (Home Assistant)
-• Lámpák, kapcsolók, árnyékolók, klíma, jelenetek és érzékelők helyiségek szerint
-• Kedvencek a kezdőlapon
+• Saját lapok kártyákból: gombok, grafikonok, mérők, klíma és szobák
+• Minden eszköz helyiségek szerint, az értékek előzményeivel
+• A kártyáid a telefon kezdőképernyőjén, működő gombokkal
 
 HÁLÓZAT (AdGuard Home, Pi-hole, Uptime Kuma)
 • Látható, mi lett kiszűrve, és a szűrés egy időre kikapcsolható
@@ -36,8 +37,8 @@ SZERVER (Unraid 7)
 
 ÉS MÉG
 • Közös keresés filmekben, sorozatokban, zenében, dokumentumokban, képekben és eszközökben
-• Kezdőlap, amelyet te rendezel el, három widget, gyorscsempe
-• Prowlarr, Jackett, Bazarr, Seerr, Emby és Jellyfin
+• Kezdőlap, amelyet te rendezel el, négy widget, gyorscsempe
+• Prowlarr, Jackett, Bazarr, Seerr, Plex, Emby és Jellyfin
 • Értesítés a letöltésekről, a szerverekről és a figyelmeztetéseikről
 • Fájlok és linkek megosztása az appba, Wake-on-LAN
 • Második cím szerverenként, ha nem vagy otthon

@@ -49,6 +49,7 @@ import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.monitors.MonitorsScreen
 import app.hussarr.ui.music.MusicScreen
 import app.hussarr.ui.photos.PhotosScreen
+import app.hussarr.ui.plex.PlexScreen
 import app.hussarr.ui.requests.RequestsScreen
 import app.hussarr.ui.search.SearchScreen
 import app.hussarr.ui.settings.SettingsScreen
@@ -63,6 +64,7 @@ enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, va
     SERIES(R.string.nav_series, R.drawable.ic_tv),
     MOVIES(R.string.nav_movies, R.drawable.ic_movie),
     MUSIC(R.string.nav_music, R.drawable.ic_music, ServerType.LIDARR),
+    PLEX(R.string.nav_plex, R.drawable.ic_live_tv, ServerType.PLEX),
     DOWNLOADS(R.string.nav_downloads, R.drawable.ic_download),
     SEARCH(R.string.nav_search, R.drawable.ic_search),
     PHOTOS(R.string.nav_photos, R.drawable.ic_photo, ServerType.IMMICH),
@@ -76,8 +78,28 @@ enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, va
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
+/** The page that has more about a server; players have none of their own. */
+val ServerType.destination: Destination?
+    get() = when (this) {
+        ServerType.SONARR -> Destination.SERIES
+        ServerType.RADARR -> Destination.MOVIES
+        ServerType.QBITTORRENT, ServerType.SABNZBD -> Destination.DOWNLOADS
+        ServerType.JACKETT, ServerType.PROWLARR -> Destination.SEARCH
+        ServerType.SEERR -> Destination.REQUESTS
+        ServerType.BAZARR -> Destination.SUBTITLES
+        ServerType.UNRAID -> Destination.UNRAID
+        ServerType.IMMICH -> Destination.PHOTOS
+        ServerType.PAPERLESS -> Destination.DOCUMENTS
+        ServerType.LIDARR -> Destination.MUSIC
+        ServerType.HOME_ASSISTANT -> Destination.SMART_HOME
+        ServerType.UPTIME_KUMA -> Destination.MONITORS
+        ServerType.ADGUARD, ServerType.PIHOLE -> Destination.DNS
+        ServerType.PLEX -> Destination.PLEX
+        ServerType.EMBY, ServerType.JELLYFIN -> null
+    }
+
 @Composable
-fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppViewModel = viewModel()) {
+fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Destination? = null, onPageOpened: () -> Unit = {}, vm: AppViewModel = viewModel()) {
     val types by vm.types.collectAsStateWithLifecycle()
     // Kept back until it is known which servers there are.
     var forPage by remember { mutableStateOf<Pair<Destination, Shared>?>(null) }
@@ -93,6 +115,12 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppVi
         showQueue = false
         current = to
         onSharedTaken()
+    }
+    LaunchedEffect(page) {
+        if (page == null) return@LaunchedEffect
+        showQueue = false
+        current = page
+        onPageOpened()
     }
     val known = types
     if (shared != null && known != null) {
@@ -128,6 +156,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppVi
                                 if (hit.server.serverType == ServerType.SONARR) Destination.SERIES else Destination.MOVIES
                             }
                             is Hit.Music -> Destination.MUSIC
+                            is Hit.Plex -> Destination.PLEX
                             is Hit.Document -> Destination.DOCUMENTS
                             is Hit.Picture -> Destination.PHOTOS
                             is Hit.Device -> Destination.SMART_HOME
@@ -153,6 +182,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, vm: AppVi
                 Destination.DOCUMENTS -> DocumentsScreen(openMenu, shareFor(Destination.DOCUMENTS), { forPage = null }, found as? Hit.Document, { found = null })
                 Destination.UNRAID -> UnraidScreen(openMenu)
                 Destination.MUSIC -> MusicScreen(openMenu, found as? Hit.Music, { found = null })
+                Destination.PLEX -> PlexScreen(openMenu, found as? Hit.Plex, { found = null })
                 Destination.SMART_HOME -> SmartHomeScreen(openMenu, found as? Hit.Device, { found = null })
                 Destination.MONITORS -> MonitorsScreen(openMenu)
                 Destination.DNS -> DnsScreen(openMenu)

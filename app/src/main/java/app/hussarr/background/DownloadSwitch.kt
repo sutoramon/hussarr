@@ -1,5 +1,6 @@
 package app.hussarr.background
 
+import android.content.Context
 import app.hussarr.data.ServerConfig
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.apiCall
@@ -19,6 +20,14 @@ data class StoppedDownloads(val jobs: Map<Long, List<String>> = emptyMap()) {
             StoppedDownloads(o.keys().asSequence().associate { id -> id.toLong() to o.getJSONArray(id).let { a -> (0 until a.length()).map(a::getString) } })
         }.getOrDefault(StoppedDownloads())
     }
+}
+
+/** Remembers it for the tile and the widget, which are two buttons for the same thing. */
+class StoppedStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("tile", Context.MODE_PRIVATE)
+    var value: StoppedDownloads
+        get() = StoppedDownloads.fromJson(prefs.getString("stopped", null))
+        set(value) = prefs.edit().putString("stopped", value.toJson()).apply()
 }
 
 /** Stops everything that is downloading, or starts it again. Throws when no client could be reached. */

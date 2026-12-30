@@ -432,6 +432,7 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                 ServerType.HOME_ASSISTANT -> R.string.home_assistant_key_hint
                 ServerType.UPTIME_KUMA -> R.string.kuma_key_hint
                 ServerType.PIHOLE -> R.string.pihole_key_hint
+                ServerType.PLEX -> R.string.plex_key_hint
                 else -> null
             }
             if (hint != null) {

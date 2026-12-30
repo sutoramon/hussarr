@@ -2,6 +2,7 @@ package app.hussarr
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
@@ -22,15 +23,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.hussarr.background.WatchWorker
 import app.hussarr.data.LanguageChoice
 import app.hussarr.data.SettingsStore
 import app.hussarr.data.ThemeChoice
+import app.hussarr.ui.Destination
 import app.hussarr.ui.HussarrApp
 import app.hussarr.ui.LockScreen
 import app.hussarr.ui.theme.HussarrTheme
-import app.hussarr.widget.DownloadsWidget
-import app.hussarr.widget.ServersWidget
-import app.hussarr.widget.UpcomingWidget
+import app.hussarr.widget.BaseWidget
 
 class MainActivity : ComponentActivity() {
     private val store by lazy { SettingsStore.get(this) }
@@ -44,6 +45,9 @@ class MainActivity : ComponentActivity() {
     /** Not taken again after the phone is turned. */
     private var shared by mutableStateOf<Shared?>(null)
 
+    /** Asked for by a widget. */
+    private var page by mutableStateOf<Destination?>(null)
+
     private lateinit var shownLanguage: LanguageChoice
 
     override fun attachBaseContext(newBase: Context) {
@@ -54,7 +58,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) shared = Shared.from(intent)
+        if (savedInstanceState == null) {
+            shared = Shared.from(intent)
+            page = pageOf(intent)
+        }
         setContent {
             val settings by store.settings.collectAsStateWithLifecycle()
             val dark = when (settings.theme) {
@@ -65,9 +72,8 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(settings.language) {
                 if (settings.language != shownLanguage) {
                     (application as HussarrApplication).useLanguage()
-                    UpcomingWidget.redraw(application)
-                    ServersWidget().redraw(application)
-                    DownloadsWidget().redraw(application)
+                    BaseWidget.ALL.forEach { it.redraw(application) }
+                    WatchWorker.refreshWidgets(application)
                     recreate()
                 }
             }
@@ -86,9 +92,14 @@ class MainActivity : ComponentActivity() {
             }
             val content = rememberSaveableStateHolder()
             HussarrTheme(dark) {
-                if (locked) LockScreen(::askToUnlock) else content.SaveableStateProvider("app") { HussarrApp(shared, { shared = null }) }
+                if (locked) LockScreen(::askToUnlock) else content.SaveableStateProvider("app") { HussarrApp(shared, { shared = null }, page, { page = null }) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pageOf(intent)?.let { page = it }
     }
 
     override fun onStart() {
@@ -108,6 +119,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Also while turning the phone or changing the language, which come back at once.
         if (!locked) leftAt = SystemClock.elapsedRealtime()
+        if (!isChangingConfigurations) WatchWorker.refreshWidgets(application)
     }
 
     private fun askToUnlock() {
@@ -145,6 +157,16 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val PAGE = "page"
+
+        /** Opens the app on one of its pages, by name. */
+        fun open(context: Context, page: String?): Intent =
+            page(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), page)
+
+        fun page(intent: Intent, page: String?): Intent = if (page == null) intent else intent.putExtra(PAGE, page)
+
+        private fun pageOf(intent: Intent?): Destination? = intent?.getStringExtra(PAGE)?.let { name -> Destination.entries.firstOrNull { it.name == name } }
+
         private const val GRACE_MS = 30_000L
 
         // Per process, so rotating the phone does not ask again but a restart does.

@@ -14,6 +14,8 @@ sealed class ApiException(message: String, cause: Throwable? = null) : IOExcepti
     class Redirected(val location: String) : ApiException("Redirected to $location")
     /** The server understood the request but did not take it, without saying why. */
     class Rejected : ApiException("Rejected")
+    /** The server has this only in a paid edition. */
+    class NotOffered : ApiException("Not offered")
     class Http(val code: Int) : ApiException("HTTP $code")
     class BadResponse(cause: Throwable? = null) : ApiException("Unexpected response", cause)
 

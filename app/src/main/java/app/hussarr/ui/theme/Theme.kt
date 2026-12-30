@@ -75,6 +75,10 @@ private val LightColors = lightColorScheme(
 
 private val LocalDark = staticCompositionLocalOf { true }
 
+/** Whether the dark theme is shown. */
+@Composable
+fun isDark(): Boolean = LocalDark.current
+
 /** Meaning that the Material roles do not cover. */
 object StatusColors {
     val ok: Color @Composable get() = if (LocalDark.current) Color(0xFF63D1A2) else Color(0xFF0E6B47)

@@ -23,8 +23,9 @@ DOCUMENTS (Paperless-ngx)
 • Change title, date, correspondent, type and tags
 
 SMART HOME (Home Assistant)
-• Lights, switches, covers, climate, scenes and sensors by room
-• Favorites on the home page
+• Your own pages of cards: buttons, charts, gauges, climate and rooms
+• All devices by room, with the history of their values
+• Your cards on the home screen, with working buttons
 
 NETWORK (AdGuard Home, Pi-hole, Uptime Kuma)
 • See what is blocked, and pause the blocking for a while
@@ -36,8 +37,8 @@ SERVER (Unraid 7)
 
 AND MORE
 • One search for movies, shows, music, documents, photos and devices
-• A home page you arrange yourself, three widgets, a Quick Settings tile
-• Prowlarr, Jackett, Bazarr, Seerr, Emby and Jellyfin
+• A home page you arrange yourself, four widgets, a Quick Settings tile
+• Prowlarr, Jackett, Bazarr, Seerr, Plex, Emby and Jellyfin
 • Notifications for downloads, servers and their warnings
 • Share files and links into the app, Wake-on-LAN
 • A second address per server for when you are away

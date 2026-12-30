@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.1
+
+- The temperature of a room no longer includes that of the inside of devices. It is the sensor set for the room in
+  Home Assistant, or else those that also measure humidity; the card of a room lets you choose another one.
+- The card of a room without a thermometer or lights tells how many devices are there.
+
+## 0.13.0
+
+- Smart home: put together your own pages from cards. Buttons, values, charts, gauges, climate, groups and whole rooms,
+  each with a name, icon, color and size, and on the home page if you like. They stay on the phone and in its backup;
+  nothing changes in Home Assistant.
+- Smart home: everything that belongs to one device is on one card, settings and details are hidden until you ask for
+  them, and changes show at once. Rooms no longer need an administrator's token. Tap a value to see its last day or week.
+- New widget with your own cards and working buttons. It never opens a lock, door or gate: that takes the app.
+- The other widgets are new as well: servers in a grid, downloads with progress and a button to stop them, upcoming
+  episodes with posters. All of them scroll or fit their size, can be transparent, and open the page they are about.
+- Widgets also refresh on a home network without internet access, and whenever you leave the app.
+- Plex: what is playing, libraries with their newest titles, and its titles in the common search. Stopping what is
+  playing works where the Plex server allows it.
+
 ## 0.12.0
 
 - Steadier: when a server does not answer, the app tries again by itself, also after the network has changed and when

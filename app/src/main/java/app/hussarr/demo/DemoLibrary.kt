@@ -126,7 +126,7 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
             "airDate" to date.toString(), "airDateUtc" to date.atTime(LocalTime.of(19, 0)).toInstant(ZoneOffset.UTC).toString(),
             "hasFile" to aired, "monitored" to true, "runtime" to 48, "overview" to overview,
             "episodeFile" to if (aired) file(id, "${series.getString("title")} S%02dE%02d 1080p.mkv".format(season, number), 2_300_000_000) else null,
-            "series" to obj("title" to series.getString("title")),
+            "series" to obj("title" to series.getString("title"), "images" to series.optJSONArray("images")),
         )
     }
 

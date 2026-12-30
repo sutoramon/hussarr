@@ -1,0 +1,5 @@
+• Smart home: build your own pages from cards: buttons, charts, gauges, climate, rooms
+• Devices are tidier, changes show at once, values have a history
+• New widget with your own cards and working buttons
+• Servers, downloads and upcoming episodes: redesigned widgets, transparent if you like
+• New: Plex

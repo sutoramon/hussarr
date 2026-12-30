@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
             page.goto((root / ('hu/' if lang == 'hu' else '') / 'index.html').as_uri())
             assert page.locator('html').get_attribute('lang') == lang
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,lang)
-            assert page.locator('#integrations details').count() == 13
+            assert page.locator('#integrations details').count() == 14
             assert page.locator('a[href="https://ko-fi.com/sramondev"]').count() == 1
             for link in page.locator('a[href^="#"]').all():
                 assert page.locator(link.get_attribute('href')).count() == 1
@@ -34,7 +34,7 @@ with sync_playwright() as playwright:
                 assert page.locator('#captions p:visible').count() == 1
             for summary in page.locator('summary').all():
                 summary.click()
-            assert page.locator('details[open]').count() == 17
+            assert page.locator('details[open]').count() == 18
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,lang)
             assert page.locator('.lang').get_attribute('href') == ('../' if lang == 'hu' else 'hu/')
             assert not errors, errors

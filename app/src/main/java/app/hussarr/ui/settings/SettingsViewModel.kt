@@ -8,6 +8,7 @@ import app.hussarr.R
 import app.hussarr.background.WatchWorker
 import app.hussarr.data.AppSettings
 import app.hussarr.data.Backup
+import app.hussarr.data.CardStore
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
@@ -171,7 +172,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun export(target: Uri, password: String) = file(R.string.backup_failed) {
         val servers = repo.servers.first().filter { !it.isDemo }
-        val text = Backup.write(servers, password)
+        val text = Backup.write(servers, password, CardStore.get(getApplication()).all.value)
         // "wt" truncates, in case an existing longer file was chosen.
         getApplication<Application>().contentResolver.openOutputStream(target, "wt")!!.use { it.write(text.toByteArray()) }
         UiText(R.string.backup_saved)
@@ -180,8 +181,11 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun import(source: Uri, password: String) = file(R.string.backup_unreadable) {
         val text = getApplication<Application>().contentResolver.openInputStream(source)!!.use { it.readBytes().decodeToString() }
         val existing = repo.servers.first().map { it.type to it.baseUrl }.toSet()
-        val new = Backup.read(text, password).filter { (it.type to it.baseUrl) !in existing }
-        new.forEach { repo.save(it) }
+        val new = Backup.read(text, password).filter { (it.server.type to it.server.baseUrl) !in existing }
+        new.forEach { entry ->
+            val id = repo.save(entry.server)
+            entry.cards?.let { CardStore.get(getApplication()).set(id, it) }
+        }
         if (new.isEmpty()) UiText(R.string.backup_nothing_new) else UiText(R.string.backup_restored, new.size)
     }
 

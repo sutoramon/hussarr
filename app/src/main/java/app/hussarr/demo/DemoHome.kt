@@ -1,9 +1,10 @@
 package app.hussarr.demo
 
-import org.json.JSONObject
+import app.hussarr.net.HaPlace
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import org.json.JSONObject
 
 /** Lidarr with invented artists. */
 internal object DemoMusic {
@@ -69,7 +70,7 @@ internal object DemoMusic {
 internal object DemoSmartHome {
     private val rooms by lazy {
         linkedMapOf(
-            say("Living room", "Nappali") to listOf("light.living_room", "climate.living_room", "media_player.living_room", "sensor.living_room_temperature"),
+            say("Living room", "Nappali") to listOf("light.living_room", "climate.living_room", "media_player.living_room", "sensor.living_room_temperature", "sensor.living_room_humidity", "sensor.living_room_battery"),
             say("Bedroom", "Hálószoba") to listOf("light.bedroom", "cover.bedroom", "binary_sensor.bedroom_window"),
             say("Hall", "Előszoba") to listOf("lock.front_door", "binary_sensor.hall_motion", "switch.heater"),
         )
@@ -81,6 +82,9 @@ internal object DemoSmartHome {
             state("climate.living_room", say("Thermostat", "Termosztát"), "heat", "temperature" to 21.5, "current_temperature" to 20.8, "target_temp_step" to 0.5),
             state("media_player.living_room", say("Radio", "Rádió"), "playing"),
             state("sensor.living_room_temperature", say("Temperature", "Hőmérséklet"), "20.8", "unit_of_measurement" to temperature, "device_class" to "temperature"),
+            state("sensor.living_room_humidity", say("Humidity", "Páratartalom"), "47", "unit_of_measurement" to "%", "device_class" to "humidity"),
+            state("sensor.living_room_battery", say("Sensor battery", "Érzékelő eleme"), "84", "unit_of_measurement" to "%", "device_class" to "battery"),
+            state("button.sensor_info", say("Sensor info", "Érzékelő infó"), "unknown"),
             state("light.bedroom", say("Bedside lamp", "Éjjeli lámpa"), "off", "supported_color_modes" to arr(listOf("brightness"))),
             state("cover.bedroom", say("Blind", "Redőny"), "open", "device_class" to "shutter"),
             state("binary_sensor.bedroom_window", say("Window", "Ablak"), "off", "device_class" to "window"),
@@ -102,9 +106,30 @@ internal object DemoSmartHome {
             parts[0] == "config" -> obj("version" to "2026.12.4")
             parts[0] == "template" -> obj("areas" to arr(rooms.map { (name, ids) -> obj("name" to name, "entities" to arr(ids)) }), "hidden" to arr(emptyList<Any>()))
             parts[0] == "states" -> if (parts.size > 1) states[parts[1]] ?: Unit else arr(states.values)
+            parts[0] == "history" -> arr(listOf(arr(history(call.query("filter_entity_id").orEmpty()))))
             parts[0] == "services" -> arr(emptyList<Any>()).also { run(parts[2], call.json()) }
             else -> Unit
         }
+    }
+
+    fun places(): Map<String, HaPlace> = rooms.flatMap { (room, ids) ->
+        ids.map { id -> id to (if (id in climate) HaPlace(room, "climate-$room", say("Sensor", "Érzékelő"), say(climate.getValue(id).first, climate.getValue(id).second)) else HaPlace(room)) }
+    }.toMap() + ("button.sensor_info" to HaPlace(rooms.keys.first(), "climate-${rooms.keys.first()}", say("Sensor", "Érzékelő"), "Info", minor = true))
+
+    /** What one small sensor measures. */
+    private val climate = mapOf(
+        "sensor.living_room_temperature" to ("Temperature" to "Hőmérséklet"), "sensor.living_room_humidity" to ("Humidity" to "Páratartalom"), "sensor.living_room_battery" to ("Battery" to "Elem"),
+    )
+
+    /** A calm day: colder at night, a little restless. */
+    private fun history(id: String): List<JSONObject> {
+        val now = states[id]?.optString("state")?.toDoubleOrNull() ?: return emptyList()
+        val span = maxOf(1.0, now * 0.12)
+        return (0..336).map { i ->
+            val hours = i * 0.5
+            val value = now + span * (kotlin.math.cos(hours / 24 * 2 * Math.PI) - 1) + span * 0.15 * kotlin.math.sin(i * 1.7) * minOf(1.0, i / 4.0)
+            obj("state" to "%.2f".format(java.util.Locale.ROOT, value), "last_changed" to Instant.now().minusSeconds((hours * 3600).toLong()).toString().replace("Z", "+00:00"))
+        }.reversed()
     }
 
     private fun run(service: String, body: JSONObject) {

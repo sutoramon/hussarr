@@ -19,11 +19,12 @@ object Backup {
     private const val FORMAT = "hussarr-backup"
     private const val ITERATIONS = 310_000
 
-    fun write(servers: List<ServerConfig>, password: String): String {
+    /** [cards] are those a server has, by its id. */
+    fun write(servers: List<ServerConfig>, password: String, cards: Map<Long, CardPages> = emptyMap()): String {
         val random = SecureRandom()
         val salt = ByteArray(16).also(random::nextBytes)
         val iv = ByteArray(12).also(random::nextBytes)
-        val plain = JSONArray(servers.map(::toJson)).toString().toByteArray()
+        val plain = JSONArray(servers.map { s -> toJson(s).apply { cards[s.id]?.let { put("cards", it.encode()) } } }).toString().toByteArray()
         val data = cipher(Cipher.ENCRYPT_MODE, password, salt, iv, ITERATIONS).doFinal(plain)
         return JSONObject()
             .put("format", FORMAT).put("version", 1).put("iterations", ITERATIONS)
@@ -31,7 +32,9 @@ object Backup {
             .toString(2)
     }
 
-    fun read(text: String, password: String): List<ServerConfig> {
+    class Entry(val server: ServerConfig, val cards: CardPages?)
+
+    fun read(text: String, password: String): List<Entry> {
         val file = runCatching { JSONObject(text) }.getOrNull()
         if (file?.optString("format") != FORMAT) throw NotABackup()
         val plain = try {
@@ -44,7 +47,7 @@ object Backup {
             throw NotABackup()
         }
         val list = JSONArray(String(plain))
-        return (0 until list.length()).map { fromJson(list.getJSONObject(it)) }
+        return (0 until list.length()).map(list::getJSONObject).map { o -> Entry(fromJson(o), o.optString("cards").takeIf { it.isNotEmpty() }?.let(CardPages::decode)) }
     }
 
     private fun cipher(mode: Int, password: String, salt: ByteArray, iv: ByteArray, iterations: Int): Cipher {

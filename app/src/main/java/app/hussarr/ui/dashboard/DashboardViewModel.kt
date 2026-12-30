@@ -3,7 +3,11 @@ package app.hussarr.ui.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.hussarr.R
+import app.hussarr.data.CardKind
+import app.hussarr.data.CardStore
 import app.hussarr.data.FavoriteStore
+import app.hussarr.data.HomeCard
 import app.hussarr.data.HomeLayout
 import app.hussarr.data.HomeSection
 import app.hussarr.data.ServerConfig
@@ -22,6 +26,7 @@ import app.hussarr.net.DnsStatus
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.DownloadJob
 import app.hussarr.net.HaEntity
+import app.hussarr.net.HaPoint
 import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.KumaClient
@@ -34,6 +39,7 @@ import app.hussarr.net.Photo
 import app.hussarr.net.PhotoCounts
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PlayingSession
+import app.hussarr.net.PlexClient
 import app.hussarr.net.QueueState
 import app.hussarr.net.SeerrClient
 import app.hussarr.net.ServiceInfo
@@ -46,8 +52,7 @@ import app.hussarr.net.probe
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.settings.wakeUp
-import app.hussarr.widget.UpcomingWidget
-import app.hussarr.widget.WidgetContent
+import app.hussarr.ui.smarthome.CardData
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -93,6 +98,8 @@ data class DashboardUiState(
     val dns: Map<Long, DnsStatus> = emptyMap(),
     /** The favorites of the smart home. */
     val devices: Map<Long, List<HaEntity>> = emptyMap(),
+    /** Cards of the smart home that are to be seen here too, with what they need. */
+    val cards: Map<Long, Pair<List<HomeCard>, CardData>> = emptyMap(),
     val loads: Map<Long, UnraidLoad> = emptyMap(),
     val newPhotos: Map<Long, List<Pair<ServerConfig, Photo>>> = emptyMap(),
 ) {
@@ -126,6 +133,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ServerRepository.from(app)
     private val store = SettingsStore.get(app)
     private val favorites = FavoriteStore.get(app)
+    private val cards = CardStore.get(app)
     private var job: Job? = null
 
     private val _state = MutableStateFlow(DashboardUiState())
@@ -142,6 +150,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 _state.value = DashboardUiState(servers = list)
                 withContext(Dispatchers.IO) {
                     Snapshot.forgetAllBut(list.map { it.id }.toSet())
+                    cards.keepOnly(list.map { it.id }.toSet())
                     // What was kept may be from another server when its address was changed.
                     list.filter { s -> before.any { it.id == s.id && it != s } }.forEach { Snapshot.forget(it.id) }
                 }
@@ -160,7 +169,6 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             if (_state.value.status.isEmpty()) servers.forEach { s -> launch { showKept(s) } }
             coroutineScope { servers.forEach { s -> launch { check(s) } } }
             _state.update { it.copy(refreshing = false) }
-            updateWidget()
             // Wi-Fi or a VPN may need a moment after the phone wakes up, so nothing is final yet.
             for (wait in RETRY_MILLIS) {
                 val missing = servers.filter { _state.value.status[it.id]?.exceptionOrNull().isPassing }
@@ -215,19 +223,38 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     fun control(session: PlayingSession, stop: Boolean) {
         val server = _state.value.run { servers.orEmpty().firstOrNull { session in playing[it.id].orEmpty() } } ?: return
         viewModelScope.launch {
+            val plex = if (server.serverType == ServerType.PLEX) PlexClient(server) else null
             val client = MediaServerClient(server)
-            val result = apiCall { if (stop) client.stop(session.id) else client.setPaused(session.id, !session.paused) }
+            val reason = getApplication<Application>().getString(R.string.plex_stop_reason)
+            val result = apiCall { if (plex != null) plex.stop(session.id, reason) else if (stop) client.stop(session.id) else client.setPaused(session.id, !session.paused) }
             result.onFailure { e -> _state.update { it.copy(message = e.toUiText()) } }
             delay(1_500)
-            apiCall { client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
+            apiCall { if (plex != null) plex.playing().orEmpty() else client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
         }
     }
 
     private suspend fun loadDevices(s: ServerConfig) {
         val client = HomeAssistantClient(s)
-        // One that was removed from Home Assistant is left out.
-        val found = favorites.of(s).take(MOST_DEVICES).map { id -> viewModelScope.async { apiCall { client.entity(id) } } }.awaitAll().mapNotNull { it.getOrNull() }
-        _state.update { it.copy(devices = it.devices + (s.id to found)) }
+        val wanted = favorites.of(s).take(MOST_DEVICES)
+        val shown = cards.of(s.id).cards.filter { it.onHome && it.complete }
+        if (shown.isEmpty()) {
+            // One that was removed from Home Assistant is left out.
+            val found = wanted.map { id -> viewModelScope.async { apiCall { client.entity(id) } } }.awaitAll().mapNotNull { it.getOrNull() }
+            _state.update { it.copy(devices = it.devices + (s.id to found), cards = it.cards - s.id) }
+            return
+        }
+        // Without an answer nothing of it is shown: the state of a lamp from some time ago is of no use.
+        val all = apiCall { client.entities() }.getOrDefault(emptyList()).associateBy { it.id }
+        fun show(charts: Map<Pair<String, Int>, List<HaPoint>>) = _state.update {
+            if (all.isEmpty()) return@update it.copy(devices = it.devices - s.id, cards = it.cards - s.id)
+            it.copy(devices = it.devices + (s.id to wanted.mapNotNull(all::get)), cards = it.cards + (s.id to (shown to CardData(all, charts))))
+        }
+        show(_state.value.cards[s.id]?.second?.charts.orEmpty())
+        if (all.isEmpty()) return
+        val charts = shown.filter { it.kind == CardKind.CHART }.map { it.entities.first() to it.hours }.distinct()
+        if (charts.isNotEmpty()) {
+            show(charts.map { c -> viewModelScope.async { c to apiCall { client.history(c.first, c.second) }.getOrDefault(emptyList()) } }.awaitAll().toMap())
+        }
     }
 
     fun control(server: ServerConfig, call: HomeAssistantClient.() -> Unit) {
@@ -260,16 +287,6 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     fun endDemo() {
         viewModelScope.launch { repo.endDemo() }
-    }
-
-    /** What was just loaded is good enough for the home screen, too. */
-    private fun updateWidget() {
-        val app = getApplication<Application>()
-        val s = _state.value
-        if (s.isDemo) return
-        if (s.calendars.isNotEmpty() && UpcomingWidget.exists(app)) {
-            UpcomingWidget.show(app, WidgetContent.of(s.calendars.values.flatten(), s.downSpeeds.values.sum()))
-        }
     }
 
     /** Failures are not reported here: the server's own tile already shows them. */
@@ -312,6 +329,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             ServerType.EMBY, ServerType.JELLYFIN -> load { MediaServerClient(s).playing() }.onSuccess { list ->
                 update { it.copy(playing = it.playing + (s.id to list)) }
             }
+            ServerType.PLEX -> load { PlexClient(s).playing().orEmpty() }.onSuccess { list -> update { it.copy(playing = it.playing + (s.id to list)) } }
             ServerType.IMMICH -> coroutineScope {
                 val client = ImmichClient(s)
                 launch {

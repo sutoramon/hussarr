@@ -18,6 +18,8 @@ import app.hussarr.net.PaperFilter
 import app.hussarr.net.PaperlessClient
 import app.hussarr.net.Photo
 import app.hussarr.net.PhotoFilter
+import app.hussarr.net.PlexClient
+import app.hussarr.net.PlexItem
 import app.hussarr.net.apiCall
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -35,6 +37,7 @@ sealed interface Hit {
     /** A series or a movie. */
     data class Title(override val server: ServerConfig, val item: ArrItem) : Hit
     data class Music(override val server: ServerConfig, val artist: Artist) : Hit
+    data class Plex(override val server: ServerConfig, val item: PlexItem) : Hit
     data class Document(override val server: ServerConfig, val document: PaperDocument) : Hit
     /** Opens the photo search with the same [text]. */
     data class Picture(override val server: ServerConfig, val photo: Photo, val text: String) : Hit
@@ -103,6 +106,7 @@ class EverywhereViewModel(app: Application) : AndroidViewModel(app) {
         val words = plain(query).split(' ').filter { it.isNotEmpty() }
         return when (s.serverType) {
             ServerType.PAPERLESS -> apiCall { PaperlessClient(s).search(PaperFilter(text = query)).documents.take(MOST).map { Hit.Document(s, it) } }
+            ServerType.PLEX -> apiCall { PlexClient(s).search(query).take(MOST).map { Hit.Plex(s, it) } }
             ServerType.IMMICH -> apiCall { ImmichClient(s).search(PhotoFilter(text = query), size = MOST).photos.map { Hit.Picture(s, it, query) } }
             else -> {
                 val known = lists[s]?.let { Result.success(it) } ?: apiCall {
@@ -128,7 +132,7 @@ class EverywhereViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         const val MOST = 12
         val TYPES = setOf(
-            ServerType.SONARR, ServerType.RADARR, ServerType.LIDARR, ServerType.PAPERLESS, ServerType.IMMICH, ServerType.HOME_ASSISTANT,
+            ServerType.SONARR, ServerType.RADARR, ServerType.LIDARR, ServerType.PAPERLESS, ServerType.IMMICH, ServerType.HOME_ASSISTANT, ServerType.PLEX,
         )
     }
 }

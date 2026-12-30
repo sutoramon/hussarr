@@ -26,6 +26,7 @@ fun Throwable.toUiText(): UiText = when (this) {
     is ApiException.Unreachable -> UiText(R.string.error_unreachable)
     is ApiException.Redirected -> UiText(R.string.error_redirected, location)
     is ApiException.Rejected -> UiText(R.string.error_rejected)
+    is ApiException.NotOffered -> UiText(R.string.error_not_offered)
     is ApiException.Http -> UiText(R.string.error_http, code)
     is ApiException.Server -> UiText(R.string.error_server, detail)
     else -> UiText(R.string.error_response)

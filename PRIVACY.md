@@ -10,7 +10,7 @@ The app connects only to the addresses you enter, and sends them the API key or 
 
 ## On your phone
 
-Server addresses and settings are stored on the phone. API keys and passwords are encrypted with a key held by Android. The last data of the home page, such as titles and numbers, is kept as well, so that it can be shown at once; it is removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.
+Server addresses and settings are stored on the phone. API keys and passwords are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.
 
 ## Photos
 
@@ -46,7 +46,7 @@ Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott
 
 ## A telefonodon
 
-A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat és jelszavakat az Android által őrzött kulcs titkosítja. A kezdőlap utolsó adatai, például címek és számok is megmaradnak, hogy azonnal látsszanak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.
+A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat és jelszavakat az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.
 
 ## Fotók
 
