@@ -21,6 +21,10 @@ with sync_playwright() as playwright:
                 assert page.locator(link.get_attribute('href')).count() == 1
             github = page.locator('a[href="https://github.com/sutoramon/hussarr"]')
             assert github.count() == 1 and github.is_visible()
+            apk = page.locator('#get a[href$=".apk"]')
+            assert apk.count() == 1 and apk.is_visible()
+            assert apk.get_attribute('href').startswith('https://github.com/sutoramon/hussarr/releases/download/')
+            assert page.locator('#get a[href*="/releases/tag/"]').count() == 1
             buttons = page.locator('.choices button')
             assert buttons.count() == 6
             for index, button in enumerate(buttons.all()):

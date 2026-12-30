@@ -7,7 +7,7 @@ support|Support Hussarr|Támogatás
 line1|Your homelab,|A szervered
 line2|in your pocket.|a zsebedben.
 primary|Explore the app|Fedezd fel
-get|Beta access|Bétateszt
+get|Download|Letöltés
 free|Free|Ingyenes
 ads|No ads|Reklámmentes
 tracking|No tracking|Követés nélkül
@@ -25,9 +25,9 @@ shot5|Browse your Immich timeline by month or jump straight into an album.|Böng
 stack|What can I connect?|Mivel működik?
 stackbody|Select a service to see what you can do. Each server keeps its own permissions.|Válassz szolgáltatást a funkciókhoz. Minden szerveren a saját jogosultságaid érvényesek.
 release|Hussarr for Android|Hussarr Androidra
-status|In development|Fejlesztés alatt
-availability|There’s no public download here yet. Want to help test Hussarr? Email the developer with your Android version and the services you use.|Nyilvános letöltés itt még nincs. Szívesen tesztelnéd a Hussarrt? Írd meg a fejlesztőnek, milyen Android-verziót és szolgáltatásokat használsz.
-contact|Ask about testing|Érdekel a tesztelés
+status|Public beta|Nyilvános béta
+availability|Version 0.13.1 · Android 8.0 or later. Try the demo without connecting a server.|0.13.1-es verzió · Android 8.0 vagy újabb. A demót szerver nélkül is kipróbálhatod.
+contact|Download beta APK|Béta APK letöltése
 q1|Do I need a Hussarr account?|Kell Hussarr-fiók?
 a1|No. Add your own server address and credentials in Settings. You can also choose “Try the demo” on first launch to explore with sample data.|Nem. A Beállításokban add meg a szervered címét és a hozzáférési adatokat. Első indításkor a Demó kipróbálása lehetőséggel mintaadatokat is használhatsz.
 q2|Can I use it away from home?|Elérem otthonról távol is?
@@ -41,3 +41,5 @@ policy|App privacy policy|Az app adatvédelmi tájékoztatója
 independent|Independent Android project. Service names belong to their owners.|Független Android-projekt. A szolgáltatásnevek a tulajdonosaikhoz tartoznak.
 skip|Skip to content|Ugrás a tartalomra
 unavailable|Image unavailable|A kép nem érhető el
+
+notes|Release notes and SHA-256|Kiadási tudnivalók és SHA-256
