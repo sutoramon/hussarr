@@ -35,6 +35,8 @@ data class HaEntity(
     val short: String = "",
     /** A setting or a detail that hardly anybody looks at. */
     val minor: Boolean = false,
+    /** Home Assistant was told that this is the temperature or humidity of the room. */
+    val ofRoom: Boolean = false,
 ) {
     val domain: String get() = id.substringBefore('.')
     val available: Boolean get() = state != "unavailable" && state != "unknown"
@@ -61,7 +63,7 @@ data class HaEntity(
     val number: Double? get() = state.toDoubleOrNull()?.takeIf { it.isFinite() }
 
     /** Keeps what only the registry knows, which a new state does not repeat. */
-    fun withStateOf(new: HaEntity) = new.copy(area = area, device = device, deviceName = deviceName, short = short, minor = minor)
+    fun withStateOf(new: HaEntity) = new.copy(area = area, device = device, deviceName = deviceName, short = short, minor = minor, ofRoom = ofRoom)
 
     /** Whether opening it lets someone into the house. */
     val isEntrance: Boolean get() = domain == "lock" || (domain == "cover" && deviceClass in setOf("garage", "gate", "door"))
@@ -82,7 +84,7 @@ class HomeAssistantClient(private val server: ServerConfig) {
         if (places != null) {
             return JSONArray(rest.get("api/states", timeoutSec = 30)).mapObjects(::entity).filter { it.domain in SHOWN }.mapNotNull { e ->
                 val p = places[e.id] ?: return@mapNotNull e
-                if (p.hidden) null else e.copy(area = p.area, device = p.device, deviceName = p.deviceName, short = p.short, minor = p.minor || e.isDetail(p))
+                if (p.hidden) null else e.copy(area = p.area, device = p.device, deviceName = p.deviceName, short = p.short, minor = p.minor || e.isDetail(p), ofRoom = p.ofRoom)
             }
         }
         val rooms = runCatching { rooms() }.getOrNull()

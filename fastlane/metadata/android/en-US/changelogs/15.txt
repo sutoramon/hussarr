@@ -1,0 +1,2 @@
+• Smart home: the temperature of a room no longer includes the inside of devices, and you can choose the thermometer
+• New in 0.13: your own pages of cards, a widget with working buttons, redesigned widgets, Plex

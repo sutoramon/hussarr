@@ -178,7 +178,7 @@ internal fun suggest(entities: List<HaEntity>, page: String, lights: String): Ca
     val cards = buildList {
         if (lamps.size > 1) add(HomeCard(kind = CardKind.GROUP, entities = lamps.map { it.id }, title = lights, icon = CardIcon.LIGHT, color = CardColor.YELLOW))
         main.filter { it.control == HaControl.CLIMATE }.take(3).forEach { add(HomeCard(kind = CardKind.CLIMATE, entities = listOf(it.id))) }
-        main.firstOrNull { it.deviceClass == "temperature" && it.number != null }?.let { add(HomeCard(kind = CardKind.CHART, entities = listOf(it.id), size = CardSize.WIDE, color = CardColor.BLUE)) }
+        main.filter { it.area.isNotBlank() }.groupBy { it.area }.values.firstNotNullOfOrNull(::bestThermometer)?.let { add(HomeCard(kind = CardKind.CHART, entities = listOf(it.id), size = CardSize.WIDE, color = CardColor.BLUE)) }
         main.map { it.area }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }.forEach { add(HomeCard(kind = CardKind.ROOM, room = it)) }
     }
     return CardPages(listOf(CardPage(page, cards)))

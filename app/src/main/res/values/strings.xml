@@ -944,7 +944,6 @@
     <string name="fewer">Fewer</string>
     <string name="light_on">Light on</string>
     <string name="lights_dark">Lights off</string>
-    <string name="all_quiet">All quiet</string>
     <string name="widget_settings">Widget settings</string>
     <string name="widget_home_description">Your own cards, with buttons that work</string>
     <string name="widget_transparency">Transparency of the background</string>
@@ -967,4 +966,7 @@
         <item quantity="one">%1$d episode</item>
         <item quantity="other">%1$d episodes</item>
     </plurals>
+    <string name="room_thermometer">Thermometer of the room</string>
+    <string name="room_thermometer_body">Automatic takes the one set in Home Assistant, then sensors that also measure humidity.</string>
+    <string name="devices_here">Devices: %1$d</string>
 </resources>

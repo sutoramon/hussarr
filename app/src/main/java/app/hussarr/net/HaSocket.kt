@@ -29,6 +29,8 @@ data class HaPlace(
     /** Settings and diagnostics, which Home Assistant itself keeps apart. */
     val minor: Boolean = false,
     val hidden: Boolean = false,
+    /** Chosen in Home Assistant as the thermometer or hygrometer of its room. */
+    val ofRoom: Boolean = false,
 )
 
 /**
@@ -53,6 +55,7 @@ class HaSocket(private val server: ServerConfig) {
             return list?.mapObjects { it }.orEmpty()
         }
         val areas = list(3).associate { it.text("area_id") to it.text("name") }
+        val chosen = list(3).flatMap { listOf(it.text("temperature_entity_id"), it.text("humidity_entity_id")) }.toSet()
         val devices = list(2).associateBy { it.text("id") }
         return list(1, "entities").associate { e ->
             val device = devices[e.text("di")]
@@ -65,6 +68,7 @@ class HaSocket(private val server: ServerConfig) {
                 short = e.text("en"),
                 minor = e.has("ec"),
                 hidden = e.optBoolean("hb"),
+                ofRoom = e.text("ei") in chosen,
             )
         }
     }

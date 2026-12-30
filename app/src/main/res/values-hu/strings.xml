@@ -943,7 +943,6 @@
     <string name="fewer">Kevesebb</string>
     <string name="light_on">Lámpa be</string>
     <string name="lights_dark">Lámpák ki</string>
-    <string name="all_quiet">Nyugalom</string>
     <string name="widget_settings">Widget beállításai</string>
     <string name="widget_home_description">A saját kártyáid, működő gombokkal</string>
     <string name="widget_transparency">A háttér átlátszósága</string>
@@ -966,4 +965,7 @@
         <item quantity="one">%1$d rész</item>
         <item quantity="other">%1$d rész</item>
     </plurals>
+    <string name="room_thermometer">A szoba hőmérője</string>
+    <string name="room_thermometer_body">Az automatikus a Home Assistantban beállítottat veszi, majd azokat, amelyek páratartalmat is mérnek.</string>
+    <string name="devices_here">%1$d eszköz</string>
 </resources>

@@ -17,6 +17,9 @@ import app.hussarr.net.HaPoint
 import app.hussarr.net.HaSocket
 import app.hussarr.net.HomeAssistantClient
 import app.hussarr.ui.smarthome.CardData
+import app.hussarr.ui.smarthome.bestThermometer
+import app.hussarr.ui.smarthome.deviceCount
+import app.hussarr.ui.smarthome.roomTemperature
 import app.hussarr.ui.smarthome.HaGroup
 import app.hussarr.ui.smarthome.devices
 import app.hussarr.ui.smarthome.fitted
@@ -135,6 +138,28 @@ class SmartHomeTest {
     }
 
     @Test
+    fun `the inside of a device is not the temperature of a room`() {
+        fun t(id: String, value: String, device: String = "", ofRoom: Boolean = false) = HaEntity("sensor.$id", id, value, "°C", "temperature", area = "R", device = device, ofRoom = ofRoom)
+        fun sibling(kind: String, device: String) = HaEntity("sensor.$device$kind", kind, "50", "%", kind, area = "R", device = device)
+        val hot = listOf(t("plug", "44", "p"), sibling("power", "p"))
+        val real = listOf(t("room", "23.4", "s"), sibling("humidity", "s"))
+        assertEquals(23.4, roomTemperature(hot + real)!!, 0.0)
+        // Also when nothing else tells that a device is hot.
+        assertEquals(23.4, roomTemperature(listOf(t("chip", "44", "c")) + real)!!, 0.0)
+        assertEquals(22.0, roomTemperature(hot + real + t("own", "22", "o", ofRoom = true))!!, 0.0)
+        assertEquals(44.0, roomTemperature(hot + real, "sensor.plug")!!, 0.0)
+        // A sensor that is gone or silent leaves the choice to the app.
+        assertEquals(23.4, roomTemperature(hot + real, "sensor.gone")!!, 0.0)
+        assertNull(roomTemperature(hot))
+        assertEquals(21.0, roomTemperature(hot + HaEntity("climate.a", "", "heat", current = 21.0))!!, 0.0)
+        assertEquals(20.0, roomTemperature(listOf(t("a", "19"), t("b", "21")))!!, 0.0)
+        assertEquals("sensor.room", bestThermometer(hot + real)?.id)
+        assertNull(bestThermometer(hot))
+        assertEquals(2, deviceCount(hot + real))
+        assertEquals(CardKind.ROOM, HomeCard(kind = CardKind.VALUE, entities = listOf("sensor.plug")).withKind(CardKind.ROOM, CardData(hot)).also { assertTrue(it.entities.isEmpty()) }.kind)
+    }
+
+    @Test
     fun `the past is thinned out`() {
         val points = listOf(HaPoint(0, 1.0), HaPoint(10, 3.0), HaPoint(50, null), HaPoint(80, 7.0))
         val thin = HomeAssistantClient.thin(points, 0, 100, parts = 10)
@@ -179,7 +204,7 @@ class SmartHomeTest {
                             {"ei":"sensor.info","di":"d1","en":"Info"},{"ei":"sensor.gone","di":"d1","hb":true},{"ei":"switch.led","di":"d1","ec":0,"en":"LED","ai":"attic"}]}""",
                         )
                         "config/device_registry/list" -> answer("""[{"id":"d1","area_id":"hall","name":"XY-1","name_by_user":"Hall sensor"}]""")
-                        "config/area_registry/list" -> answer("""[{"area_id":"hall","name":"Hall"},{"area_id":"attic","name":"Attic"}]""")
+                        "config/area_registry/list" -> answer("""[{"area_id":"hall","name":"Hall","temperature_entity_id":"sensor.t","humidity_entity_id":null},{"area_id":"attic","name":"Attic"}]""")
                         "subscribe_events" -> {
                             assertEquals("state_changed", o.getString("event_type"))
                             answer("null")
@@ -202,6 +227,7 @@ class SmartHomeTest {
         assertEquals(listOf("Hall", "Hall sensor", "Temperature", false), all.getValue("sensor.t").run { listOf(area, deviceName, short, minor) })
         assertTrue(all.getValue("sensor.info").minor && all.getValue("switch.led").minor)
         assertEquals("Attic", all.getValue("switch.led").area)
+        assertEquals(listOf("sensor.t"), all.values.filter { it.ofRoom }.map { it.id })
 
         val (room, list) = devices(all.values.toList()).single()
         assertEquals("Hall", room)

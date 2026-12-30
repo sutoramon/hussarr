@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1
+
+- The temperature of a room no longer includes that of the inside of devices. It is the sensor set for the room in
+  Home Assistant, or else those that also measure humidity; the card of a room lets you choose another one.
+- The card of a room without a thermometer or lights tells how many devices are there.
+
 ## 0.13.0
 
 - Smart home: put together your own pages from cards. Buttons, values, charts, gauges, climate, groups and whole rooms,

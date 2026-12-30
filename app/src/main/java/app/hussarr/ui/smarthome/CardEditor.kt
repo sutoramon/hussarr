@@ -101,6 +101,13 @@ internal fun CardEditor(draft: CardDraft, data: CardData, onChange: (HomeCard) -
                 val chosen = if (card.kind == CardKind.ROOM) card.room else card.entities.joinToString(", ") { data.entities[it]?.name ?: it }
                 Text(chosen.ifBlank { stringResource(if (card.kind == CardKind.ROOM) R.string.choose_room else R.string.choose_entity) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            val thermometers = if (card.kind == CardKind.ROOM) thermometers(all.filter { it.area == card.room }) else emptyList()
+            if (thermometers.isNotEmpty()) {
+                Heading(R.string.room_thermometer)
+                Text(stringResource(R.string.room_thermometer_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Choice(stringResource(R.string.automatic), "", card.entities.isEmpty(), false) { onChange(card.copy(entities = emptyList())) }
+                thermometers.forEach { e -> Choice(e.name, stateText(e), e.id in card.entities, false) { onChange(card.copy(entities = listOf(e.id))) } }
+            }
             OutlinedTextField(
                 card.title, { onChange(card.copy(title = it.take(40))) }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.field_name)) }, singleLine = true,
             )
@@ -183,7 +190,7 @@ internal fun parse(text: String): Double? = text.trim().filter { it != ' ' && it
 internal fun HomeCard.withKind(new: CardKind, data: CardData): HomeCard {
     val usable = entities.filter { id -> data.entities[id]?.let(new::takes) == true }
     return copy(
-        kind = new, entities = if (new == CardKind.GROUP) usable else usable.take(1), room = if (new == CardKind.ROOM) room else "",
+        kind = new, entities = if (new == CardKind.ROOM) emptyList() else if (new == CardKind.GROUP) usable else usable.take(1), room = if (new == CardKind.ROOM) room else "",
         size = if (new == CardKind.CHART && size == CardSize.SMALL) CardSize.WIDE else size,
     ).fitted(data)
 }
@@ -213,7 +220,7 @@ private fun EntityPicker(card: HomeCard, all: List<HaEntity>, onChange: (HomeCar
         if (card.kind == CardKind.ROOM) {
             LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(all.map { it.area }.filter { it.isNotBlank() }.distinct().sortedBy { it.lowercase() }) { room ->
-                    Choice(room, stringResource(R.string.entity_count, all.count { it.area == room }), room == card.room, false) { onChange(card.copy(room = room)); onClose() }
+                    Choice(room, stringResource(R.string.entity_count, all.count { it.area == room }), room == card.room, false) { onChange(if (room == card.room) card else card.copy(room = room, entities = emptyList())); onClose() }
                 }
             }
             return@AppScaffold
@@ -245,7 +252,7 @@ private fun Choice(title: String, text: String, on: Boolean, many: Boolean, onCl
         Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (text.isNotBlank()) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (many) Checkbox(on, null) else if (on) AppIcon(R.drawable.ic_check, null)
         }

@@ -358,7 +358,7 @@ private fun RoomCard(card: HomeCard, room: List<HaEntity>, title: String, tone: 
                 ) { AppIcon(R.drawable.ic_lightbulb, null, Modifier.size(20.dp), if (lit.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.surface) }
             }
         }
-        val temperature = mean(room, "temperature") ?: room.firstNotNullOfOrNull { it.current }
+        val temperature = roomTemperature(room, card.entities.firstOrNull())
         if (temperature != null) Text(degrees(temperature), style = MaterialTheme.typography.headlineMedium, maxLines = 1)
         // What there is to say about a room without a thermometer.
         val lamps = when {
@@ -369,18 +369,14 @@ private fun RoomCard(card: HomeCard, room: List<HaEntity>, title: String, tone: 
         }
         val facts = listOfNotNull(
             lamps,
-            mean(room, "humidity")?.let { "${formatNumber(it)}%" },
+            roomHumidity(room)?.let { "${formatNumber(it)}%" },
             stringResource(R.string.motion).takeIf { room.any { it.deviceClass in MOTION && it.state == "on" } },
             room.count { it.deviceClass in OPENING && it.state == "on" }.takeIf { it > 0 }?.let { stringResource(R.string.open_count, it) },
         )
-        val text = facts.joinToString(" · ").ifBlank { if (temperature == null) stringResource(R.string.all_quiet) else "" }
+        val text = facts.joinToString(" · ").ifBlank { if (temperature == null) stringResource(R.string.devices_here, deviceCount(room)) else "" }
         Text(text, style = MaterialTheme.typography.run { if (temperature == null) bodyMedium else bodySmall }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 internal val MOTION = setOf("motion", "occupancy", "presence")
 internal val OPENING = setOf("door", "window", "garage_door", "opening")
-
-/** Rooms with several sensors show what is between them. */
-internal fun mean(room: List<HaEntity>, kind: String): Double? =
-    room.filter { it.deviceClass == kind && it.domain == "sensor" && !it.minor }.mapNotNull { it.number }.takeIf { it.isNotEmpty() }?.average()?.let { (it * 10).roundToInt() / 10.0 }

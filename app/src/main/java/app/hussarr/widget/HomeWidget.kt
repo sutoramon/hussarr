@@ -27,9 +27,10 @@ import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.apiCall
 import app.hussarr.ui.Destination
 import app.hussarr.ui.smarthome.degrees
+import app.hussarr.ui.smarthome.deviceCount
 import app.hussarr.ui.smarthome.drawable
 import app.hussarr.ui.smarthome.label
-import app.hussarr.ui.smarthome.mean
+import app.hussarr.ui.smarthome.roomTemperature
 import app.hussarr.ui.smarthome.stateText
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
@@ -77,10 +78,10 @@ internal fun HomeCard.tile(all: Map<String, HaEntity>, points: List<HaPoint>, sa
         val here = all.values.filter { it.area == room }
         val lights = here.filter { it.domain == "light" && !it.minor }
         val lit = lights.count { it.isOn }
-        val temperature = mean(here, "temperature") ?: here.firstNotNullOfOrNull { it.current }
+        val temperature = roomTemperature(here, e?.id)
         // Whether a light is on shows in the colour already.
         val state = temperature?.let(::degrees) ?: when {
-            lights.isEmpty() -> say(R.string.all_quiet, emptyArray())
+            lights.isEmpty() -> say(R.string.devices_here, arrayOf(deviceCount(here)))
             lit == 0 -> say(R.string.lights_dark, emptyArray())
             lights.size == 1 -> say(R.string.light_on, emptyArray())
             else -> say(R.string.on_of, arrayOf(lit, lights.size))

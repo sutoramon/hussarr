@@ -1,0 +1,2 @@
+• Okosotthon: a szoba hőmérsékletébe nem számít bele a készülékek belső hőfoka, és a hőmérő kiválasztható
+• A 0.13 újdonságai: saját kártyalapok, widget működő gombokkal, megújult widgetek, Plex
