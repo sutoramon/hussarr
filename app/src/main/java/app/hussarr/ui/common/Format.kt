@@ -2,7 +2,8 @@ package app.hussarr.ui.common
 
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import app.hussarr.R
 import java.time.Instant
@@ -55,14 +56,18 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
     when (ChronoUnit.DAYS.between(today, date)) {
         0L -> stringResource(R.string.today)
         1L -> stringResource(R.string.tomorrow)
-        else -> date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
-            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        else -> weekdayLabel(date, LocalConfiguration.current.locales[0])
     }
 
+internal fun weekdayLabel(date: LocalDate, locale: Locale): String =
+    date.format(DateTimeFormatter.ofPattern("EEEE", locale))
+        .replaceFirstChar { it.titlecase(locale) }
+
+/** qBittorrent reports 8640000 seconds for "never". */
 @Composable
 fun formatEta(seconds: Long): String? {
-    val context = LocalContext.current
-    return formatEta(seconds) { text, values -> context.getString(text, *values) }
+    val resources = LocalResources.current
+    return formatEta(seconds) { text, values -> resources.getString(text, *values) }
 }
 
 fun formatEta(seconds: Long, say: (Int, Array<out Any>) -> String): String? = when {

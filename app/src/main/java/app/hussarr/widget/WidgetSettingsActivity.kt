@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.hussarr.AppLanguage
 import app.hussarr.R
 import app.hussarr.background.WatchWorker
@@ -63,7 +64,8 @@ class WidgetSettingsActivity : ComponentActivity() {
         if (widget == null) return finish()
         val prefs = WidgetPrefs(this)
         setContent {
-            val dark = when (SettingsStore.get(this).settings.value.theme) {
+            val settings by SettingsStore.get(this).settings.collectAsStateWithLifecycle()
+            val dark = when (settings.theme) {
                 ThemeChoice.SYSTEM -> isSystemInDarkTheme()
                 ThemeChoice.LIGHT -> false
                 ThemeChoice.DARK -> true

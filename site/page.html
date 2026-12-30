@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<meta name="description" content="$intro">
+<meta name="theme-color" content="#101011">
+<meta property="og:title" content="$title">
+<meta property="og:description" content="$intro">
+<meta property="og:image" content="$origin/icon.png">
+<meta property="og:url" content="$origin$url">
+<link rel="canonical" href="$origin$url">
+<link rel="alternate" hreflang="en" href="$origin/">
+<link rel="alternate" hreflang="hu" href="$origin/hu/">
+<link rel="icon" href="${prefix}icon.png">
+<link rel="stylesheet" href="${prefix}theme.css">
+<script defer src="${prefix}gallery.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">$skip</a>
+<header><div class="wrap bar">
+<a class="brand" href="#main"><img width="42" height="42" src="${prefix}icon.png" alt="">Hussarr</a>
+<nav><a href="#tour">$tour</a><a href="#integrations">$integrations</a><a href="#faq">$faq</a></nav>
+<a class="lang" href="$alt" aria-label="$switch">$other</a>
+<a class="outline" href="#support"><span aria-hidden="true">♡</span> $support</a>
+</div></header>
+<main id="main">
+<div class="hero wrap">
+<div class="pitch">
+<div class="kicker"><i></i> $label</div>
+<h1>$line1<br><em>$line2</em></h1>
+<p>$intro</p>
+<div class="buttons"><a class="primary" href="#tour">$primary <span aria-hidden="true">↓</span></a>
+<a href="#get">$get <span aria-hidden="true">↗︎</span></a></div>
+<div class="perks"><span>$free</span><span>$ads</span><span>$tracking</span></div>
+</div>
+<div class="art"><div class="sun"></div>
+<img class="device back" src="${prefix}unraid.png" alt="" width="540" height="1080">
+<img class="device front" src="${prefix}dashboard.png" alt="$alttext" width="540" height="1080" fetchpriority="high">
+</div>
+</div>
+<div class="belt"><div class="wrap"><b>Sonarr</b><b>Radarr</b><b>Unraid</b><b>Immich</b><b>Home Assistant</b><b>Jellyfin</b></div></div>
+<section class="wrap split" id="tour">
+<div><small>01 / $tour</small><h2>$explore</h2>
+<div class="choices" role="group" aria-label="$choose" hidden>$gallery</div>
+<div aria-live="polite" id="captions"><p>$shot0</p><p hidden>$shot1</p><p hidden>$shot2</p><p hidden>$shot3</p><p hidden>$shot4</p><p hidden>$shot5</p></div>
+<noscript><a href="${prefix}unraid.png">Unraid</a> · <a href="${prefix}downloads.png">qBittorrent</a> · <a href="${prefix}photos.png">Immich</a></noscript></div>
+<figure><img id="screen" class="device" width="540" height="1080" src="${prefix}dashboard.png" alt="$home" data-error="$unavailable" loading="lazy"><figcaption>$caption</figcaption></figure>
+</section>
+<section class="wrap split" id="integrations">
+<div><small>02 / $integrations</small><h2>$stack</h2><p>$stackbody</p></div>
+<div>$services</div>
+</section>
+<section class="wrap split" id="get">
+<div><small>03 / $status</small><h2>$release</h2><p>$availability</p>
+<a class="primary" href="mailto:$email?subject=Hussarr%20beta">$contact ↗︎</a></div>
+<div id="faq"><h3>$faq</h3>
+<details><summary>$q1</summary><p>$a1</p></details>
+<details><summary>$q2</summary><p>$a2</p></details>
+<details><summary>$q3</summary><p>$a3</p></details></div>
+</section>
+<section class="wrap" id="support"><img width="72" height="72" src="${prefix}icon.png" alt="">
+<h2>$fund</h2><p>$fundtext</p>
+<div class="buttons"><a class="primary" href="https://ko-fi.com/sramondev">Ko-fi ↗︎</a><a href="mailto:$email">$feedback ↗︎</a></div></section>
+</main>
+<footer class="wrap"><details id="privacy"><summary>$policy</summary>$privacy</details>
+<p>Hussarr · $independent</p></footer>
+</body></html>

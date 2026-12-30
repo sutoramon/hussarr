@@ -1,0 +1,43 @@
+title|Hussarr — Your homelab on Android|Hussarr — Az otthoni szervered Androidon
+intro|Check your server, pause a download or find a photo. Hussarr brings your self-hosted services together in one free Android app.|Nézz rá a szerveredre, állíts le egy letöltést vagy keress meg egy fotót. A Hussarr egyetlen ingyenes Android-appba hozza össze az otthoni szolgáltatásaidat.
+tour|App tour|Bemutató
+integrations|Integrations|Integrációk
+faq|FAQ|GYIK
+support|Support Hussarr|Támogatás
+line1|Your homelab,|A szervered
+line2|in your pocket.|a zsebedben.
+primary|Explore the app|Fedezd fel
+get|Beta access|Bétateszt
+free|Free|Ingyenes
+ads|No ads|Reklámmentes
+tracking|No tracking|Követés nélkül
+label|ANDROID 8.0+|ANDROID 8.0+
+alttext|Hussarr home screen with service status and download alerts|A Hussarr kezdőlapja a szolgáltatások állapotával és letöltési értesítésekkel
+caption|Screenshots from the demo|Képernyőképek a demóból
+explore|Six views of your homelab.|Hat nézet az otthoni szerveredről.
+choose|Choose a screen|Válassz képernyőt
+shot0|See what’s playing, spot a stalled download and check which services are online.|Láthatod, mi fut a tévén, melyik letöltés akadt el és melyik szolgáltatás érhető el.
+shot1|Check disk temperatures, inspect array health and manage Docker containers on Unraid.|Ellenőrizd a lemezek hőmérsékletét és a tömb állapotát, vagy kezeld a Docker-konténereket.
+shot2|Pause a torrent, set a speed limit or see what’s next in the queue.|Szüneteltess egy torrentet, állíts be sebességkorlátot vagy nézd meg a letöltési sort.
+shot3|Filter your Sonarr library by genre and see which episodes are missing.|Szűrd műfaj szerint a Sonarr-könyvtáradat, és nézd meg, mely epizódok hiányoznak.
+shot4|Open a film in Radarr to see the synopsis, rating and file quality.|Nyiss meg egy filmet a Radarrban a leírásért, az értékelésért és a fájl minőségéért.
+shot5|Browse your Immich timeline by month or jump straight into an album.|Böngészd az Immich idővonalát hónapok szerint, vagy nyiss meg egy albumot.
+stack|What can I connect?|Mivel működik?
+stackbody|Select a service to see what you can do. Each server keeps its own permissions.|Válassz szolgáltatást a funkciókhoz. Minden szerveren a saját jogosultságaid érvényesek.
+release|Hussarr for Android|Hussarr Androidra
+status|In development|Fejlesztés alatt
+availability|There’s no public download here yet. Want to help test Hussarr? Email the developer with your Android version and the services you use.|Nyilvános letöltés itt még nincs. Szívesen tesztelnéd a Hussarrt? Írd meg a fejlesztőnek, milyen Android-verziót és szolgáltatásokat használsz.
+contact|Ask about testing|Érdekel a tesztelés
+q1|Do I need a Hussarr account?|Kell Hussarr-fiók?
+a1|No. Add your own server address and credentials in Settings. You can also choose “Try the demo” on first launch to explore with sample data.|Nem. A Beállításokban add meg a szervered címét és a hozzáférési adatokat. Első indításkor a Demó kipróbálása lehetőséggel mintaadatokat is használhatsz.
+q2|Can I use it away from home?|Elérem otthonról távol is?
+a2|Yes, if your phone can reach your server. Use a VPN or HTTPS. You can set a second address for each server in Hussarr.|Igen, ha a telefonodról eléred a szervert. Használj VPN-t vagy HTTPS-t. Minden szerverhez megadhatsz egy második címet is.
+q3|Where does my data go?|Hová kerülnek az adataim?
+a3|Hussarr connects directly to your servers. Artwork may load from external providers such as TMDB. Credentials are encrypted on your device. Read the app privacy policy below for details.|A Hussarr közvetlenül a szervereidhez kapcsolódik. A borítóképek külső szolgáltatótól, például a TMDB-ről érkezhetnek. A hozzáférési adatokat titkosítva tárolja az eszközödön. A részleteket lent találod.
+fund|Help build Hussarr.|Segíts a fejlesztésben!
+fundtext|Support development on Ko-fi or tell me which service you’d like to connect next.|Támogasd a fejlesztést a Ko-fin, vagy írd meg, melyik szolgáltatást csatlakoztatnád legközelebb.
+feedback|Send feedback|Visszajelzést küldök
+policy|App privacy policy|Az app adatvédelmi tájékoztatója
+independent|Independent Android project. Service names belong to their owners.|Független Android-projekt. A szolgáltatásnevek a tulajdonosaikhoz tartoznak.
+skip|Skip to content|Ugrás a tartalomra
+unavailable|Image unavailable|A kép nem érhető el

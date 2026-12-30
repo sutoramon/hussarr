@@ -1,7 +1,7 @@
 package app.hussarr.ui.smarthome
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import app.hussarr.R
 import app.hussarr.net.HaControl
 import app.hussarr.net.HaEntity
@@ -29,8 +29,8 @@ internal fun degrees(value: Double): String = NumberFormat.getInstance().apply {
 
 @Composable
 internal fun stateText(e: HaEntity): String {
-    val context = LocalContext.current
-    return stateText(e) { text, values -> context.getString(text, *values) }
+    val resources = LocalResources.current
+    return stateText(e) { text, values -> resources.getString(text, *values) }
 }
 
 /** The state in words; widgets need them too. */
