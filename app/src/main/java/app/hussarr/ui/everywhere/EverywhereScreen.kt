@@ -53,6 +53,8 @@ import app.hussarr.ui.common.Poster
 import app.hussarr.ui.common.SectionHeader
 import app.hussarr.ui.common.formatDate
 import app.hussarr.ui.photos.photoLabel
+import app.hussarr.ui.plex.facts
+import app.hussarr.ui.plex.image
 import app.hussarr.ui.smarthome.stateText
 import coil.compose.AsyncImage
 
@@ -101,6 +103,7 @@ private fun Results(state: EverywhereUiState, onOpen: (Hit) -> Unit) {
         section(R.string.nav_series, titles.filter { it.server.serverType == ServerType.SONARR })
         section(R.string.nav_movies, titles.filter { it.server.serverType == ServerType.RADARR })
         section(R.string.nav_music, state.hits.filterIsInstance<Hit.Music>())
+        section(R.string.nav_plex, state.hits.filterIsInstance<Hit.Plex>())
         section(R.string.nav_documents, state.hits.filterIsInstance<Hit.Document>())
         val pictures = state.hits.filterIsInstance<Hit.Picture>()
         if (pictures.isNotEmpty()) {
@@ -127,6 +130,7 @@ private fun HitRow(hit: Hit, onClick: () -> Unit) {
     val (title, text) = when (hit) {
         is Hit.Title -> hit.item.title to listOf(hit.item.year.takeIf { it > 0 }?.toString().orEmpty(), hit.item.studio).filter { it.isNotBlank() }.joinToString(" · ")
         is Hit.Music -> hit.artist.name to stringResource(R.string.tracks_of, hit.artist.tracks, hit.artist.tracksExpected)
+        is Hit.Plex -> hit.item.title to hit.item.facts()
         is Hit.Document -> hit.document.title.ifBlank { stringResource(R.string.no_title) } to hit.document.created?.let(::formatDate).orEmpty()
         is Hit.Device -> hit.entity.name to listOf(hit.entity.area, stateText(hit.entity)).filter { it.isNotBlank() }.joinToString(" · ")
         is Hit.Picture -> return
@@ -135,6 +139,7 @@ private fun HitRow(hit: Hit, onClick: () -> Unit) {
         when (hit) {
             is Hit.Title -> Poster(hit.item.poster, "", Modifier.width(44.dp).aspectRatio(2f / 3f), 6.dp)
             is Hit.Music -> Poster(hit.artist.poster, "", Modifier.size(44.dp), 6.dp)
+            is Hit.Plex -> Poster(hit.item.image(hit.server), "", Modifier.width(44.dp).aspectRatio(2f / 3f), 6.dp)
             is Hit.Document -> AsyncImage(
                 PaperThumbnail(hit.server, hit.document.id), null,
                 Modifier.size(44.dp, 58.dp).clip(MaterialTheme.shapes.extraSmall).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentScale = ContentScale.Crop,

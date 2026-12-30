@@ -108,7 +108,7 @@ internal val HomeSection.needs: Set<ServerType>?
         HomeSection.SERVICES, HomeSection.WAKE -> null
         HomeSection.NEWEST, HomeSection.RECENT, HomeSection.HISTORY -> setOf(ServerType.SONARR, ServerType.RADARR)
         HomeSection.UPCOMING -> setOf(ServerType.SONARR)
-        HomeSection.PLAYING -> setOf(ServerType.EMBY, ServerType.JELLYFIN)
+        HomeSection.PLAYING -> setOf(ServerType.EMBY, ServerType.JELLYFIN, ServerType.PLEX)
         HomeSection.DOWNLOADS -> setOf(ServerType.QBITTORRENT, ServerType.SABNZBD)
         HomeSection.PHOTOS -> setOf(ServerType.IMMICH)
         HomeSection.SMART_HOME -> setOf(ServerType.HOME_ASSISTANT)

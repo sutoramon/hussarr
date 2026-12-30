@@ -3,7 +3,7 @@ package app.hussarr
 import app.hussarr.data.Backup
 import app.hussarr.data.ServerConfig
 import app.hussarr.net.ArrEpisode
-import app.hussarr.widget.WidgetContent
+import app.hussarr.widget.WidgetRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -29,10 +29,11 @@ class BackupTest {
     @Test
     fun `widget content round trip`() {
         val day = LocalDate.of(2026, 12, 30)
-        val content = WidgetContent.of(
-            listOf(ArrEpisode("B", 1, 2, "", day.plusDays(1), false), ArrEpisode("A", 1, 1, "", day, false), ArrEpisode("C", 1, 1, "", day, true)), 5,
+        val content = WidgetRows.of(
+            listOf(ArrEpisode("B", 1, 2, "", day.plusDays(1), false), ArrEpisode("A", 1, 1, "Pilot", day, false, "https://img/a.jpg"), ArrEpisode("C", 1, 1, "", day, true)), "SERIES", "10:12",
         )
-        assertEquals(listOf("A  S01E01", "B  S01E02"), content.episodes.map { it.title })
-        assertEquals(content, WidgetContent.fromJson(content.toJson()))
+        assertEquals(listOf("A: S01E01 · Pilot", "B: S01E02"), content.rows.map { "${it.title}: ${it.detail}" })
+        assertEquals(content, WidgetRows.fromJson(content.toJson()))
+        assertEquals(null, WidgetRows.fromJson("{}"))
     }
 }

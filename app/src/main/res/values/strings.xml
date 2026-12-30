@@ -247,7 +247,7 @@
     <string name="alt_url_hint">For example over VPN. Used when the first one can\'t be reached.</string>
     <string name="first_address">First address</string>
     <string name="second_address">Second address</string>
-    <string name="widget_description">Upcoming episodes and download speed</string>
+    <string name="widget_description">Upcoming episodes with posters</string>
     <string name="widget_loading">Loading…</string>
     <string name="widget_empty">Nothing in the next 7 days</string>
     <string name="job_stopped">Download stopped</string>
@@ -849,7 +849,7 @@
     <string name="search_everywhere_hint">Movies, shows, music, documents, photos…</string>
     <string name="nothing_to_search">Nothing to search yet</string>
     <string name="nothing_to_search_body">Add Sonarr, Radarr, Lidarr, Immich, Paperless-ngx or Home Assistant.</string>
-    <string name="home_assistant_key_hint">In Home Assistant, open your profile, then Security, and create a long-lived access token. With an administrator\'s token, devices are also sorted by room.</string>
+    <string name="home_assistant_key_hint">In Home Assistant, open your profile, then Security, and create a long-lived access token. The app can do what the token\'s user can.</string>
     <string name="kuma_key_hint">In Uptime Kuma, open Settings, then API Keys, and create a key. The app can only read: Uptime Kuma offers no other access.</string>
     <string name="pihole_key_hint">Pi-hole 6 or newer. Best use an app password from Settings, Web interface / API. With two-factor sign-in, only an app password works.</string>
     <plurals name="blocking_resumes">
@@ -945,4 +945,26 @@
     <string name="light_on">Light on</string>
     <string name="lights_dark">Lights off</string>
     <string name="all_quiet">All quiet</string>
+    <string name="widget_settings">Widget settings</string>
+    <string name="widget_home_description">Your own cards, with buttons that work</string>
+    <string name="widget_transparency">Transparency of the background</string>
+    <string name="widget_page">Page of cards</string>
+    <string name="widget_page_body">The widget shows as many cards of it, in their order, as it has room for. Doors and gates are only opened in the app.</string>
+    <string name="widget_no_pages">You have no cards yet. Make a page in the Smart home menu of the app.</string>
+    <string name="widget_reachable">%1$d of %2$d online</string>
+    <string name="widget_failed">No connection</string>
+    <string name="widget_all_stopped">Stopped</string>
+    <string name="stop_all_downloads">Stop all downloads</string>
+    <string name="start_downloads">Start downloads again</string>
+    <string name="nav_plex">Plex</string>
+    <string name="plex_empty">No libraries yet</string>
+    <string name="plex_nobody">Nobody is watching right now.</string>
+    <string name="plex_not_owner">Only the owner\'s token can see who is watching.</string>
+    <string name="plex_stop_reason">The server\'s owner stopped playback.</string>
+    <string name="plex_key_hint">Open any movie in Plex Web, choose “Get Info”, then “View XML”. The token is at the end of the address that opens, after X-Plex-Token=. Only the token of the server\'s owner shows who is watching.</string>
+    <string name="error_not_offered">This Plex server doesn\'t allow stopping others. It is probably part of Plex Pass.</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
 </resources>

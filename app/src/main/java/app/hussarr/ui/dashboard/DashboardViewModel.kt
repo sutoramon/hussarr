@@ -3,6 +3,7 @@ package app.hussarr.ui.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.hussarr.R
 import app.hussarr.data.CardKind
 import app.hussarr.data.CardStore
 import app.hussarr.data.FavoriteStore
@@ -38,6 +39,7 @@ import app.hussarr.net.Photo
 import app.hussarr.net.PhotoCounts
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PlayingSession
+import app.hussarr.net.PlexClient
 import app.hussarr.net.QueueState
 import app.hussarr.net.SeerrClient
 import app.hussarr.net.ServiceInfo
@@ -51,8 +53,6 @@ import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.settings.wakeUp
 import app.hussarr.ui.smarthome.CardData
-import app.hussarr.widget.UpcomingWidget
-import app.hussarr.widget.WidgetContent
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -169,7 +169,6 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             if (_state.value.status.isEmpty()) servers.forEach { s -> launch { showKept(s) } }
             coroutineScope { servers.forEach { s -> launch { check(s) } } }
             _state.update { it.copy(refreshing = false) }
-            updateWidget()
             // Wi-Fi or a VPN may need a moment after the phone wakes up, so nothing is final yet.
             for (wait in RETRY_MILLIS) {
                 val missing = servers.filter { _state.value.status[it.id]?.exceptionOrNull().isPassing }
@@ -224,11 +223,13 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     fun control(session: PlayingSession, stop: Boolean) {
         val server = _state.value.run { servers.orEmpty().firstOrNull { session in playing[it.id].orEmpty() } } ?: return
         viewModelScope.launch {
+            val plex = if (server.serverType == ServerType.PLEX) PlexClient(server) else null
             val client = MediaServerClient(server)
-            val result = apiCall { if (stop) client.stop(session.id) else client.setPaused(session.id, !session.paused) }
+            val reason = getApplication<Application>().getString(R.string.plex_stop_reason)
+            val result = apiCall { if (plex != null) plex.stop(session.id, reason) else if (stop) client.stop(session.id) else client.setPaused(session.id, !session.paused) }
             result.onFailure { e -> _state.update { it.copy(message = e.toUiText()) } }
             delay(1_500)
-            apiCall { client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
+            apiCall { if (plex != null) plex.playing().orEmpty() else client.playing() }.onSuccess { list -> _state.update { it.copy(playing = it.playing + (server.id to list)) } }
         }
     }
 
@@ -288,16 +289,6 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repo.endDemo() }
     }
 
-    /** What was just loaded is good enough for the home screen, too. */
-    private fun updateWidget() {
-        val app = getApplication<Application>()
-        val s = _state.value
-        if (s.isDemo) return
-        if (s.calendars.isNotEmpty() && UpcomingWidget.exists(app)) {
-            UpcomingWidget.show(app, WidgetContent.of(s.calendars.values.flatten(), s.downSpeeds.values.sum()))
-        }
-    }
-
     /** Failures are not reported here: the server's own tile already shows them. */
     private suspend fun loadDetails(s: ServerConfig, kept: Boolean = false, through: (() -> Any?) -> Any?) {
         // Answers of the server itself are never replaced by older ones.
@@ -338,6 +329,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             ServerType.EMBY, ServerType.JELLYFIN -> load { MediaServerClient(s).playing() }.onSuccess { list ->
                 update { it.copy(playing = it.playing + (s.id to list)) }
             }
+            ServerType.PLEX -> load { PlexClient(s).playing().orEmpty() }.onSuccess { list -> update { it.copy(playing = it.playing + (s.id to list)) } }
             ServerType.IMMICH -> coroutineScope {
                 val client = ImmichClient(s)
                 launch {

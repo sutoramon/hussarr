@@ -43,7 +43,7 @@ object DemoServer : Interceptor {
     fun servers(): List<ServerConfig> = listOf(
         ServerType.SONARR, ServerType.RADARR, ServerType.QBITTORRENT, ServerType.PROWLARR,
         ServerType.IMMICH, ServerType.PAPERLESS, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
-        ServerType.LIDARR, ServerType.HOME_ASSISTANT, ServerType.UPTIME_KUMA, ServerType.ADGUARD,
+        ServerType.LIDARR, ServerType.HOME_ASSISTANT, ServerType.UPTIME_KUMA, ServerType.ADGUARD, ServerType.PLEX,
     ).map { ServerConfig(type = it.name, name = if (it == ServerType.UNRAID) "Tower" else "", baseUrl = ServerConfig.DEMO_URL + it.name.lowercase()) }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -84,6 +84,7 @@ object DemoServer : Interceptor {
         "home_assistant" -> DemoSmartHome.answer(call)
         "uptime_kuma" -> DemoKuma.answer(call)
         "adguard" -> DemoDns.answer(call)
+        "plex" -> DemoPlex.answer(call, media)
         "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
         else -> Unit
     }

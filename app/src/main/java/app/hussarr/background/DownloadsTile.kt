@@ -1,6 +1,5 @@
 package app.hussarr.background
 
-import android.content.Context
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -10,6 +9,7 @@ import app.hussarr.data.ServerRepository
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.apiCall
 import app.hussarr.ui.common.formatSpeed
+import app.hussarr.widget.DownloadsWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,10 +24,11 @@ class DownloadsTile : TileService() {
     private var looking: Job? = null
     private var working = false
 
-    private val prefs get() = applicationContext.getSharedPreferences("tile", Context.MODE_PRIVATE)
     private var stopped: StoppedDownloads
-        get() = StoppedDownloads.fromJson(prefs.getString("stopped", null))
-        set(value) = prefs.edit().putString("stopped", value.toJson()).apply()
+        get() = StoppedStore(applicationContext).value
+        set(value) {
+            StoppedStore(applicationContext).value = value
+        }
 
     private suspend fun servers(): List<ServerConfig> =
         ServerRepository.from(applicationContext).servers.first().filter { it.serverType in DownloadClient.TYPES }
@@ -67,6 +68,7 @@ class DownloadsTile : TileService() {
             show(if (before.jobs.isEmpty()) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE, R.string.tile_working)
             val result = runCatching { switchDownloads(servers(), before) }.onSuccess { stopped = it }
             working = false
+            if (result.isSuccess && DownloadsWidget().exists(applicationContext)) WatchWorker.runNow(applicationContext)
             if (result.isFailure) show(Tile.STATE_UNAVAILABLE, R.string.not_reachable) else look()
         }
     }

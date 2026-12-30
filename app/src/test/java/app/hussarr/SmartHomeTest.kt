@@ -26,6 +26,10 @@ import app.hussarr.ui.smarthome.rows
 import app.hussarr.ui.smarthome.shortened
 import app.hussarr.ui.smarthome.suggest
 import app.hussarr.ui.smarthome.withKind
+import app.hussarr.widget.WidgetTile
+import app.hussarr.widget.WidgetTile.Tap
+import app.hussarr.widget.fitting
+import app.hussarr.widget.tile
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import okhttp3.Response
@@ -99,6 +103,35 @@ class SmartHomeTest {
         assertEquals(21.5, parse(" 21,5 ")!!, 0.0)
         assertNull(parse("warm"))
         assertTrue(a.isOff(1.0) && !a.isOff(30.0))
+    }
+
+    @Test
+    fun `a widget never opens the house`() {
+        fun tile(card: HomeCard, vararg e: HaEntity) = card.tile(e.associateBy { it.id }, emptyList()) { text, values -> "$text ${values.joinToString()}" }
+        fun button(e: HaEntity) = tile(HomeCard(entities = listOf(e.id)), e)
+        assertEquals(Tap.OPEN, button(HaEntity("lock.a", "Door", "locked")).tap)
+        assertEquals(Tap.OPEN, button(HaEntity("lock.a", "Door", "unknown")).tap)
+        assertEquals(Tap.OFF, button(HaEntity("lock.a", "Door", "unlocked")).tap)
+        assertEquals(Tap.OPEN, button(HaEntity("cover.g", "Gate", "closed", deviceClass = "gate")).tap)
+        assertEquals(Tap.ON, button(HaEntity("cover.s", "Shutter", "closed", deviceClass = "shutter")).tap)
+        assertEquals(Tap.ON, button(HaEntity("light.a", "Lamp", "off")).tap)
+        assertEquals(Tap.PRESS, button(HaEntity("scene.a", "Evening", "unknown")).tap)
+        assertEquals(Tap.OPEN, button(HaEntity("light.a", "Lamp", "unavailable")).tap)
+        assertEquals(Tap.OPEN, tile(HomeCard(entities = listOf("light.gone"))).tap)
+        // Only those that are on are turned off, and a gate that got into a group is left alone.
+        val group = tile(
+            HomeCard(kind = CardKind.GROUP, entities = listOf("light.a", "light.b", "cover.g")),
+            HaEntity("light.a", "", "on"), HaEntity("light.b", "", "off"), HaEntity("cover.g", "", "open", deviceClass = "gate"),
+        )
+        assertEquals(Tap.OFF to listOf("light.a"), group.tap to group.entities)
+        assertEquals(group, WidgetTile.fromJson(JSONObject(group.toJson().toString())))
+    }
+
+    @Test
+    fun `a widget shows what has room`() {
+        assertEquals(2 to 3, fitting(0, 0))
+        assertEquals(2 to 2, fitting(320, 190))
+        assertEquals(1 to 1, fitting(100, 60))
     }
 
     @Test

@@ -2,6 +2,7 @@ package app.hussarr.ui.common
 
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.hussarr.R
 import java.time.Instant
@@ -58,14 +59,18 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
             .replaceFirstChar { it.titlecase(Locale.getDefault()) }
     }
 
-/** qBittorrent reports 8640000 seconds for "never". */
 @Composable
-fun formatEta(seconds: Long): String? = when {
+fun formatEta(seconds: Long): String? {
+    val context = LocalContext.current
+    return formatEta(seconds) { text, values -> context.getString(text, *values) }
+}
+
+fun formatEta(seconds: Long, say: (Int, Array<out Any>) -> String): String? = when {
     seconds <= 0 || seconds >= 8_640_000 -> null
-    seconds < 60 -> stringResource(R.string.eta_seconds, seconds)
-    seconds < 3600 -> stringResource(R.string.eta_minutes, seconds / 60)
-    seconds < 86_400 -> stringResource(R.string.eta_hours, seconds / 3600, seconds % 3600 / 60)
-    else -> stringResource(R.string.eta_days, seconds / 86_400)
+    seconds < 60 -> say(R.string.eta_seconds, arrayOf(seconds))
+    seconds < 3600 -> say(R.string.eta_minutes, arrayOf(seconds / 60))
+    seconds < 86_400 -> say(R.string.eta_hours, arrayOf(seconds / 3600, seconds % 3600 / 60))
+    else -> say(R.string.eta_days, arrayOf(seconds / 86_400))
 }
 
 /** How long ago something was, in the words of the phone. */

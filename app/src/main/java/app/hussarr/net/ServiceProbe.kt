@@ -26,6 +26,7 @@ suspend fun probe(server: ServerConfig): Result<ServiceInfo> = apiCall {
         ServerType.SEERR -> versionOf(SeerrClient(server).version())
         ServerType.SABNZBD -> versionOf(SabClient(server).version())
         ServerType.EMBY, ServerType.JELLYFIN -> versionOf(MediaServerClient(server).version())
+        ServerType.PLEX -> versionOf(PlexClient(server).version())
         ServerType.UNRAID -> ServiceInfo.ArrayState(UnraidClient(server).arrayState())
         ServerType.LIDARR -> versionOf(MusicClient(server).version())
         ServerType.HOME_ASSISTANT -> versionOf(HomeAssistantClient(server).version())

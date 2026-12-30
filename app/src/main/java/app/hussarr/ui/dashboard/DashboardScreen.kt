@@ -22,10 +22,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,8 +73,10 @@ import app.hussarr.ui.Destination
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
-import app.hussarr.ui.common.ConfirmDialog
 import app.hussarr.ui.common.EmptyState
+import app.hussarr.ui.common.Group
+import app.hussarr.ui.common.GroupDivider
+import app.hussarr.ui.common.NowPlaying
 import app.hussarr.ui.common.PageActions
 import app.hussarr.ui.common.Poster
 import app.hussarr.ui.common.SectionHeader
@@ -92,14 +90,15 @@ import app.hussarr.ui.common.icon
 import app.hussarr.ui.common.relativeTime
 import app.hussarr.ui.common.text
 import app.hussarr.ui.common.toUiText
+import app.hussarr.ui.destination
 import app.hussarr.ui.everywhere.EverywhereScreen
 import app.hussarr.ui.everywhere.Hit
 import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.monitors.monitorSummary
 import app.hussarr.ui.photos.photoLabel
 import app.hussarr.ui.settings.DiagnosisScreen
-import app.hussarr.ui.smarthome.EntityCard
 import app.hussarr.ui.smarthome.CardRows
+import app.hussarr.ui.smarthome.EntityCard
 import app.hussarr.ui.smarthome.SmartHomeActions
 import app.hussarr.ui.theme.StatusColors
 import coil.compose.AsyncImage
@@ -353,24 +352,6 @@ private fun Services(servers: List<ServerConfig>, state: DashboardUiState, compa
     }
 }
 
-private val ServerType.destination: Destination?
-    get() = when (this) {
-        ServerType.SONARR -> Destination.SERIES
-        ServerType.RADARR -> Destination.MOVIES
-        ServerType.QBITTORRENT, ServerType.SABNZBD -> Destination.DOWNLOADS
-        ServerType.JACKETT, ServerType.PROWLARR -> Destination.SEARCH
-        ServerType.SEERR -> Destination.REQUESTS
-        ServerType.BAZARR -> Destination.SUBTITLES
-        ServerType.UNRAID -> Destination.UNRAID
-        ServerType.IMMICH -> Destination.PHOTOS
-        ServerType.PAPERLESS -> Destination.DOCUMENTS
-        ServerType.LIDARR -> Destination.MUSIC
-        ServerType.HOME_ASSISTANT -> Destination.SMART_HOME
-        ServerType.UPTIME_KUMA -> Destination.MONITORS
-        ServerType.ADGUARD, ServerType.PIHOLE -> Destination.DNS
-        ServerType.EMBY, ServerType.JELLYFIN -> null
-    }
-
 @Composable
 private fun ServiceTile(
     s: ServerConfig,
@@ -452,7 +433,7 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
             if (it.enabled) stringResource(R.string.share_blocked, "%.0f%%".format(it.share * 100)) else stringResource(R.string.blocking_is_off)
         } ?: plain
         ServerType.SABNZBD -> "↓ ${formatSpeed(state.downSpeeds[s.id] ?: 0)}"
-        ServerType.EMBY, ServerType.JELLYFIN -> {
+        ServerType.EMBY, ServerType.JELLYFIN, ServerType.PLEX -> {
             val playing = state.playing[s.id].orEmpty().size
             if (playing > 0) pluralStringResource(R.plurals.playing, playing, playing) else plain
         }
@@ -501,52 +482,6 @@ private fun Problems(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NowPlaying(sessions: List<PlayingSession>, onControl: (PlayingSession, Boolean) -> Unit) {
-    var stopping by remember { mutableStateOf<PlayingSession?>(null) }
-    stopping?.let { s ->
-        ConfirmDialog(
-            stringResource(R.string.stop_playing_title), listOf(s.title, s.user, s.device).filter { it.isNotBlank() }.joinToString(" · "), stringResource(R.string.stop),
-            { stopping = null },
-        ) { onControl(s, true) }
-    }
-    Column {
-        SectionHeader(stringResource(R.string.now_playing))
-        Group {
-            sessions.forEachIndexed { i, s ->
-                if (i > 0) GroupDivider()
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(
-                        if (s.paused) R.drawable.ic_pause else R.drawable.ic_play_arrow,
-                        stringResource(if (s.paused) R.string.paused else R.string.now_playing),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(s.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            listOf(s.detail, s.user, s.device).filter { it.isNotBlank() }.joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        LinearProgressIndicator({ s.progress }, Modifier.fillMaxWidth().padding(top = 8.dp), drawStopIndicator = {})
-                    }
-                    if (s.controllable) {
-                        ActionIcon(
-                            if (s.paused) R.drawable.ic_play_arrow else R.drawable.ic_pause,
-                            stringResource(if (s.paused) R.string.resume_playing else R.string.pause_playing),
-                            { onControl(s, false) },
-                        )
-                        ActionIcon(R.drawable.ic_close, stringResource(R.string.stop_playing), { stopping = s })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun statusText(status: Result<ServiceInfo>?): String {
     if (status == null) return stringResource(R.string.checking)
     status.exceptionOrNull()?.let { return it.toUiText().text() }
@@ -565,17 +500,6 @@ private fun arrayState(state: String) = when (state.uppercase()) {
     "" -> stringResource(R.string.online)
     else -> state
 }
-
-@Composable
-private fun Group(content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) { content() }
-    }
-}
-
-@Composable
-private fun GroupDivider() =
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 private fun ActiveDownloads(jobs: List<DownloadJob>, onSeeAll: () -> Unit) {

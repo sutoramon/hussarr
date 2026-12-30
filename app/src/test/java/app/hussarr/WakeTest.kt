@@ -56,7 +56,7 @@ class WakeTest {
 
     @Test
     fun `widget lines survive being saved`() {
-        val rows = WidgetRows(listOf(WidgetRows.Row("A", "1%"), WidgetRows.Row("B", "x", true)), "12:00")
+        val rows = WidgetRows(listOf(WidgetRows.Row("A", "1%"), WidgetRows.Row("B", "x", 7, bad = true, progress = 12)), "12:00")
         assertEquals(rows, WidgetRows.fromJson(rows.toJson()))
     }
 }

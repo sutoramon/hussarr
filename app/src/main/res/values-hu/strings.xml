@@ -246,7 +246,7 @@
     <string name="alt_url_hint">Például VPN-en keresztül. Akkor lép életbe, ha az első nem érhető el.</string>
     <string name="first_address">Első cím</string>
     <string name="second_address">Második cím</string>
-    <string name="widget_description">Közelgő epizódok és letöltési sebesség</string>
+    <string name="widget_description">Közelgő epizódok poszterrel</string>
     <string name="widget_loading">Betöltés…</string>
     <string name="widget_empty">A következő 7 napban nincs új rész</string>
     <string name="job_stopped">Letöltés leállítva</string>
@@ -848,7 +848,7 @@
     <string name="search_everywhere_hint">Filmek, sorozatok, zene, dokumentumok, képek…</string>
     <string name="nothing_to_search">Még nincs miben keresni</string>
     <string name="nothing_to_search_body">Adj hozzá Sonarr, Radarr, Lidarr, Immich, Paperless-ngx vagy Home Assistant szervert.</string>
-    <string name="home_assistant_key_hint">A Home Assistantban nyisd meg a profilodat, ott a Biztonság lapot, és hozz létre egy hosszú élettartamú hozzáférési tokent. Rendszergazda tokenjével az eszközök helyiségek szerint is csoportosulnak.</string>
+    <string name="home_assistant_key_hint">A Home Assistantban nyisd meg a profilodat, majd a Biztonság fület, és hozz létre egy hosszú élettartamú tokent. Az alkalmazás azt teheti meg, amit a token felhasználója.</string>
     <string name="kuma_key_hint">Az Uptime Kumában a Settings, majd az API Keys alatt hozz létre egy kulcsot. Az alkalmazás csak olvasni tud, mert az Uptime Kuma mást nem tesz lehetővé.</string>
     <string name="pihole_key_hint">Pi-hole 6 vagy újabb kell. A legjobb egy alkalmazásjelszó a Settings, Web interface / API alól. Kétlépcsős belépésnél csak az működik.</string>
     <plurals name="blocking_resumes">
@@ -944,4 +944,26 @@
     <string name="light_on">Lámpa be</string>
     <string name="lights_dark">Lámpák ki</string>
     <string name="all_quiet">Nyugalom</string>
+    <string name="widget_settings">Widget beállításai</string>
+    <string name="widget_home_description">A saját kártyáid, működő gombokkal</string>
+    <string name="widget_transparency">A háttér átlátszósága</string>
+    <string name="widget_page">Kártyalap</string>
+    <string name="widget_page_body">A widget a lap kártyáiból annyit mutat, sorrendben, amennyi elfér rajta. Ajtót és kaput csak az alkalmazás nyit.</string>
+    <string name="widget_no_pages">Még nincs kártyád. Készíts egy lapot az alkalmazás Okosotthon menüjében.</string>
+    <string name="widget_reachable">%2$d-ből %1$d elérhető</string>
+    <string name="widget_failed">Nincs kapcsolat</string>
+    <string name="widget_all_stopped">Megállítva</string>
+    <string name="stop_all_downloads">Minden letöltés megállítása</string>
+    <string name="start_downloads">Letöltések folytatása</string>
+    <string name="nav_plex">Plex</string>
+    <string name="plex_empty">Még nincs könyvtár</string>
+    <string name="plex_nobody">Most senki sem néz semmit.</string>
+    <string name="plex_not_owner">Csak a tulajdonos tokenje láthatja, ki mit néz.</string>
+    <string name="plex_stop_reason">A szerver tulajdonosa megállította a lejátszást.</string>
+    <string name="plex_key_hint">Nyiss meg egy filmet a Plex webes felületén, válaszd az „Get Info” (infó), majd a „View XML” (XML megtekintése) menüt. A token a megnyíló cím végén áll, az X-Plex-Token= után. Csak a szerver tulajdonosának tokenje mutatja, ki mit néz.</string>
+    <string name="error_not_offered">Ez a Plex-szerver nem engedi mások lejátszásának megállítását. Ez valószínűleg a Plex Pass része.</string>
+    <plurals name="episodes_count">
+        <item quantity="one">%1$d rész</item>
+        <item quantity="other">%1$d rész</item>
+    </plurals>
 </resources>

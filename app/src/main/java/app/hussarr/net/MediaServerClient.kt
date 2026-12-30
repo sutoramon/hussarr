@@ -15,6 +15,8 @@ data class PlayingSession(
     val paused: Boolean,
     /** Whether the player listens to the server. */
     val controllable: Boolean = false,
+    /** Plex can only end what is playing. */
+    val pausable: Boolean = controllable,
 )
 
 /** Emby and Jellyfin, which still share the parts used here. */

@@ -20,4 +20,5 @@ enum class ServerType(val displayName: String, val needsApiKey: Boolean, val def
     ADGUARD("AdGuard Home", false, 3000),
     /** Its key is a password. */
     PIHOLE("Pi-hole", true, 80),
+    PLEX("Plex", true, 32400),
 }

@@ -1,7 +1,7 @@
 package app.hussarr.ui.smarthome
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import app.hussarr.R
 import app.hussarr.net.HaControl
 import app.hussarr.net.HaEntity
@@ -29,6 +29,13 @@ internal fun degrees(value: Double): String = NumberFormat.getInstance().apply {
 
 @Composable
 internal fun stateText(e: HaEntity): String {
+    val context = LocalContext.current
+    return stateText(e) { text, values -> context.getString(text, *values) }
+}
+
+/** The state in words; widgets need them too. */
+internal fun stateText(e: HaEntity, say: (Int, Array<out Any>) -> String): String {
+    fun text(text: Int, vararg values: Any) = say(text, values)
     if (e.control == HaControl.CLIMATE && e.available) {
         val mode = when (e.state) {
             "off" -> R.string.state_off
@@ -37,11 +44,11 @@ internal fun stateText(e: HaEntity): String {
             "auto", "heat_cool" -> R.string.automatic
             else -> null
         }
-        return listOfNotNull(mode?.let { stringResource(it) } ?: e.state, e.current?.let { stringResource(R.string.now_degrees, degrees(it)) }).joinToString(" · ")
+        return listOfNotNull(mode?.let { text(it) } ?: e.state, e.current?.let { text(R.string.now_degrees, degrees(it)) }).joinToString(" · ")
     }
     if (e.control == HaControl.PRESS) {
         // The state of these is when they last ran.
-        return time(e.state) ?: if (e.state == "on") stringResource(R.string.state_running) else ""
+        return time(e.state) ?: if (e.state == "on") text(R.string.state_running) else ""
     }
     val known = when (e.state) {
         "on" -> when (e.deviceClass) {
@@ -71,7 +78,7 @@ internal fun stateText(e: HaEntity): String {
         "idle", "standby" -> R.string.state_idle
         else -> null
     }
-    if (known != null) return stringResource(known)
+    if (known != null) return text(known)
     if (e.deviceClass == "timestamp") return time(e.state) ?: e.state
     val value = e.number?.let(::formatNumber) ?: e.state
     return listOf(value, e.unit).filter { it.isNotBlank() }.joinToString(" ")
