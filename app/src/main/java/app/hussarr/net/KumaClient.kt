@@ -33,7 +33,8 @@ class KumaClient(server: ServerConfig) {
     }
 
     companion object {
-        private val LINE = Regex("""^(monitor_\w+)\{(.*)}\s+(\S+)""")
+        // Android insists on the backslash before a closing brace, unlike the Java that the tests run on.
+        private val LINE = Regex("""^(monitor_\w+)\{(.*)\}\s+(\S+)""")
         private val LABEL = Regex("""(\w+)="((?:[^"\\]|\\.)*)"""")
 
         internal fun parse(text: String): List<Monitor> {

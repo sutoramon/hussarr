@@ -25,7 +25,8 @@ data class Shared(val files: List<Uri>, val mime: String, val link: String?) {
             }
             // A path instead of a content address could point into this app's own files.
             val files = shared.files.filter { it.scheme == "content" && it.authority?.startsWith(BuildConfig.APPLICATION_ID) != true }
-            return shared.copy(files = files, link = shared.link.takeIf { files.isEmpty() }).takeIf { files.isNotEmpty() || it.link != null }
+            // Text without a link is kept, so that the user is told that there is no place for it.
+            return shared.copy(files = files, link = shared.link.takeIf { files.isEmpty() }).takeIf { intent.action != Intent.ACTION_VIEW || it.link != null }
         }
 
         private fun uri(intent: Intent): Uri? =

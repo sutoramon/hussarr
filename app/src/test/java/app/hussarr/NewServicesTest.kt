@@ -14,6 +14,7 @@ import app.hussarr.net.PiholeClient
 import app.hussarr.ui.everywhere.matches
 import app.hussarr.ui.smarthome.HaGroup
 import app.hussarr.ui.smarthome.pick
+import java.io.File
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -183,5 +184,19 @@ class NewServicesTest {
         assertTrue(matches("Északi fény", listOf("eszaki")))
         assertTrue(matches("The Pier", listOf("pier", "the")))
         assertFalse(matches("The Pier", listOf("pier", "x")))
+    }
+
+    /** Android's own regular expressions refuse a closing brace that Java takes, and the app crashes. */
+    @Test
+    fun `patterns are valid on android`() {
+        val sources = File("src/main/java").walk().filter { it.extension == "kt" }.toList()
+        assertTrue(sources.size > 50)
+        val pattern = Regex("""Regex\((\"{3}.*?\"{3}|"(?:[^"\\]|\\.)*")""")
+        sources.forEach { file ->
+            pattern.findAll(file.readText()).forEach { match ->
+                val bare = match.groupValues[1].replace("\\\\", "\\").replace(Regex("""\$\{.*?\}"""), "").replace(Regex("""\\[{}]"""), "").replace(Regex("""\{\d+(,\d*)?\}"""), "").replace(Regex("""\[[^\]]*\]"""), "")
+                assertFalse("${file.name}: ${match.value}", '}' in bare)
+            }
+        }
     }
 }

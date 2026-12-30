@@ -111,17 +111,22 @@ private fun Corners(picture: ImageBitmap, corners: List<Offset>, onChange: (List
         Box(Modifier.size(width, width / ratio)) {
             Image(picture, stringResource(R.string.photo), Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
             var held by remember { mutableIntStateOf(0) }
+            // From the finger to the dot, so that the dot follows without a jump and without falling behind.
+            var apart by remember { mutableStateOf(Offset.Zero) }
             Canvas(
                 Modifier.fillMaxSize().pointerInput(picture) {
                     detectDragGestures(
                         onDragStart = { at ->
-                            held = now.indices.minBy { i -> (Offset(now[i].x * size.width, now[i].y * size.height) - at).getDistanceSquared() }
+                            fun dot(i: Int) = Offset(now[i].x * size.width, now[i].y * size.height)
+                            held = now.indices.minBy { i -> (dot(i) - at).getDistanceSquared() }
+                            apart = dot(held) - at
                         },
-                    ) { pointer, by ->
+                    ) { pointer, _ ->
                         pointer.consume()
+                        val place = pointer.position + apart
                         val moved = Offset(
-                            (now[held].x + by.x / size.width).coerceIn(0f, 1f),
-                            (now[held].y + by.y / size.height).coerceIn(0f, 1f),
+                            (place.x / size.width).coerceIn(0f, 1f),
+                            (place.y / size.height).coerceIn(0f, 1f),
                         )
                         change(now.mapIndexed { i, c -> if (i == held) moved else c })
                     }
