@@ -99,6 +99,7 @@ import app.hussarr.ui.monitors.monitorSummary
 import app.hussarr.ui.photos.photoLabel
 import app.hussarr.ui.settings.DiagnosisScreen
 import app.hussarr.ui.smarthome.EntityCard
+import app.hussarr.ui.smarthome.CardRows
 import app.hussarr.ui.smarthome.SmartHomeActions
 import app.hussarr.ui.theme.StatusColors
 import coil.compose.AsyncImage
@@ -138,6 +139,7 @@ fun DashboardScreen(
                 SmartHomeActions(
                     PageActions(), { e, on -> vm.control(server) { setOn(e, on) } }, { e -> vm.control(server) { stop(e) } }, { e -> vm.control(server) { press(e) } },
                     { e, percent -> vm.control(server) { setBrightness(e, percent) } }, { e, degrees -> vm.control(server) { setTarget(e, degrees) } }, { vm.toggleFavorite(server, it) },
+                    { onNavigate(Destination.SMART_HOME) }, { onNavigate(Destination.SMART_HOME) },
                 )
             },
         )
@@ -232,10 +234,12 @@ fun DashboardContent(
                         HomeSection.WAKE -> if (wake.isNotEmpty()) item("wake") { Wake(wake, onWake) }
                         HomeSection.SMART_HOME -> servers.forEach { s ->
                             val list = state.devices[s.id].orEmpty()
-                            if (list.isEmpty()) return@forEach
+                            val cards = state.cards[s.id]
+                            if (list.isEmpty() && cards == null) return@forEach
                             item("devices-${s.id}") {
                                 SectionHeader(stringResource(R.string.nav_smart_home), action = stringResource(R.string.see_all)) { onNavigate(Destination.SMART_HOME) }
                             }
+                            if (cards != null) item("cards-${s.id}") { CardRows(cards.first, cards.second, devices(s)) }
                             items(list, key = { "device-${s.id}-${it.id}" }) { EntityCard(it, true, false, devices(s)) }
                         }
                         HomeSection.DOWNLOADS -> if (state.active.isNotEmpty()) {

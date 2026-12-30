@@ -3,7 +3,10 @@ package app.hussarr.ui.dashboard
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.hussarr.data.CardKind
+import app.hussarr.data.CardStore
 import app.hussarr.data.FavoriteStore
+import app.hussarr.data.HomeCard
 import app.hussarr.data.HomeLayout
 import app.hussarr.data.HomeSection
 import app.hussarr.data.ServerConfig
@@ -22,6 +25,7 @@ import app.hussarr.net.DnsStatus
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.DownloadJob
 import app.hussarr.net.HaEntity
+import app.hussarr.net.HaPoint
 import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.KumaClient
@@ -46,6 +50,7 @@ import app.hussarr.net.probe
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.settings.wakeUp
+import app.hussarr.ui.smarthome.CardData
 import app.hussarr.widget.UpcomingWidget
 import app.hussarr.widget.WidgetContent
 import java.time.LocalDate
@@ -93,6 +98,8 @@ data class DashboardUiState(
     val dns: Map<Long, DnsStatus> = emptyMap(),
     /** The favorites of the smart home. */
     val devices: Map<Long, List<HaEntity>> = emptyMap(),
+    /** Cards of the smart home that are to be seen here too, with what they need. */
+    val cards: Map<Long, Pair<List<HomeCard>, CardData>> = emptyMap(),
     val loads: Map<Long, UnraidLoad> = emptyMap(),
     val newPhotos: Map<Long, List<Pair<ServerConfig, Photo>>> = emptyMap(),
 ) {
@@ -126,6 +133,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ServerRepository.from(app)
     private val store = SettingsStore.get(app)
     private val favorites = FavoriteStore.get(app)
+    private val cards = CardStore.get(app)
     private var job: Job? = null
 
     private val _state = MutableStateFlow(DashboardUiState())
@@ -142,6 +150,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 _state.value = DashboardUiState(servers = list)
                 withContext(Dispatchers.IO) {
                     Snapshot.forgetAllBut(list.map { it.id }.toSet())
+                    cards.keepOnly(list.map { it.id }.toSet())
                     // What was kept may be from another server when its address was changed.
                     list.filter { s -> before.any { it.id == s.id && it != s } }.forEach { Snapshot.forget(it.id) }
                 }
@@ -225,9 +234,26 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadDevices(s: ServerConfig) {
         val client = HomeAssistantClient(s)
-        // One that was removed from Home Assistant is left out.
-        val found = favorites.of(s).take(MOST_DEVICES).map { id -> viewModelScope.async { apiCall { client.entity(id) } } }.awaitAll().mapNotNull { it.getOrNull() }
-        _state.update { it.copy(devices = it.devices + (s.id to found)) }
+        val wanted = favorites.of(s).take(MOST_DEVICES)
+        val shown = cards.of(s.id).cards.filter { it.onHome && it.complete }
+        if (shown.isEmpty()) {
+            // One that was removed from Home Assistant is left out.
+            val found = wanted.map { id -> viewModelScope.async { apiCall { client.entity(id) } } }.awaitAll().mapNotNull { it.getOrNull() }
+            _state.update { it.copy(devices = it.devices + (s.id to found), cards = it.cards - s.id) }
+            return
+        }
+        // Without an answer nothing of it is shown: the state of a lamp from some time ago is of no use.
+        val all = apiCall { client.entities() }.getOrDefault(emptyList()).associateBy { it.id }
+        fun show(charts: Map<Pair<String, Int>, List<HaPoint>>) = _state.update {
+            if (all.isEmpty()) return@update it.copy(devices = it.devices - s.id, cards = it.cards - s.id)
+            it.copy(devices = it.devices + (s.id to wanted.mapNotNull(all::get)), cards = it.cards + (s.id to (shown to CardData(all, charts))))
+        }
+        show(_state.value.cards[s.id]?.second?.charts.orEmpty())
+        if (all.isEmpty()) return
+        val charts = shown.filter { it.kind == CardKind.CHART }.map { it.entities.first() to it.hours }.distinct()
+        if (charts.isNotEmpty()) {
+            show(charts.map { c -> viewModelScope.async { c to apiCall { client.history(c.first, c.second) }.getOrDefault(emptyList()) } }.awaitAll().toMap())
+        }
     }
 
     fun control(server: ServerConfig, call: HomeAssistantClient.() -> Unit) {

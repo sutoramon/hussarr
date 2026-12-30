@@ -20,7 +20,7 @@ class BackupTest {
     fun `backup round trip`() {
         val file = Backup.write(servers, "correct horse")
         assertFalse(file.contains("topsecret"))
-        assertEquals(servers.map { it.copy(id = 0) }, Backup.read(file, "correct horse"))
+        assertEquals(servers.map { it.copy(id = 0) }, Backup.read(file, "correct horse").map { it.server })
         assertThrows(Backup.WrongPassword::class.java) { Backup.read(file, "wrong") }
         assertThrows(Backup.NotABackup::class.java) { Backup.read("""{"a":1}""", "x") }
         assertThrows(Backup.NotABackup::class.java) { Backup.read("hello", "x") }

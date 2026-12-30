@@ -37,6 +37,9 @@ object DemoServer : Interceptor {
     @Volatile
     var media: DemoPictures? = null
 
+    /** Rooms and devices, which real servers tell over another connection. */
+    internal fun places() = DemoSmartHome.places()
+
     fun servers(): List<ServerConfig> = listOf(
         ServerType.SONARR, ServerType.RADARR, ServerType.QBITTORRENT, ServerType.PROWLARR,
         ServerType.IMMICH, ServerType.PAPERLESS, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
