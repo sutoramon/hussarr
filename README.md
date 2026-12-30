@@ -12,7 +12,7 @@
 Check why a download stalled, turn off a light or scan a receipt into Paperless-ngx.
 Hussarr connects directly to the services you run at home. No Hussarr account, ads or tracking.
 
-**Trying Hussarr?** [Download the signed beta APK](https://github.com/sutoramon/hussarr/releases/download/v0.13.1-beta.1/Hussarr-0.13.1-beta.1.apk) ([release notes and SHA-256](https://github.com/sutoramon/hussarr/releases/tag/v0.13.1-beta.1)) or [build a debug APK](#building).
+**Trying Hussarr?** [Download the signed beta APK](https://github.com/sutoramon/hussarr/releases/download/v0.13.2-beta.1/Hussarr-0.13.2-beta.1.apk) ([release notes and SHA-256](https://github.com/sutoramon/hussarr/releases/tag/v0.13.2-beta.1)) or [build a debug APK](#building).
 Choose **Try the demo** at startup to explore with sample data before connecting a server.
 
 <p>
