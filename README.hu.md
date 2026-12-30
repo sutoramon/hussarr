@@ -1,5 +1,7 @@
 # Hussarr
 
+[A projekt támogatása a Ko-fin](https://ko-fi.com/sramondev) · [Biztonsági hibák](SECURITY.md) · [Weboldal](site/README.md)
+
 A név a huszár angol nevéből (*hussar*) és az *arr* végződésből áll össze.
 
 Szabad, nyílt forrású Android-app az otthoni szervered szolgáltatásaihoz. *([In English](README.md))*

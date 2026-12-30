@@ -1,0 +1,5 @@
+DirectoryIndex index.html
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^(www\.)?hussarr\.com$ [NC,OR]
+RewriteCond %{HTTP_HOST} ^www\.hussarr\.app$ [NC]
+RewriteRule ^ https://hussarr.app%{REQUEST_URI} [R=301,L]

@@ -102,6 +102,10 @@ keyPassword=…
 - `widget/`: the home screen widgets
 - `ui/`: one package per screen, each a view model with a stateless Compose screen
 
+## Project links
+
+[Support Hussarr on Ko-fi](https://ko-fi.com/sramondev) · [Report a security issue](SECURITY.md) · [Build the website](site/README.md)
+
 ## Contributing
 
 Bug reports and pull requests are welcome. Add a test when you change a client. To translate the app, copy
