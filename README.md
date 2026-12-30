@@ -1,8 +1,19 @@
-<img src="docs/icon.png" width="96" alt="">
+[![Hussarr](docs/banner.svg)](https://hussarr.app/)
 
-# Hussarr
+[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
+[![Version 0.12.0](https://img.shields.io/badge/version-0.12.0-ff8a39)](CHANGELOG.md)
+[![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/sramondev)
 
-A free, open-source Android app for the services in your homelab. *([Magyarul](README.hu.md))*
+[Website](https://hussarr.app/) · [Magyar](README.hu.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+# Hussarr for Android
+
+Check why a download stalled, turn off a light or scan a receipt into Paperless-ngx.
+Hussarr connects directly to the services you run at home. No Hussarr account, ads or tracking.
+
+**Trying Hussarr?** [Ask about beta access](https://hussarr.app/#get) or [build a debug APK](#building).
+Choose **Try the demo** at startup to explore with sample data before connecting a server.
 
 <p>
 <img src="docs/dashboard.png" width="16%" alt="Dashboard">
@@ -12,6 +23,8 @@ A free, open-source Android app for the services in your homelab. *([Magyarul](R
 <img src="docs/downloads.png" width="16%" alt="Downloads">
 <img src="docs/unraid.png" width="16%" alt="Unraid">
 </p>
+
+## Supported services
 
 | Service | What you can do |
 | --- | --- |
@@ -33,10 +46,7 @@ Also: one search over all of them, sharing files and links into the app, notific
 Settings tile for downloads, Wake-on-LAN, a second address per server for when you are away, app lock,
 light and dark theme, and encrypted backup of your servers.
 
-No server at hand? "Try the demo" on the first page fills the app with invented data; nothing leaves the phone.
-
-Requires Android 8.0 or later. No accounts, ads or tracking: the app talks to your own servers, and
-loads artwork from the addresses Sonarr and Radarr supply and, for Seerr requests, from TMDB.
+Requires Android 8.0 or later. Artwork can load from external addresses supplied by your services, including TMDB.
 
 ## Security
 
@@ -102,15 +112,10 @@ keyPassword=…
 - `widget/`: the home screen widgets
 - `ui/`: one package per screen, each a view model with a stateless Compose screen
 
-## Project links
-
-[Support Hussarr on Ko-fi](https://ko-fi.com/sramondev) · [Report a security issue](SECURITY.md) · [Build the website](site/README.md)
-
 ## Contributing
 
-Bug reports and pull requests are welcome. Add a test when you change a client. To translate the app, copy
-`app/src/main/res/values/strings.xml` to `values-<language>/` and add the language to `LanguageChoice` in
-`data/AppSettings.kt`. The app is English until the user picks another language in Settings.
+See the [contribution guide](CONTRIBUTING.md), [community standards](CODE_OF_CONDUCT.md)
+and [website build instructions](site/README.md).
 
 ## License
 

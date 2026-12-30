@@ -19,15 +19,24 @@ with sync_playwright() as playwright:
             assert page.locator('a[href="https://ko-fi.com/sramondev"]').count() == 1
             for link in page.locator('a[href^="#"]').all():
                 assert page.locator(link.get_attribute('href')).count() == 1
-            for button in page.locator('button').all():
+            buttons = page.locator('.choices button')
+            assert buttons.count() == 6
+            for index, button in enumerate(buttons.all()):
                 button.click()
                 assert button.get_attribute('aria-pressed') == 'true'
-                page.wait_for_function('document.querySelector("#screen").naturalWidth === 540')
+                expected = button.get_attribute('data-shot') + '.png'
+                page.wait_for_function("""name => {
+                    const image = document.querySelector('#screen')
+                    return image.complete && image.naturalWidth > 0 &&
+                        image.currentSrc.endsWith('/' + name)
+                }""", arg=expected, timeout=5000)
+                assert page.locator('#captions p').nth(index).is_visible()
                 assert page.locator('#captions p:visible').count() == 1
             for summary in page.locator('summary').all():
                 summary.click()
             assert page.locator('details[open]').count() == 17
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,lang)
+            assert page.locator('.lang').get_attribute('href') == ('../' if lang == 'hu' else 'hu/')
             assert not errors, errors
             page.close()
     browser.close()

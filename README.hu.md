@@ -1,10 +1,30 @@
-# Hussarr
+[![Hussarr](docs/banner.svg)](https://hussarr.app/)
 
-[A projekt támogatása a Ko-fin](https://ko-fi.com/sramondev) · [Biztonsági hibák](SECURITY.md) · [Weboldal](site/README.md)
+[![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
+[![Version 0.12.0](https://img.shields.io/badge/version-0.12.0-ff8a39)](CHANGELOG.md)
+[![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/sramondev)
 
-A név a huszár angol nevéből (*hussar*) és az *arr* végződésből áll össze.
+[Weboldal](https://hussarr.app/hu/) · [English](README.md) · [Fejlesztési terv](ROADMAP.md) · [Közreműködés](CONTRIBUTING.md) · [Biztonság](SECURITY.md)
 
-Szabad, nyílt forrású Android-app az otthoni szervered szolgáltatásaihoz. *([In English](README.md))*
+# Hussarr Androidra
+
+Nézd meg, miért akadt el egy letöltés, kapcsold le a lámpát, vagy szkennelj be egy számlát a Paperless-ngx-be.
+A Hussarr közvetlenül az otthoni szolgáltatásaidhoz kapcsolódik. Ingyenes, reklámmentes és nem követi a használatodat.
+
+[A bétatesztről itt érdeklődhetsz](https://hussarr.app/hu/#get). Ha magad fordítanád az appot,
+kövesd az [angol útmutatót](README.md#building). Első indításkor a **Demó kipróbálása** lehetőséggel szerver nélkül is körülnézhetsz.
+
+<p>
+<img src="docs/dashboard.png" width="16%" alt="Kezdőlap">
+<img src="docs/library.png" width="16%" alt="Könyvtár">
+<img src="docs/movie.png" width="16%" alt="Film adatlapja">
+<img src="docs/photos.png" width="16%" alt="Fotók">
+<img src="docs/downloads.png" width="16%" alt="Letöltések">
+<img src="docs/unraid.png" width="16%" alt="Unraid">
+</p>
+
+## Támogatott szolgáltatások
 
 - **Sonarr, Radarr:** könyvtár, hozzáadás, epizódok, kiadások, figyelés, várólista, előzmények
 - **Lidarr:** előadók és albumok, hiányzók keresése, hozzáadás
@@ -22,9 +42,9 @@ Szabad, nyílt forrású Android-app az otthoni szervered szolgáltatásaihoz. *
 
 Közös keresés mindenben, fájlok és linkek megosztása az appba, értesítések, három widget, gyorscsempe, Wake-on-LAN, második cím szerverenként, alkalmazászár, világos és sötét téma, titkosított mentés.
 
-Szerver nélkül is kipróbálható: a kezdőlapon a **Demó kipróbálása** kitalált adatokkal tölti fel az appot.
+## Első lépések
 
-Android 8.0 vagy újabb kell hozzá. Nincs benne regisztráció, reklám vagy követés.
+Android 8.0 vagy újabb szükséges. A borítóképek külső szolgáltatótól, például a TMDB-ről érkezhetnek.
 
 Az API-kulcsok és jelszavak titkosítva tárolódnak. Saját aláírású tanúsítványnál a szerver szerkesztésekor a
 **Teszt** gombbal nézheted meg és fogadhatod el a tanúsítványt.
@@ -33,4 +53,4 @@ Adatvédelem: [PRIVACY.md](PRIVACY.md).
 
 Az app alapból angol; a magyar a **Settings › Language** alatt választható.
 
-A fordítás, a közreműködés és a kód leírása az [angol README](README.md)-ben van. Licenc: [GPL-3.0](LICENSE).
+A Hussarr név az angol *hussar* (huszár) szóból és az *arr* végződésből ered. Licenc: [GPL-3.0](LICENSE).

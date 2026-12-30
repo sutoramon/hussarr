@@ -7,7 +7,7 @@ python3 site/build.py
 python3 -m http.server 8127 --bind 127.0.0.1 --directory site/dist
 ```
 
-Open http://127.0.0.1:8127/ and /hu/. The host only serves static files.
+Open http://127.0.0.1:8127/ and /hu/. The host only serves static files. Run `python3 site/check.py` after building to check local links and version badges.
 For UI checks and social exports install Playwright in a development environment
 and set CHROMIUM to a Chromium executable if it is not on PATH.
 
@@ -29,7 +29,7 @@ python3 site/brand.py
 1. Confirm the document root of hussarr.app in cPanel Domains. Back it up including hidden files.
    Keep unrelated domains and email records intact. Map hussarr.com and both www aliases to that root or configure equivalent redirects.
 2. Check valid certificates for all four names before changing redirects. Enable HTTPS for hussarr.app.
-3. Stage only the contents of a fresh dist directory. Review any existing .htaccess before merging the canonical redirect rules.
+3. Stage only the contents of a fresh dist directory. Review any existing .htaccess before merging the canonical redirect rules. Preserve certificate validation paths.
    Never upload repository credentials, the source checkout or the debug APK.
 4. Verify HTTPS, / and /hu/, images, robots.txt, sitemap.xml, mail links and Ko-fi. Check that
    https://hussarr.com/hu/?test=1 redirects permanently to https://hussarr.app/hu/?test=1.
