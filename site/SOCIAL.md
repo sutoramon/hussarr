@@ -8,7 +8,7 @@ Never imply that a service vendor endorses Hussarr.
 Display name — Hussarr
 Preferred handle — HussarrApp (hussarrapp.bsky.social on Bluesky)
 Website after launch — https://hussarr.app
-Support — https://ko-fi.com/sramondev
+Support — https://ko-fi.com/hussarr
 
 ## Reddit
 

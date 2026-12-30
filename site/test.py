@@ -16,7 +16,7 @@ with sync_playwright() as playwright:
             assert page.locator('html').get_attribute('lang') == lang
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,lang)
             assert page.locator('#integrations details').count() == 14
-            assert page.locator('a[href="https://ko-fi.com/sramondev"]').count() == 1
+            assert page.locator('a[href="https://ko-fi.com/hussarr"]').count() == 1
             for link in page.locator('a[href^="#"]').all():
                 assert page.locator(link.get_attribute('href')).count() == 1
             buttons = page.locator('.choices button')

@@ -3,7 +3,7 @@
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
 [![Version 0.13.1](https://img.shields.io/badge/version-0.13.1-ff8a39)](CHANGELOG.md)
 [![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/sramondev)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/hussarr)
 
 [Weboldal](https://hussarr.app/hu/) · [English](README.md) · [Fejlesztési terv](ROADMAP.md) · [Közreműködés](CONTRIBUTING.md) · [Biztonság](SECURITY.md)
 
