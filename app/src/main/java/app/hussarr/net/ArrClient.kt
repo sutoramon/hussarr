@@ -140,7 +140,10 @@ data class QueueEntry(
     val messages: List<String>,
     /** Id of the job in the download client. */
     val downloadId: String = "",
-)
+) {
+    /** What the user calls it; the name of the release if the server could not tell. */
+    val name: String get() = media.ifBlank { title }
+}
 
 data class ArrEpisode(
     val seriesTitle: String,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2
+
+- The alert on the home page names what is stuck in the queue of Sonarr, Radarr or Lidarr, and why. It used to give only a
+  number, which could also have meant a stalled or stopped download.
+- New screenshots that match each other.
+
 ## 0.13.1
 
 - The temperature of a room no longer includes that of the inside of devices. It is the sensor set for the room in

@@ -174,7 +174,7 @@
     <string name="not_aired">Még nem ment le</string>
     <string name="more_for_episode">%1$d. epizód további műveletei</string>
     <string name="queue">Várólista</string>
-    <string name="queue_problem">Beavatkozást igényel</string>
+    <string name="queue_problem">Elakadt</string>
     <string name="queue_importing">Importálás</string>
     <string name="queue_unknown">Nem azonosított</string>
     <string name="queue_empty">Üres a várólista</string>
@@ -222,7 +222,7 @@
     <string name="notify_denied">Engedélyezd a Hussarr értesítéseit a telefon beállításaiban</string>
     <string name="notify_finished_one">Letöltés kész</string>
     <string name="notify_failed_one">Sikertelen letöltés</string>
-    <string name="notify_stuck">Egy letöltés beavatkozást igényel</string>
+    <string name="notify_stuck">Elakadt a várólistán</string>
     <string name="notify_down">Nem érhető el: %1$s</string>
     <string name="notify_down_body">Egymás után kétszer nem válaszolt.</string>
     <string name="notify_up">Újra elérhető: %1$s</string>
@@ -268,8 +268,8 @@
         <item quantity="other">%d lejátszás</item>
     </plurals>
     <plurals name="downloads_stuck">
-        <item quantity="one">%d letöltés beavatkozást igényel</item>
-        <item quantity="other">%d letöltés beavatkozást igényel</item>
+        <item quantity="one">%d elem elakadt a várólistán</item>
+        <item quantity="other">%d elem elakadt a várólistán</item>
     </plurals>
     <plurals name="notify_finished">
         <item quantity="one">%d letöltés elkészült</item>
@@ -968,4 +968,5 @@
     <string name="room_thermometer">A szoba hőmérője</string>
     <string name="room_thermometer_body">Az automatikus a Home Assistantban beállítottat veszi, majd azokat, amelyek páratartalmat is mérnek.</string>
     <string name="devices_here">%1$d eszköz</string>
+    <string name="and_more">És még %1$d</string>
 </resources>

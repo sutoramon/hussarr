@@ -66,6 +66,7 @@ import app.hussarr.net.PhoneNetwork
 import app.hussarr.net.Photo
 import app.hussarr.net.PhotoSize
 import app.hussarr.net.PlayingSession
+import app.hussarr.net.QueueEntry
 import app.hussarr.net.ServiceInfo
 import app.hussarr.net.UnraidLoad
 import app.hussarr.net.UnraidStorage
@@ -210,7 +211,7 @@ fun DashboardContent(
                 if (state.isDemo) item("demo") { DemoNote(onEndDemo) }
                 val lost = state.unreachable
                 if (lost.size > 1) item("unreachable") { Unreachable(lost, onRefresh, onDiagnose) }
-                if (state.problemCount > 0) item("problems") { Problems(state.problemCount, onOpenQueue) }
+                if (state.stuck.isNotEmpty()) item("problems") { Stuck(state.stuck, onOpenQueue) }
                 val open = { r: RecentItem -> onOpenItem(OpenRequest(r.server.serverType, r.server.id, r.item.id)) }
                 val hero = if (layout.shows(HomeSection.NEWEST)) state.recent.firstOrNull { it.item.fanart.isNotBlank() } else null
                 layout.sections.forEach { section ->
@@ -469,17 +470,33 @@ private fun Unreachable(servers: List<ServerConfig>, onRetry: () -> Unit, onDiag
     }
 }
 
+/** Says what is stuck and why, so that nobody has to look for it. */
 @Composable
-private fun Problems(count: Int, onClick: () -> Unit) {
+private fun Stuck(entries: List<QueueEntry>, onClick: () -> Unit) {
     Surface(onClick, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             AppIcon(R.drawable.ic_error, null)
             Spacer(Modifier.width(12.dp))
-            Text(pluralStringResource(R.plurals.downloads_stuck, count, count), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.show), style = MaterialTheme.typography.labelLarge)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row {
+                    Text(pluralStringResource(R.plurals.downloads_stuck, entries.size, entries.size), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.show), style = MaterialTheme.typography.labelLarge)
+                }
+                entries.take(MOST_STUCK).forEach { e ->
+                    Column {
+                        Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        e.messages.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+                val left = entries.size - MOST_STUCK
+                if (left > 0) Text(stringResource(R.string.and_more, left), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
+
+private const val MOST_STUCK = 2
 
 @Composable
 fun statusText(status: Result<ServiceInfo>?): String {

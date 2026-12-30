@@ -40,6 +40,7 @@ import app.hussarr.net.PhotoCounts
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PlayingSession
 import app.hussarr.net.PlexClient
+import app.hussarr.net.QueueEntry
 import app.hussarr.net.QueueState
 import app.hussarr.net.SeerrClient
 import app.hussarr.net.ServiceInfo
@@ -89,8 +90,8 @@ data class DashboardUiState(
     val playing: Map<Long, List<PlayingSession>> = emptyMap(),
     val photos: Map<Long, PhotoCounts> = emptyMap(),
     val documents: Map<Long, PaperStats> = emptyMap(),
-    /** Downloads that are stuck in Sonarr or Radarr. */
-    val problems: Map<Long, Int> = emptyMap(),
+    /** What is stuck in the queues of Sonarr, Radarr and Lidarr. */
+    val problems: Map<Long, List<QueueEntry>> = emptyMap(),
     /** Requests or missing subtitles waiting for the user. */
     val waiting: Map<Long, Int> = emptyMap(),
     val storage: Map<Long, UnraidStorage> = emptyMap(),
@@ -122,7 +123,7 @@ data class DashboardUiState(
         get() = servers.orEmpty().filter { it.id !in trying && status[it.id]?.exceptionOrNull().isPassing }
 
     val nowPlaying: List<PlayingSession> get() = playing.values.flatten()
-    val problemCount: Int get() = problems.values.sum()
+    val stuck: List<QueueEntry> get() = problems.values.flatten().sortedBy { it.name.lowercase() }
 
     companion object {
         const val RECENT = 12
@@ -310,8 +311,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 launch {
-                    load { client.queue().count { it.state == QueueState.PROBLEM } }.onSuccess { count ->
-                        update { it.copy(problems = it.problems + (s.id to count)) }
+                    load { client.queue().filter { it.state == QueueState.PROBLEM } }.onSuccess { list ->
+                        update { it.copy(problems = it.problems + (s.id to list)) }
                     }
                 }
                 if (s.serverType == ServerType.SONARR) {
@@ -362,8 +363,8 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                     launch { load { client.load() }.onSuccess { load -> update { it.copy(loads = it.loads + (s.id to load)) } } }
                 }
             }
-            ServerType.LIDARR -> load { ArrClient(s).queue().count { it.state == QueueState.PROBLEM } }.onSuccess { count ->
-                update { it.copy(problems = it.problems + (s.id to count)) }
+            ServerType.LIDARR -> load { ArrClient(s).queue().filter { it.state == QueueState.PROBLEM } }.onSuccess { list ->
+                update { it.copy(problems = it.problems + (s.id to list)) }
             }
             // The state of a lamp from some time ago is of no use.
             ServerType.HOME_ASSISTANT -> if (!kept && settings.value.home.shows(HomeSection.SMART_HOME)) loadDevices(s)

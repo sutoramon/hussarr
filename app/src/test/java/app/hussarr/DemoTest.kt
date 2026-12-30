@@ -37,6 +37,7 @@ import app.hussarr.net.SeerrClient
 import app.hussarr.net.UnraidClient
 import app.hussarr.net.VmAction
 import app.hussarr.net.probe
+import app.hussarr.ui.dashboard.DashboardUiState
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -301,5 +302,13 @@ class DemoTest {
         assertTrue(dns.status().run { !enabled && resumesIn!! in 290..300 && topBlocked.isNotEmpty() })
         dns.setEnabled(true)
         assertTrue(dns.status().enabled)
+    }
+
+    @Test
+    fun `the alert names what the queue shows as stuck`() {
+        val stuck = DemoServer.servers().filter { it.serverType in ArrClient.TYPES }.flatMap { ArrClient(it).queue() }.filter { it.state == QueueState.PROBLEM }
+        val state = DashboardUiState(problems = mapOf(1L to stuck, 2L to listOf(stuck.first().copy(media = "", title = "A.Release.Name"))))
+        assertEquals(listOf("A.Release.Name", stuck.single().media), state.stuck.map { it.name })
+        assertTrue(state.stuck.all { it.messages.isNotEmpty() })
     }
 }

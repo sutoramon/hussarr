@@ -1,0 +1,2 @@
+• A kezdőlap megnevezi a várólistán elakadt letöltéseket, az okukkal együtt
+• A 0.13 újdonságai: saját kártyalapok az okosotthonhoz, widget működő gombokkal, Plex

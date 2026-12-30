@@ -112,7 +112,7 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                         },
                         managedIds = (history.map { it.downloadId } + queue.map { it.downloadId }).filter { it.isNotBlank() }.toSet(),
                         stuck = queue.filter { it.state == QueueState.PROBLEM }.map {
-                            Stuck("${s.id}/${it.id}", it.media.ifBlank { it.title }, it.messages.firstOrNull().orEmpty())
+                            Stuck("${s.id}/${it.id}", it.name, it.messages.firstOrNull().orEmpty())
                         },
                     )
                 }

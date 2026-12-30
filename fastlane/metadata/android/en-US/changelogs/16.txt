@@ -1,0 +1,2 @@
+• The home page names the downloads that are stuck in the queue, and why
+• New in 0.13: your own pages of cards for the smart home, a widget with working buttons, Plex
