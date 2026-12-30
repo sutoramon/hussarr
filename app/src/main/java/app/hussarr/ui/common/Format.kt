@@ -2,6 +2,7 @@ package app.hussarr.ui.common
 
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import app.hussarr.R
 import java.time.Instant
@@ -54,9 +55,12 @@ fun dayLabel(date: LocalDate, today: LocalDate = LocalDate.now()): String =
     when (ChronoUnit.DAYS.between(today, date)) {
         0L -> stringResource(R.string.today)
         1L -> stringResource(R.string.tomorrow)
-        else -> date.format(DateTimeFormatter.ofPattern("EEEE", Locale.getDefault()))
-            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+        else -> weekdayLabel(date, LocalConfiguration.current.locales[0])
     }
+
+internal fun weekdayLabel(date: LocalDate, locale: Locale): String =
+    date.format(DateTimeFormatter.ofPattern("EEEE", locale))
+        .replaceFirstChar { it.titlecase(locale) }
 
 /** qBittorrent reports 8640000 seconds for "never". */
 @Composable
