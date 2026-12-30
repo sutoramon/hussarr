@@ -1,12 +1,12 @@
 Hussarr brings the services on your home server together in one fast, clear app. It is a remote control for software you already run; it does not contain or provide any media itself.
 
-LIBRARY (Sonarr, Radarr)
-• Browse, filter and add TV shows and movies
+LIBRARY (Sonarr, Radarr, Lidarr)
+• Browse, filter and add TV shows, movies and music
 • Ratings, cast, episodes, file details and history
 • Upcoming episodes on the dashboard and in a home screen widget
 
 DOWNLOADS (qBittorrent, SABnzbd)
-• Follow, stop, resume and delete downloads
+• Add, follow, stop and delete downloads, set speed limits and categories
 • See why something in the queue is stuck
 
 PHOTOS (Immich)
@@ -14,20 +14,32 @@ PHOTOS (Immich)
 • Search by content, and filters for place, period, camera and more
 • Five layouts, zoom, slideshow and video playback
 • Manage favorites, albums, details and people, upload from the phone
+• Share photos and albums with a link that can expire
 • Deleted photos go to the trash; nothing is saved to your phone
 
 DOCUMENTS (Paperless-ngx)
 • Search titles and contents, filter by correspondent, type and tag
-• Read the PDFs in the app and upload new documents
+• Read the PDFs in the app, upload documents or scan them with the camera
+• Change title, date, correspondent, type and tags
+
+SMART HOME (Home Assistant)
+• Lights, switches, covers, climate, scenes and sensors by room
+• Favorites on the home page
+
+NETWORK (AdGuard Home, Pi-hole, Uptime Kuma)
+• See what is blocked, and pause the blocking for a while
+• See which services are up and which are down
 
 SERVER (Unraid 7)
 • Processor, memory, network, temperature, disks, shares and UPS
 • Start, stop and update containers, control virtual machines
 
 AND MORE
-• A home page you arrange yourself
+• One search for movies, shows, music, documents, photos and devices
+• A home page you arrange yourself, three widgets, a Quick Settings tile
 • Prowlarr, Jackett, Bazarr, Seerr, Emby and Jellyfin
-• Notifications for finished and failed downloads
+• Notifications for downloads, servers and their warnings
+• Share files and links into the app, Wake-on-LAN
 • A second address per server for when you are away
 • App lock, light and dark theme, encrypted backup
 

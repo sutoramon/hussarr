@@ -16,16 +16,21 @@ A free, open-source Android app for the services in your homelab. *([Magyarul](R
 | Service | What you can do |
 | --- | --- |
 | Sonarr, Radarr | Browse, filter and add; episodes, releases, monitoring, queue, history and upcoming episodes |
-| qBittorrent 4.x and 5.x, SABnzbd | Follow, stop, resume, delete and add downloads |
+| Lidarr | Browse artists and albums, search for what is missing, add artists |
+| qBittorrent 4.x and 5.x, SABnzbd | Follow, stop, resume, delete and add downloads; speed limits and categories |
 | Prowlarr, Jackett | Search all indexers and send results to a download client |
 | Seerr (Overseerr, Jellyseerr) | Approve or decline requests |
 | Bazarr | See missing subtitles and search for them |
-| Emby, Jellyfin | See what is playing |
-| Immich 4 | Photos and videos by month, album, person and memory; search and filters, five layouts, storage and background jobs; favorites, archive, albums, details, people, upload and trash |
-| Paperless-ngx 2.20 and 3.x | Browse, search and filter documents, read their PDFs, and upload new ones |
+| Emby, Jellyfin | See what is playing; pause, resume and stop it |
+| Immich 4 | Photos and videos by month, album, person and memory; search and filters, five layouts, storage and background jobs; favorites, archive, albums, details, people, upload, trash and shared links |
+| Paperless-ngx 2.20 and 3.x | Browse, search and filter documents, read their PDFs, edit their details, upload new ones or scan them with the camera |
+| Home Assistant | Lights, switches, covers, climate, media, scenes and sensors by room; favorites on home |
+| Uptime Kuma | See which monitors are up and down (read-only) |
+| AdGuard Home, Pi-hole 6 | Statistics; turn the blocking off for a while |
 | Unraid 7 | Load, disks, shares, UPS and notifications; control containers, virtual machines, parity check and array |
 
-Also: notifications, a home screen widget, a second address per server for when you are away, app lock,
+Also: one search over all of them, sharing files and links into the app, notifications, three home screen widgets, a Quick
+Settings tile for downloads, Wake-on-LAN, a second address per server for when you are away, app lock,
 light and dark theme, and encrypted backup of your servers.
 
 No server at hand? "Try the demo" on the first page fills the app with invented data; nothing leaves the phone.
@@ -46,13 +51,22 @@ actions also need update access to Docker, VMs, array and notifications.
 Immich: to look around, a key needs `asset.read`, `asset.view`, `asset.statistics`, `album.read`, `memory.read`, `person.read`,
 `server.storage` and `server.versionCheck`; administrators can add `server.statistics` and `queue.read`. For changes, add what
 the app may do: `asset.update`, `asset.delete`, `asset.upload`, `album.create`, `album.update`, `album.delete`,
-`albumAsset.create`, `albumAsset.delete`, `person.update`, `person.merge`. It only shows buttons for what the key allows.
+`albumAsset.create`, `albumAsset.delete`, `person.update`, `person.merge`,
+`sharedLink.create`, `sharedLink.read`, `sharedLink.delete`. It only shows buttons for what the key allows.
 Deleting moves photos to the trash of Immich. When that is turned off, Immich would remove them for good, so the app refuses.
 Photos stay in memory and are never written to the phone.
 
 Paperless-ngx: create a user that can view documents, tags, correspondents and document types, and use the API token from
-its profile. To upload, it also needs permission to add documents. The app never changes or deletes one. That user sees documents that are shared with it or have no owner.
-Documents stay in memory and are never written to the phone.
+its profile. To upload, it also needs permission to add documents, and to edit them, permission to change
+them. The app never deletes one. That user sees documents that are shared with it or have no owner.
+Documents stay in memory and are never written to the phone. While you scan, the camera app puts each photo into the app's
+private cache, from where it is deleted as soon as it has been read.
+
+Home Assistant: create a long-lived access token in your profile, under Security. Rooms are only known with an administrator's token.
+
+Uptime Kuma: create an API key under Settings, API Keys. It has no official API for its monitors, so the app reads the metrics page.
+
+AdGuard Home: use the name and password of its web page. Pi-hole: version 6 or later, with its password or, better, an app password.
 
 See the [privacy policy](PRIVACY.md).
 
@@ -85,7 +99,7 @@ keyPassword=…
 - `net/`: one client per service on top of `RestClient`; every failure is an `ApiException`
 - `background/`: the periodic look at the servers; what to report is decided in `Watch.kt`, which is plain Kotlin
 - `demo/`: answers for made-up servers, given inside the HTTP client
-- `widget/`: the home screen widget
+- `widget/`: the home screen widgets
 - `ui/`: one package per screen, each a view model with a stateless Compose screen
 
 ## Contributing

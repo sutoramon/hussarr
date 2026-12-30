@@ -1,0 +1,7 @@
+• Stabilabb: magától újrapróbálkozik, addig az utolsó adatokat mutatja
+• Új: Lidarr, Home Assistant, Uptime Kuma, AdGuard Home, Pi-hole
+• Közös keresés filmekben, sorozatokban, zenében, dokumentumokban és képekben
+• Fájlok és linkek megosztása az appba
+• Dokumentumok beolvasása és szerkesztése, képek megosztása linkkel
+• Sebességkorlát, kategóriák, lejátszás vezérlése
+• Szerverfigyelmeztetések, Wake-on-LAN, gyorscsempe, két widget

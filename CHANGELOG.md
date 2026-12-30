@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.12.0
+
+- Steadier: when a server does not answer, the app tries again by itself, also after the network has changed and when
+  you come back. Meanwhile, home shows the last data and says how old it is, and one message instead of many red tiles.
+- At home, servers are also found while the phone still prefers mobile data over a Wi-Fi that has just connected.
+- Settings, Connections tells for each server whether its name, its address and its key work.
+- New services: Lidarr (artists, albums, search and adding), Home Assistant (devices by room, favorites on home),
+  Uptime Kuma (what is up and down, read-only), AdGuard Home and Pi-hole 6 (statistics, and pausing the blocking).
+- Search everywhere: movies, shows, music, documents, photos and devices from one field on home.
+- Share into Hussarr: photos to Immich, documents to Paperless-ngx, magnet links and torrent or NZB files to downloads.
+- Downloads: speed limits, categories, and adding by link.
+- Paperless-ngx: scan pages with the camera into one PDF; edit title, correspondent, type, tags, date and archive number.
+- Immich: select a whole day or month, and share photos or albums with a link that can expire.
+- Emby and Jellyfin: pause, resume and stop what is playing.
+- Notifications for what Unraid warns about and for monitors that Uptime Kuma sees down.
+- Wake-on-LAN, a Quick Settings tile that stops and resumes downloads, and widgets for servers and downloads.
+
 ## 0.11.0
 
 - Immich can be managed, as far as the API key allows it: favorites, archive, albums, description, date and place,

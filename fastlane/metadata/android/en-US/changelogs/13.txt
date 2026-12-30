@@ -1,0 +1,7 @@
+• Steadier: tries again by itself and shows the last data meanwhile
+• New: Lidarr, Home Assistant, Uptime Kuma, AdGuard Home, Pi-hole
+• One search for movies, shows, music, documents and photos
+• Share files and links into the app
+• Scan and edit documents, share photos with a link
+• Speed limits, categories, playback control
+• Server warnings, Wake-on-LAN, Quick Settings tile, two widgets

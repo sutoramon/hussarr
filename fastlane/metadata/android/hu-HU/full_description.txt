@@ -1,12 +1,12 @@
 A Hussarr egyetlen gyors, átlátható appban fogja össze az otthoni szervered szolgáltatásait. Távirányító azokhoz a programokhoz, amelyeket már futtatsz; médiatartalmat nem tartalmaz és nem kínál.
 
-KÖNYVTÁR (Sonarr, Radarr)
-• Sorozatok és filmek böngészése, szűrése és hozzáadása
+KÖNYVTÁR (Sonarr, Radarr, Lidarr)
+• Sorozatok, filmek és zene böngészése, szűrése és hozzáadása
 • Értékelések, szereplők, epizódok, fájladatok és előzmények
 • Közelgő epizódok a kezdőlapon és widgeten
 
 LETÖLTÉSEK (qBittorrent, SABnzbd)
-• Letöltések követése, leállítása, folytatása és törlése
+• Letöltések hozzáadása, követése, leállítása és törlése, sebességkorlát és kategóriák
 • Látható, miért akadt el valami a várólistán
 
 FOTÓK (Immich)
@@ -14,20 +14,32 @@ FOTÓK (Immich)
 • Keresés tartalom alapján, szűrés helyre, időszakra, fényképezőgépre
 • Ötféle nézet, nagyítás, diavetítés és videólejátszás
 • Kedvencek, albumok, adatok és személyek kezelése, feltöltés a telefonról
+• Képek és albumok megosztása linkkel, amely le is járhat
 • A törölt képek a lomtárba kerülnek; a telefonra semmi nem mentődik
 
 DOKUMENTUMOK (Paperless-ngx)
 • Keresés a címekben és a szövegben, szűrés partnerre, típusra és címkére
-• PDF-ek olvasása az appban, új dokumentumok feltöltése
+• PDF-ek olvasása az appban, dokumentumok feltöltése vagy beolvasása kamerával
+• Cím, dátum, partner, típus és címkék módosítása
+
+OKOSOTTHON (Home Assistant)
+• Lámpák, kapcsolók, árnyékolók, klíma, jelenetek és érzékelők helyiségek szerint
+• Kedvencek a kezdőlapon
+
+HÁLÓZAT (AdGuard Home, Pi-hole, Uptime Kuma)
+• Látható, mi lett kiszűrve, és a szűrés egy időre kikapcsolható
+• Látható, melyik szolgáltatás működik és melyik nem
 
 SZERVER (Unraid 7)
 • Processzor, memória, hálózat, hőmérséklet, lemezek, megosztások és UPS
 • Konténerek indítása, leállítása és frissítése, virtuális gépek vezérlése
 
 ÉS MÉG
-• Kezdőlap, amelyet te rendezel el
+• Közös keresés filmekben, sorozatokban, zenében, dokumentumokban, képekben és eszközökben
+• Kezdőlap, amelyet te rendezel el, három widget, gyorscsempe
 • Prowlarr, Jackett, Bazarr, Seerr, Emby és Jellyfin
-• Értesítés a kész és a hibás letöltésekről
+• Értesítés a letöltésekről, a szerverekről és a figyelmeztetéseikről
+• Fájlok és linkek megosztása az appba, Wake-on-LAN
 • Második cím szerverenként, ha nem vagy otthon
 • Alkalmazászár, világos és sötét téma, titkosított mentés
 
