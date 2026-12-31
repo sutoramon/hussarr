@@ -9,6 +9,7 @@ import app.hussarr.net.ArrClient
 import app.hussarr.net.BazarrClient
 import app.hussarr.net.ContainerAction
 import app.hussarr.net.DnsFilterClient
+import app.hussarr.net.GuestAction
 import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.JobState
@@ -30,6 +31,7 @@ import app.hussarr.net.PhotoSize
 import app.hussarr.net.PhotoSuggestion
 import app.hussarr.net.PhotoUpload
 import app.hussarr.net.ProwlarrClient
+import app.hussarr.net.ProxmoxClient
 import app.hussarr.net.QbClient
 import app.hussarr.net.QueueState
 import app.hussarr.net.RunState
@@ -296,6 +298,13 @@ class DemoTest {
 
         val monitors = KumaClient(server(ServerType.UPTIME_KUMA)).monitors()
         assertEquals(MonitorState.DOWN, monitors.first().state)
+
+        val proxmox = ProxmoxClient(server(ServerType.PROXMOX))
+        val off = proxmox.cluster().guests.first { it.running == false }
+        proxmox.run(off, GuestAction.START)
+        assertEquals(true, proxmox.cluster().guests.first { it.id == off.id }.running)
+        proxmox.run(off, GuestAction.SHUTDOWN)
+        assertEquals(false, proxmox.cluster().guests.first { it.id == off.id }.running)
 
         val dns = DnsFilterClient.of(server(ServerType.ADGUARD))
         dns.setEnabled(false, 300)

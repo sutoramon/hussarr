@@ -91,7 +91,7 @@ private val DiskKind.label: Int
 
 /** Colour of a fill level: disks close to full deserve attention. */
 @Composable
-private fun levelColor(fraction: Float): Color = when {
+internal fun levelColor(fraction: Float): Color = when {
     fraction > 0.95f -> MaterialTheme.colorScheme.error
     fraction > 0.88f -> StatusColors.warning
     else -> MaterialTheme.colorScheme.primary

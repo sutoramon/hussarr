@@ -8,6 +8,7 @@ import app.hussarr.R
 import app.hussarr.background.WatchWorker
 import app.hussarr.data.AppSettings
 import app.hussarr.data.Backup
+import app.hussarr.data.Bookmark
 import app.hussarr.data.CardStore
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerRepository
@@ -49,9 +50,11 @@ data class ServerForm(val draft: ServerConfig, val test: TestState = TestState.I
     val isNew: Boolean get() = draft.id == 0L
     val urlValid: Boolean get() = isValid(draft.baseUrl)
     val altUrlValid: Boolean get() = draft.altUrl.isBlank() || isValid(draft.altUrl)
-    val valid: Boolean get() = urlValid && altUrlValid
+    /** Empty rows are dropped when saving; half of one would be a surprise later. */
+    val headersValid: Boolean get() = draft.headerRows.all { (name, value) -> (name.isBlank() && value.isBlank()) || ServerConfig.isHeader(name.trim(), value.trim()) }
+    val valid: Boolean get() = urlValid && altUrlValid && headersValid
 
-    private fun isValid(url: String) = Http.parseUrl(normalizeUrl(url)) != null
+    private fun isValid(url: String) = Http.parseUrl(normalizeUrl(url, draft.serverType)) != null
 }
 
 data class SettingsUiState(
@@ -64,9 +67,9 @@ data class SettingsUiState(
 )
 
 /** "192.168.1.5:8989" is what people type; the clients need a scheme. */
-fun normalizeUrl(input: String): String {
+fun normalizeUrl(input: String, type: ServerType? = null): String {
     val url = input.trim().trimEnd('/')
-    return if (url.isEmpty() || "://" in url) url else "http://$url"
+    return if (url.isEmpty() || "://" in url) url else if (type == ServerType.PROXMOX) "https://$url" else "http://$url"
 }
 
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
@@ -172,7 +175,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun export(target: Uri, password: String) = file(R.string.backup_failed) {
         val servers = repo.servers.first().filter { !it.isDemo }
-        val text = Backup.write(servers, password, CardStore.get(getApplication()).all.value)
+        val text = Backup.write(servers, password, CardStore.get(getApplication()).all.value, store.settings.value.bookmarks)
         // "wt" truncates, in case an existing longer file was chosen.
         getApplication<Application>().contentResolver.openOutputStream(target, "wt")!!.use { it.write(text.toByteArray()) }
         UiText(R.string.backup_saved)
@@ -181,12 +184,15 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     fun import(source: Uri, password: String) = file(R.string.backup_unreadable) {
         val text = getApplication<Application>().contentResolver.openInputStream(source)!!.use { it.readBytes().decodeToString() }
         val existing = repo.servers.first().map { it.type to it.baseUrl }.toSet()
-        val new = Backup.read(text, password).filter { (it.server.type to it.server.baseUrl) !in existing }
+        val entries = Backup.read(text, password)
+        val new = entries.filter { (it.server.type to it.server.baseUrl) !in existing }
+        val bookmarks = entries.flatMap { it.bookmarks }
+        if (bookmarks.isNotEmpty()) store.update { it.copy(bookmarks = (it.bookmarks + bookmarks).distinctBy(Bookmark::url)) }
         new.forEach { entry ->
             val id = repo.save(entry.server)
             entry.cards?.let { CardStore.get(getApplication()).set(id, it) }
         }
-        if (new.isEmpty()) UiText(R.string.backup_nothing_new) else UiText(R.string.backup_restored, new.size)
+        if (new.isEmpty() && bookmarks.isEmpty()) UiText(R.string.backup_nothing_new) else UiText(R.string.backup_restored, new.size)
     }
 
     private fun file(failure: Int, work: suspend () -> UiText) {
@@ -213,7 +219,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** These document their address with /api, which the clients add by themselves. */
     private fun ServerConfig.address(url: String) =
-        normalizeUrl(url).let { if (serverType in setOf(ServerType.IMMICH, ServerType.PAPERLESS)) it.removeSuffix("/api") else it }
+        normalizeUrl(url, serverType).let { if (serverType in setOf(ServerType.IMMICH, ServerType.PAPERLESS)) it.removeSuffix("/api") else it }
 
     /** Drops the credentials that the chosen type does not use. */
     private fun ServerConfig.ready() = copy(
@@ -223,5 +229,5 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         apiKey = if (serverType.needsApiKey) apiKey.trim() else "",
         username = if (serverType.needsApiKey) "" else username.trim(),
         password = if (serverType.needsApiKey) "" else password,
-    )
+    ).withHeaders(extraHeaders.toList())
 }

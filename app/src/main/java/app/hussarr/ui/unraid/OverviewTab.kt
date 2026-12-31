@@ -216,7 +216,7 @@ private fun SystemPanel(system: UnraidSystem) {
 }
 
 @Composable
-private fun runningFor(since: Instant): String {
+internal fun runningFor(since: Instant): String {
     val time = Duration.between(since, Instant.now())
     return if (time.toDays() > 0) {
         stringResource(R.string.days_hours, time.toDays(), time.toHours() % 24)

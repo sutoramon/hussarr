@@ -20,6 +20,8 @@ import app.hussarr.net.Photo
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PlexClient
 import app.hussarr.net.PlexItem
+import app.hussarr.net.ProxmoxClient
+import app.hussarr.net.ProxmoxGuest
 import app.hussarr.net.apiCall
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -41,6 +43,7 @@ sealed interface Hit {
     data class Document(override val server: ServerConfig, val document: PaperDocument) : Hit
     /** Opens the photo search with the same [text]. */
     data class Picture(override val server: ServerConfig, val photo: Photo, val text: String) : Hit
+    data class Guest(override val server: ServerConfig, val guest: ProxmoxGuest) : Hit
     data class Device(override val server: ServerConfig, val entity: HaEntity) : Hit
 }
 
@@ -112,6 +115,7 @@ class EverywhereViewModel(app: Application) : AndroidViewModel(app) {
                 val known = lists[s]?.let { Result.success(it) } ?: apiCall {
                     when (s.serverType) {
                         ServerType.LIDARR -> MusicClient(s).artists().map { Hit.Music(s, it) }
+                        ServerType.PROXMOX -> ProxmoxClient(s).cluster().guests.map { Hit.Guest(s, it) }
                         ServerType.HOME_ASSISTANT -> HomeAssistantClient(s).entities().map { Hit.Device(s, it) }
                         else -> ArrClient(s).list().map { Hit.Title(s, it) }
                     }
@@ -125,6 +129,7 @@ class EverywhereViewModel(app: Application) : AndroidViewModel(app) {
         get() = when (this) {
             is Hit.Title -> "${item.title} ${item.about.originalTitle}"
             is Hit.Music -> artist.name
+            is Hit.Guest -> "${guest.name} ${guest.number}"
             is Hit.Device -> "${entity.name} ${entity.area}"
             else -> ""
         }
@@ -133,6 +138,7 @@ class EverywhereViewModel(app: Application) : AndroidViewModel(app) {
         const val MOST = 12
         val TYPES = setOf(
             ServerType.SONARR, ServerType.RADARR, ServerType.LIDARR, ServerType.PAPERLESS, ServerType.IMMICH, ServerType.HOME_ASSISTANT, ServerType.PLEX,
+            ServerType.PROXMOX,
         )
     }
 }

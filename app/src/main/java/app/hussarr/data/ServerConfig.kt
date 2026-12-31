@@ -20,6 +20,11 @@ data class ServerConfig(
     /** Second address of the same server, for example over a VPN; empty when there is none. */
     @ColumnInfo(defaultValue = "") val altUrl: String = "",
     @ColumnInfo(defaultValue = "") val altCertFingerprint: String = "",
+    /**
+     * Headers that a gateway in front of the server asks for, one "Name: value" on each line.
+     * Encrypted at rest, see [ServerRepository].
+     */
+    @ColumnInfo(defaultValue = "") val headers: String = "",
 ) {
     val serverType: ServerType
         get() = runCatching { ServerType.valueOf(type) }.getOrDefault(ServerType.SONARR)
@@ -37,11 +42,28 @@ data class ServerConfig(
             Address(altUrl, altCertFingerprint).takeIf { altUrl.isNotBlank() },
         )
 
+    /** Only those that can be sent; what belongs to the connection itself is not for the user to set. */
+    val extraHeaders: Map<String, String>
+        get() = headerRows.map { it.first.trim() to it.second.trim() }.filter { isHeader(it.first, it.second) }.toMap()
+
+    /** As they are being edited, also half finished. */
+    val headerRows: List<Pair<String, String>>
+        get() = if (headers.isEmpty()) emptyList() else headers.split('\n').map { it.substringBefore(':') to it.substringAfter(':', "").removePrefix(" ") }
+
+    fun withHeaders(rows: List<Pair<String, String>>) = copy(
+        headers = rows.joinToString("\n") { (name, value) -> "${name.filter { it != ':' && it != '\n' }}: ${value.filter { it != '\n' && it != '\r' }}" },
+    )
+
     data class Address(val url: String, val certFingerprint: String)
 
     companion object {
         /** Names below .invalid never exist, so nothing could be sent there by mistake. */
         const val DEMO_URL = "https://demo.invalid/"
+
+        private val OWN = setOf("host", "connection", "content-length", "content-type", "transfer-encoding", "upgrade")
+
+        fun isHeader(name: String, value: String) =
+            name.isNotEmpty() && name.all { it in '!'..'~' && it !in "()<>@,;:\\\"/[]?={}" } && name.lowercase() !in OWN && value.isNotEmpty() && value.all { it in ' '..'~' }
     }
 
     /** Keeps credentials out of logs and crash reports. */

@@ -309,7 +309,7 @@ class ImmichClient(private val server: ServerConfig) {
         val base = Http.parseUrl(address.url) ?: throw ApiException.InvalidUrl()
         return VideoSource(
             base.newBuilder().addPathSegments("api/assets/$id/video/playback").build().toString(),
-            mapOf("x-api-key" to server.apiKey.trim()),
+            server.extraHeaders + ("x-api-key" to server.apiKey.trim()),
             Http.clientFor(address.certFingerprint),
         )
     }

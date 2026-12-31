@@ -112,7 +112,7 @@ class HaSocket(private val server: ServerConfig) {
                 close(ApiException.Unreachable(IOException(reason)))
             }
         }
-        val socket = client.newWebSocket(Request.Builder().url(url).build(), listener)
+        val socket = client.newWebSocket(Request.Builder().url(url).apply { server.extraHeaders.forEach { (k, v) -> header(k, v) } }.build(), listener)
         awaitClose { socket.cancel() }
     }.buffer(Channel.UNLIMITED)
 }

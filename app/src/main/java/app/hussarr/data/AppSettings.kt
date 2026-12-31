@@ -25,6 +25,7 @@ data class AppSettings(
     val language: LanguageChoice = LanguageChoice.ENGLISH,
     val home: HomeLayout = HomeLayout(),
     val wake: List<WakeDevice> = emptyList(),
+    val bookmarks: List<Bookmark> = emptyList(),
 ) {
     val notifies: Boolean get() = notifyFinished || notifyProblems || notifyServers || notifyUnraid
 }
@@ -45,6 +46,7 @@ class SettingsStore private constructor(context: Context) {
             .putBoolean("notifyServers", next.notifyServers)
             .putBoolean("notifyUnraid", next.notifyUnraid)
             .putString("wake", WakeDevice.encode(next.wake))
+            .putString("bookmarks", Bookmark.encode(next.bookmarks))
             .putString("photoLayout", next.photoLayout.name)
             .putBoolean("photosByDay", next.photosByDay)
             .putString("language", next.language.name)
@@ -61,6 +63,7 @@ class SettingsStore private constructor(context: Context) {
         notifyServers = prefs.getBoolean("notifyServers", false),
         notifyUnraid = prefs.getBoolean("notifyUnraid", false),
         wake = WakeDevice.decode(prefs.getString("wake", null)),
+        bookmarks = Bookmark.decode(prefs.getString("bookmarks", null)),
         photoLayout = runCatching { PhotoLayout.valueOf(prefs.getString("photoLayout", "")!!) }.getOrDefault(PhotoLayout.MEDIUM),
         photosByDay = prefs.getBoolean("photosByDay", false),
         language = language(prefs),

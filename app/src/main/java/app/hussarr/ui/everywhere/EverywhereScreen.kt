@@ -55,6 +55,8 @@ import app.hussarr.ui.common.formatDate
 import app.hussarr.ui.photos.photoLabel
 import app.hussarr.ui.plex.facts
 import app.hussarr.ui.plex.image
+import app.hussarr.ui.proxmox.icon
+import app.hussarr.ui.proxmox.kind
 import app.hussarr.ui.smarthome.stateText
 import coil.compose.AsyncImage
 
@@ -121,6 +123,7 @@ private fun Results(state: EverywhereUiState, onOpen: (Hit) -> Unit) {
             }
         }
         section(R.string.nav_smart_home, state.hits.filterIsInstance<Hit.Device>())
+        section(R.string.nav_proxmox, state.hits.filterIsInstance<Hit.Guest>())
         items(state.failed) { s -> ErrorBanner(stringResource(R.string.search_failed_at, s.displayName), side.padding(top = 8.dp)) }
     }
 }
@@ -133,6 +136,7 @@ private fun HitRow(hit: Hit, onClick: () -> Unit) {
         is Hit.Plex -> hit.item.title to hit.item.facts()
         is Hit.Document -> hit.document.title.ifBlank { stringResource(R.string.no_title) } to hit.document.created?.let(::formatDate).orEmpty()
         is Hit.Device -> hit.entity.name to listOf(hit.entity.area, stateText(hit.entity)).filter { it.isNotBlank() }.joinToString(" · ")
+        is Hit.Guest -> hit.guest.name to hit.guest.kind()
         is Hit.Picture -> return
     }
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -144,7 +148,7 @@ private fun HitRow(hit: Hit, onClick: () -> Unit) {
                 PaperThumbnail(hit.server, hit.document.id), null,
                 Modifier.size(44.dp, 58.dp).clip(MaterialTheme.shapes.extraSmall).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentScale = ContentScale.Crop,
             )
-            else -> Box(Modifier.size(44.dp), Alignment.Center) { AppIcon(R.drawable.ic_lightbulb, null, tint = MaterialTheme.colorScheme.primary) }
+            else -> Box(Modifier.size(44.dp), Alignment.Center) { AppIcon(if (hit is Hit.Guest) hit.guest.icon else R.drawable.ic_lightbulb, null, tint = MaterialTheme.colorScheme.primary) }
         }
         Spacer(Modifier.width(14.dp))
         Column {

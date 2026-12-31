@@ -38,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
 import app.hussarr.Shared
 import app.hussarr.data.ServerType
+import app.hussarr.ui.bookmarks.BookmarksScreen
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.dashboard.DashboardScreen
 import app.hussarr.ui.dns.DnsScreen
@@ -50,6 +51,7 @@ import app.hussarr.ui.monitors.MonitorsScreen
 import app.hussarr.ui.music.MusicScreen
 import app.hussarr.ui.photos.PhotosScreen
 import app.hussarr.ui.plex.PlexScreen
+import app.hussarr.ui.proxmox.ProxmoxScreen
 import app.hussarr.ui.requests.RequestsScreen
 import app.hussarr.ui.search.SearchScreen
 import app.hussarr.ui.settings.SettingsScreen
@@ -71,10 +73,12 @@ enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, va
     DOCUMENTS(R.string.nav_documents, R.drawable.ic_description, ServerType.PAPERLESS),
     SMART_HOME(R.string.nav_smart_home, R.drawable.ic_lightbulb, ServerType.HOME_ASSISTANT),
     UNRAID(R.string.nav_unraid, R.drawable.ic_storage, ServerType.UNRAID),
+    PROXMOX(R.string.nav_proxmox, R.drawable.ic_computer, ServerType.PROXMOX),
     MONITORS(R.string.nav_monitors, R.drawable.ic_monitoring, ServerType.UPTIME_KUMA),
     DNS(R.string.nav_dns, R.drawable.ic_shield, ServerType.ADGUARD, ServerType.PIHOLE),
     REQUESTS(R.string.nav_requests, R.drawable.ic_playlist_add, ServerType.SEERR),
     SUBTITLES(R.string.nav_subtitles, R.drawable.ic_subtitles, ServerType.BAZARR),
+    BOOKMARKS(R.string.nav_bookmarks, R.drawable.ic_bookmark),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
 }
 
@@ -93,6 +97,7 @@ val ServerType.destination: Destination?
         ServerType.LIDARR -> Destination.MUSIC
         ServerType.HOME_ASSISTANT -> Destination.SMART_HOME
         ServerType.UPTIME_KUMA -> Destination.MONITORS
+        ServerType.PROXMOX -> Destination.PROXMOX
         ServerType.ADGUARD, ServerType.PIHOLE -> Destination.DNS
         ServerType.PLEX -> Destination.PLEX
         ServerType.EMBY, ServerType.JELLYFIN -> null
@@ -160,6 +165,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                             is Hit.Document -> Destination.DOCUMENTS
                             is Hit.Picture -> Destination.PHOTOS
                             is Hit.Device -> Destination.SMART_HOME
+                            is Hit.Guest -> Destination.PROXMOX
                         }
                     },
                     onOpenItem = {
@@ -184,10 +190,12 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                 Destination.MUSIC -> MusicScreen(openMenu, found as? Hit.Music, { found = null })
                 Destination.PLEX -> PlexScreen(openMenu, found as? Hit.Plex, { found = null })
                 Destination.SMART_HOME -> SmartHomeScreen(openMenu, found as? Hit.Device, { found = null })
+                Destination.PROXMOX -> ProxmoxScreen(openMenu, found as? Hit.Guest, { found = null })
                 Destination.MONITORS -> MonitorsScreen(openMenu)
                 Destination.DNS -> DnsScreen(openMenu)
                 Destination.REQUESTS -> RequestsScreen(openMenu)
                 Destination.SUBTITLES -> SubtitlesScreen(openMenu)
+                Destination.BOOKMARKS -> BookmarksScreen(openMenu)
                 Destination.SETTINGS -> SettingsScreen(openMenu)
             }
         }

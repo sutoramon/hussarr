@@ -115,6 +115,7 @@ internal fun DockerTab(containers: List<UnraidContainer>, state: UnraidUiState, 
 @Composable
 private fun ContainerCard(c: UnraidContainer, busy: Boolean, actions: UnraidActions) {
     val uris = LocalUriHandler.current
+    var asking by remember { mutableStateOf<ContainerAction?>(null) }
     MachineCard(
         title = c.name,
         subtitle = c.status.ifBlank { c.image },
@@ -127,17 +128,33 @@ private fun ContainerCard(c: UnraidContainer, busy: Boolean, actions: UnraidActi
             }
         },
         tags = { if (c.updateAvailable) Tag(stringResource(R.string.update_available), color = MaterialTheme.colorScheme.primary) },
-        onToggle = { actions.onContainer(if (c.state == RunState.STOPPED) ContainerAction.START else if (c.state == RunState.PAUSED) ContainerAction.RESUME else ContainerAction.STOP, c) },
+        onToggle = {
+            when (c.state) {
+                RunState.STOPPED -> actions.onContainer(ContainerAction.START, c)
+                RunState.PAUSED -> actions.onContainer(ContainerAction.RESUME, c)
+                RunState.RUNNING -> asking = ContainerAction.STOP
+            }
+        },
     ) { close ->
         if (c.webUi.isNotBlank() && c.state == RunState.RUNNING) {
-            Item(R.drawable.ic_open_in_new, R.string.web_interface, close) { runCatching { uris.openUri(c.webUi) } }
+            MachineItem(R.drawable.ic_open_in_new, R.string.web_interface, close) { runCatching { uris.openUri(c.webUi) } }
         }
-        Item(R.drawable.ic_terminal, R.string.log, close) { actions.onLog(c) }
+        MachineItem(R.drawable.ic_terminal, R.string.log, close) { actions.onLog(c) }
         if (c.state == RunState.RUNNING) {
-            Item(R.drawable.ic_restart, R.string.restart, close) { actions.onContainer(ContainerAction.RESTART, c) }
-            Item(R.drawable.ic_pause, R.string.pause, close) { actions.onContainer(ContainerAction.PAUSE, c) }
+            MachineItem(R.drawable.ic_restart, R.string.restart, close) { asking = ContainerAction.RESTART }
+            MachineItem(R.drawable.ic_pause, R.string.pause, close) { asking = ContainerAction.PAUSE }
         }
-        Item(R.drawable.ic_update, R.string.update, close) { actions.onContainer(ContainerAction.UPDATE, c) }
+        MachineItem(R.drawable.ic_update, R.string.update, close) { asking = ContainerAction.UPDATE }
+    }
+    asking?.let { action ->
+        val (title, label) = when (action) {
+            ContainerAction.RESTART -> R.string.restart_title to R.string.restart
+            ContainerAction.PAUSE -> R.string.pause_title to R.string.pause
+            ContainerAction.UPDATE -> R.string.update_title to R.string.update
+            else -> R.string.stop_title to R.string.stop
+        }
+        val body = if (action == ContainerAction.UPDATE) R.string.update_container_body else R.string.interrupt_body
+        ConfirmDialog(stringResource(title, c.name), stringResource(body), stringResource(label), { asking = null }, dangerous = action != ContainerAction.UPDATE) { actions.onContainer(action, c) }
     }
 }
 
@@ -145,6 +162,7 @@ private fun ContainerCard(c: UnraidContainer, busy: Boolean, actions: UnraidActi
 internal fun VmTab(vms: List<UnraidVm>, state: UnraidUiState, actions: UnraidActions) {
     if (vms.isEmpty()) return EmptyState(R.drawable.ic_computer, stringResource(R.string.no_vms))
     var forcing by remember { mutableStateOf<UnraidVm?>(null) }
+    var asking by remember { mutableStateOf<Pair<VmAction, UnraidVm>?>(null) }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -157,20 +175,34 @@ internal fun VmTab(vms: List<UnraidVm>, state: UnraidUiState, actions: UnraidAct
                 state = vm.state,
                 busy = vm.id in state.busy,
                 icon = { AppIcon(R.drawable.ic_computer, null, Modifier.size(28.dp), MaterialTheme.colorScheme.onSurfaceVariant) },
-                onToggle = { actions.onVm(if (vm.state == RunState.STOPPED) VmAction.START else if (vm.state == RunState.PAUSED) VmAction.RESUME else VmAction.STOP, vm) },
+                onToggle = {
+                    when (vm.state) {
+                        RunState.STOPPED -> actions.onVm(VmAction.START, vm)
+                        RunState.PAUSED -> actions.onVm(VmAction.RESUME, vm)
+                        RunState.RUNNING -> asking = VmAction.STOP to vm
+                    }
+                },
                 menu = if (vm.state == RunState.STOPPED) {
                     null
                 } else {
                     { close ->
                         if (vm.state == RunState.RUNNING) {
-                            Item(R.drawable.ic_restart, R.string.restart, close) { actions.onVm(VmAction.REBOOT, vm) }
-                            Item(R.drawable.ic_pause, R.string.pause, close) { actions.onVm(VmAction.PAUSE, vm) }
+                            MachineItem(R.drawable.ic_restart, R.string.restart, close) { asking = VmAction.REBOOT to vm }
+                            MachineItem(R.drawable.ic_pause, R.string.pause, close) { asking = VmAction.PAUSE to vm }
                         }
-                        Item(R.drawable.ic_power, R.string.force_stop, close) { forcing = vm }
+                        MachineItem(R.drawable.ic_power, R.string.force_stop, close) { forcing = vm }
                     }
                 },
             )
         }
+    }
+    asking?.let { (action, vm) ->
+        val (title, label) = when (action) {
+            VmAction.REBOOT -> R.string.restart_title to R.string.restart
+            VmAction.PAUSE -> R.string.pause_title to R.string.pause
+            else -> R.string.stop_title to R.string.stop
+        }
+        ConfirmDialog(stringResource(title, vm.name), stringResource(R.string.interrupt_body), stringResource(label), { asking = null }) { actions.onVm(action, vm) }
     }
     forcing?.let { vm ->
         ConfirmDialog(
@@ -180,18 +212,19 @@ internal fun VmTab(vms: List<UnraidVm>, state: UnraidUiState, actions: UnraidAct
 }
 
 @Composable
-private fun Item(@DrawableRes icon: Int, label: Int, close: () -> Unit, onClick: () -> Unit) =
+internal fun MachineItem(@DrawableRes icon: Int, label: Int, close: () -> Unit, onClick: () -> Unit) =
     DropdownMenuItem({ Text(stringResource(label)) }, { close(); onClick() }, leadingIcon = { AppIcon(icon, null) })
 
 /** A container or a virtual machine: state, one button for the obvious action, a menu for the rest. */
 @Composable
-private fun MachineCard(
+internal fun MachineCard(
     title: String,
     subtitle: String,
     state: RunState,
     busy: Boolean,
     icon: @Composable () -> Unit,
-    onToggle: () -> Unit,
+    /** Null while nothing can be done with it. */
+    onToggle: (() -> Unit)?,
     tags: @Composable () -> Unit = {},
     menu: (@Composable (close: () -> Unit) -> Unit)?,
 ) {
@@ -222,9 +255,9 @@ private fun MachineCard(
             }
             if (busy) {
                 CircularProgressIndicator(Modifier.padding(14.dp).size(20.dp), strokeWidth = 2.dp)
-            } else {
+            } else if (onToggle != null) {
                 val running = state == RunState.RUNNING
-                ActionIcon(if (running) R.drawable.ic_stop else R.drawable.ic_play_arrow, stringResource(if (running) R.string.stop else R.string.start), onToggle)
+                ActionIcon(if (running) R.drawable.ic_stop else R.drawable.ic_play_arrow, stringResource(if (running) R.string.stop else R.string.start_machine), onToggle)
                 if (menu != null) {
                     Box {
                         ActionIcon(R.drawable.ic_more_vert, stringResource(R.string.more), { open = true })

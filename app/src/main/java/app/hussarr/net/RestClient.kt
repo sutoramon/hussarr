@@ -67,6 +67,8 @@ internal class RestClient(
                     .apply { query.forEach { (k, v) -> if (v != null) addQueryParameter(k, v.toString()) } }
                     .build(),
             ).apply {
+                server.extraHeaders.forEach { (k, v) -> header(k, v) }
+                // The service's own come last, so that they win.
                 (headers + extraHeaders).forEach { (k, v) ->
                     // Header values are ASCII only; a pasted key can hold anything.
                     if (v.isNotBlank()) runCatching { header(k, v.trim()) }.getOrElse { throw ApiException.Unauthorized() }

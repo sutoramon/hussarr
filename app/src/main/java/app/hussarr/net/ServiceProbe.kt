@@ -35,6 +35,7 @@ suspend fun probe(server: ServerConfig): Result<ServiceInfo> = apiCall {
             ServiceInfo.Online
         }
         ServerType.ADGUARD, ServerType.PIHOLE -> versionOf(DnsFilterClient.of(server).version())
+        ServerType.PROXMOX -> versionOf(ProxmoxClient(server).version())
         ServerType.QBITTORRENT -> ServiceInfo.Transfer(QbClient(server).transfer())
     }
 }

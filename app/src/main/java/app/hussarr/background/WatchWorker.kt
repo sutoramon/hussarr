@@ -23,6 +23,7 @@ import app.hussarr.net.DownloadClient
 import app.hussarr.net.JobState
 import app.hussarr.net.KumaClient
 import app.hussarr.net.MonitorState
+import app.hussarr.net.ProxmoxClient
 import app.hussarr.net.QbClient
 import app.hussarr.net.QueueState
 import app.hussarr.net.SabClient
@@ -88,7 +89,7 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         servers.map { s -> async { lookAt(s) } }.awaitAll().reduce { a, b ->
             Observation(
                 a.servers + b.servers, a.imports + b.imports, a.downloads + b.downloads, a.managedIds + b.managedIds, a.stuck + b.stuck,
-                a.troubles + b.troubles,
+                a.troubles + b.troubles, a.fine + b.fine, a.queues + b.queues,
             )
         }
     }
@@ -106,6 +107,7 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                     val history = client.history()
                     val queue = client.queue()
                     base.copy(
+                        queues = setOf(s.id),
                         imports = history.filter { it.event in IMPORTED || it.event == "downloadFailed" }.map {
                             val at = runCatching { Instant.parse(it.instant).epochSecond }.getOrDefault(0)
                             Ended(s.id, it.downloadId, it.title, at, failed = it.event == "downloadFailed")
@@ -119,9 +121,20 @@ class WatchWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
                 ServerType.QBITTORRENT -> base.copy(downloads = QbClient(s).finished().map { Ended(s.id, it.id, it.name, it.completedAt, false) })
                 ServerType.SABNZBD ->
                     base.copy(downloads = SabClient(s).finished(30).map { Ended(s.id, it.id, it.name, it.completedAt, it.failed) })
-                ServerType.UPTIME_KUMA -> base.copy(
-                    troubles = mapOf(s.id to KumaClient(s).monitors().filter { it.state == MonitorState.DOWN }.map { Trouble(it.id, it.name, applicationContext.getString(R.string.monitor_down)) }),
-                )
+                ServerType.UPTIME_KUMA -> {
+                    val monitors = KumaClient(s).monitors()
+                    base.copy(
+                        troubles = mapOf(s.id to monitors.filter { it.state == MonitorState.DOWN }.map { Trouble(it.id, it.name, say(R.string.monitor_down, emptyArray()), ends = true) }),
+                        fine = mapOf(s.id to monitors.filter { it.state == MonitorState.UP }.map { it.id }.toSet()),
+                    )
+                }
+                ServerType.PROXMOX -> {
+                    val nodes = ProxmoxClient(s).cluster().nodes
+                    base.copy(
+                        troubles = mapOf(s.id to nodes.filter { it.online == false }.map { Trouble(it.name, it.name, say(R.string.not_reachable, emptyArray()), ends = true) }),
+                        fine = mapOf(s.id to nodes.filter { it.online == true }.map { it.name }.toSet()),
+                    )
+                }
                 ServerType.UNRAID -> base.copy(troubles = mapOf(s.id to troubles(UnraidClient(s))))
                 else -> base
             }

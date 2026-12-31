@@ -294,6 +294,7 @@ val ServerType.icon: Int
         ServerType.HOME_ASSISTANT -> R.drawable.ic_lightbulb
         ServerType.UPTIME_KUMA -> R.drawable.ic_monitoring
         ServerType.ADGUARD, ServerType.PIHOLE -> R.drawable.ic_shield
+        ServerType.PROXMOX -> R.drawable.ic_computer
     }
 
 /** A filter whose values are in a menu. */

@@ -93,6 +93,7 @@ internal val HomeSection.label: Int
         HomeSection.SERVICES -> R.string.services
         HomeSection.SYSTEM -> R.string.server_load
         HomeSection.WAKE -> R.string.wake_up
+        HomeSection.BOOKMARKS -> R.string.nav_bookmarks
         HomeSection.SMART_HOME -> R.string.nav_smart_home
         HomeSection.DOWNLOADS -> R.string.active_downloads
         HomeSection.RECENT -> R.string.recently_added
@@ -105,7 +106,7 @@ internal val HomeSection.label: Int
 /** Services that can fill the section, or null for every one. */
 internal val HomeSection.needs: Set<ServerType>?
     get() = when (this) {
-        HomeSection.SERVICES, HomeSection.WAKE -> null
+        HomeSection.SERVICES, HomeSection.WAKE, HomeSection.BOOKMARKS -> null
         HomeSection.NEWEST, HomeSection.RECENT, HomeSection.HISTORY -> setOf(ServerType.SONARR, ServerType.RADARR)
         HomeSection.UPCOMING -> setOf(ServerType.SONARR)
         HomeSection.PLAYING -> setOf(ServerType.EMBY, ServerType.JELLYFIN, ServerType.PLEX)

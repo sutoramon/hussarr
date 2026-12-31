@@ -21,4 +21,6 @@ enum class ServerType(val displayName: String, val needsApiKey: Boolean, val def
     /** Its key is a password. */
     PIHOLE("Pi-hole", true, 80),
     PLEX("Plex", true, 32400),
+    /** Its user name is the id of an API token, its password the secret. */
+    PROXMOX("Proxmox VE", false, 8006),
 }

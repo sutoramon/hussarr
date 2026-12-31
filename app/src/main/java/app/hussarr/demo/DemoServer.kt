@@ -1,5 +1,6 @@
 package app.hussarr.demo
 
+import app.hussarr.data.Bookmark
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerType
 import okhttp3.Interceptor
@@ -40,10 +41,12 @@ object DemoServer : Interceptor {
     /** Rooms and devices, which real servers tell over another connection. */
     internal fun places() = DemoSmartHome.places()
 
+    val bookmarks = listOf(Bookmark("Hussarr", "https://hussarr.app/"), Bookmark("GitHub", "https://github.com/sutoramon/hussarr"))
+
     fun servers(): List<ServerConfig> = listOf(
         ServerType.SONARR, ServerType.RADARR, ServerType.QBITTORRENT, ServerType.PROWLARR,
         ServerType.IMMICH, ServerType.PAPERLESS, ServerType.UNRAID, ServerType.JELLYFIN, ServerType.SEERR, ServerType.BAZARR,
-        ServerType.LIDARR, ServerType.HOME_ASSISTANT, ServerType.UPTIME_KUMA, ServerType.ADGUARD, ServerType.PLEX,
+        ServerType.LIDARR, ServerType.HOME_ASSISTANT, ServerType.UPTIME_KUMA, ServerType.ADGUARD, ServerType.PLEX, ServerType.PROXMOX,
     ).map { ServerConfig(type = it.name, name = if (it == ServerType.UNRAID) "Tower" else "", baseUrl = ServerConfig.DEMO_URL + it.name.lowercase()) }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -84,6 +87,7 @@ object DemoServer : Interceptor {
         "home_assistant" -> DemoSmartHome.answer(call)
         "uptime_kuma" -> DemoKuma.answer(call)
         "adguard" -> DemoDns.answer(call)
+        "proxmox" -> DemoProxmox.answer(call)
         "plex" -> DemoPlex.answer(call, media)
         "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
         else -> Unit

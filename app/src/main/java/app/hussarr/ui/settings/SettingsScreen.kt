@@ -393,6 +393,7 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                         stringResource(
                             when {
                                 urlWrong -> R.string.error_url
+                                type == ServerType.PROXMOX && "://" !in draft.baseUrl -> R.string.proxmox_url_hint
                                 draft.baseUrl.trim().startsWith("https://") -> R.string.url_https_hint
                                 else -> R.string.url_http_hint
                             },
@@ -420,11 +421,12 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                     draft.username,
                     { actions.onChange(draft.copy(username = it)) },
                     Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.field_username)) },
+                    label = { Text(stringResource(if (type == ServerType.PROXMOX) R.string.field_token_id else R.string.field_username)) },
+                    placeholder = { if (type == ServerType.PROXMOX) Text("root@pam!hussarr") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 )
-                SecretField(draft.password, R.string.field_password) { actions.onChange(draft.copy(password = it)) }
+                SecretField(draft.password, if (type == ServerType.PROXMOX) R.string.field_token_secret else R.string.field_password) { actions.onChange(draft.copy(password = it)) }
             }
             val hint = when (type) {
                 ServerType.IMMICH -> R.string.immich_key_hint
@@ -433,6 +435,7 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                 ServerType.UPTIME_KUMA -> R.string.kuma_key_hint
                 ServerType.PIHOLE -> R.string.pihole_key_hint
                 ServerType.PLEX -> R.string.plex_key_hint
+                ServerType.PROXMOX -> R.string.proxmox_key_hint
                 else -> null
             }
             if (hint != null) {
@@ -442,6 +445,7 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Headers(draft, form.headersValid) { actions.onChange(it) }
             TestResult(form.test, actions.onTrust)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(actions.onTest, Modifier.weight(1f), form.valid && form.test != TestState.Running) {
@@ -464,6 +468,29 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** Closed unless there are any: only a gateway in front of the server needs them. */
+@Composable
+private fun Headers(draft: ServerConfig, valid: Boolean, onChange: (ServerConfig) -> Unit) {
+    val rows = draft.headerRows
+    if (rows.isNotEmpty()) {
+        Text(stringResource(R.string.extra_headers), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.extra_headers_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    rows.forEachIndexed { i, (name, value) ->
+        fun change(new: Pair<String, String>) = onChange(draft.withHeaders(rows.mapIndexed { n, row -> if (n == i) new else row }))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                name, { change(it to value) }, Modifier.weight(1f), label = { Text(stringResource(R.string.header_name)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+            )
+            ActionIcon(R.drawable.ic_delete, stringResource(R.string.delete), { onChange(if (rows.size == 1) draft.copy(headers = "") else draft.withHeaders(rows.filterIndexed { n, _ -> n != i })) })
+        }
+        SecretField(value, R.string.header_value) { change(name to it) }
+    }
+    if (!valid) Text(stringResource(R.string.header_wrong), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    TextButton({ onChange(draft.withHeaders(rows + ("" to ""))) }) { Text(stringResource(if (rows.isEmpty()) R.string.extra_headers_add else R.string.header_another)) }
 }
 
 @Composable

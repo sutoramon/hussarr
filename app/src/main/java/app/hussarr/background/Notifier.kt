@@ -20,6 +20,7 @@ class Notifier(private val context: Context) {
     fun show(alerts: List<Alert>, settings: AppSettings) {
         if (!allowed(context)) return
         createChannels()
+        alerts.filterIsInstance<Alert.Cleared>().forEach { manager.cancel("$PROBLEMS/${it.title}", 0) }
         if (settings.notifyFinished) {
             group(alerts.filterIsInstance<Alert.Finished>().map { it.title }, FINISHED, R.string.notify_finished_one, R.plurals.notify_finished)
         }
@@ -36,6 +37,14 @@ class Notifier(private val context: Context) {
             } else {
                 val title = context.resources.getQuantityString(R.plurals.notify_troubles, troubles.size, troubles.size)
                 post(UNRAID, title, troubles.joinToString("\n") { it.title }, "group")
+            }
+            // Same tag, so it replaces the warning.
+            val over = alerts.filterIsInstance<Alert.Recovered>()
+            if (over.size <= 3) {
+                over.forEach { post(UNRAID, context.getString(R.string.notify_recovered, it.title), it.server, it.title) }
+            } else {
+                over.forEach { manager.cancel("$UNRAID/${it.title}", 0) }
+                post(UNRAID, context.getString(R.string.notify_recovered_many, over.size), over.joinToString("\n") { it.title }, "group")
             }
         }
         if (settings.notifyServers) {

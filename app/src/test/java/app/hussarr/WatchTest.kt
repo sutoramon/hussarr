@@ -76,4 +76,37 @@ class WatchTest {
         val (_, m3) = watch(m2, Observation(up))
         assertTrue(watch(m3, look("a", "b")).first.isEmpty())
     }
+
+    @Test
+    fun `the end of a trouble is reported once, and only when the server says so`() {
+        fun look(down: Set<String>, fine: Set<String>) = Observation(up, troubles = mapOf(1L to down.map { Trouble(it, "T-$it", "text", ends = true) }), fine = mapOf(1L to fine))
+        var memory = watch(null, look(setOf("old"), setOf("a"))).second
+        fun next(o: Observation) = watch(Memory.fromJson(memory.toJson()), o).let { (alerts, later) -> memory = later; alerts }
+        assertEquals(listOf(Alert.Trouble("Sonarr", "T-a", "text")), next(look(setOf("old", "a"), emptySet())))
+        // Pending, and down again: neither the end nor something new.
+        assertTrue(next(look(setOf("old"), emptySet())).isEmpty())
+        assertTrue(next(look(setOf("old", "a"), emptySet())).isEmpty())
+        // Not asked at all.
+        assertTrue(next(Observation(up)).isEmpty())
+        // What was down from the start was never reported, so its end is not either.
+        assertEquals(listOf(Alert.Recovered("Sonarr", "T-a")), next(look(emptySet(), setOf("a", "old"))))
+        assertTrue(next(look(emptySet(), setOf("a", "old"))).isEmpty())
+        assertEquals(listOf(Alert.Trouble("Sonarr", "T-a", "text")), next(look(setOf("a"), setOf("old"))))
+    }
+
+    @Test
+    fun `a stuck download is cleared when its queue no longer has it`() {
+        fun look(vararg stuck: Stuck) = Observation(up, stuck = stuck.toList(), queues = setOf(1L))
+        val a = Stuck("1/7", "A", "no files")
+        var memory = watch(null, look()).second
+        fun next(o: Observation) = watch(Memory.fromJson(memory.toJson()), o).let { (alerts, later) -> memory = later; alerts }
+        assertEquals(listOf(Alert.Stuck("A", "no files")), next(look(a)))
+        // Sonarr did not answer: its queue is not empty, and coming back is no news.
+        assertTrue(next(Observation(mapOf(1L to ("Sonarr" to false), 2L to ("qB" to true)))).isEmpty())
+        assertTrue(next(look(a)).isEmpty())
+        assertEquals(listOf(Alert.Cleared("A")), next(look()))
+        assertTrue(next(look()).isEmpty())
+        // The earlier form only had keys.
+        assertEquals(mapOf("1/7" to ""), Memory.fromJson("""{"newest":{},"suspected":[],"down":[],"stuck":["1/7"]}""")!!.stuck)
+    }
 }

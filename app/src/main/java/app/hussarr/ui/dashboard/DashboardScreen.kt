@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.hussarr.R
+import app.hussarr.data.Bookmark
 import app.hussarr.data.HomeLayout
 import app.hussarr.data.HomeSection
 import app.hussarr.data.ServerConfig
@@ -71,6 +72,8 @@ import app.hussarr.net.ServiceInfo
 import app.hussarr.net.UnraidLoad
 import app.hussarr.net.UnraidStorage
 import app.hussarr.ui.Destination
+import app.hussarr.ui.bookmarks.Initial
+import app.hussarr.ui.bookmarks.opener
 import app.hussarr.ui.common.ActionIcon
 import app.hussarr.ui.common.AppIcon
 import app.hussarr.ui.common.AppScaffold
@@ -97,6 +100,7 @@ import app.hussarr.ui.everywhere.Hit
 import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.monitors.monitorSummary
 import app.hussarr.ui.photos.photoLabel
+import app.hussarr.ui.proxmox.clusterSummary
 import app.hussarr.ui.settings.DiagnosisScreen
 import app.hussarr.ui.smarthome.CardRows
 import app.hussarr.ui.smarthome.EntityCard
@@ -134,7 +138,7 @@ fun DashboardScreen(
     } else {
         DashboardContent(
             state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
-            vm::control, vm::messageShown, settings.wake, vm::wake, { searching = true },
+            vm::control, vm::messageShown, settings.wake, vm::wake, settings.bookmarks, { searching = true },
             { server ->
                 SmartHomeActions(
                     PageActions(), { e, on -> vm.control(server) { setOn(e, on) } }, { e -> vm.control(server) { stop(e) } }, { e -> vm.control(server) { press(e) } },
@@ -164,6 +168,7 @@ fun DashboardContent(
     onMessageShown: () -> Unit = {},
     wake: List<WakeDevice> = emptyList(),
     onWake: (WakeDevice) -> Unit = {},
+    bookmarks: List<Bookmark> = emptyList(),
     onSearch: () -> Unit = {},
     devices: (ServerConfig) -> SmartHomeActions = { SmartHomeActions() },
 ) {
@@ -232,6 +237,7 @@ fun DashboardContent(
                             }
                         }
                         HomeSection.WAKE -> if (wake.isNotEmpty()) item("wake") { Wake(wake, onWake) }
+                        HomeSection.BOOKMARKS -> if (bookmarks.isNotEmpty()) item("bookmarks") { Bookmarks(bookmarks) { onNavigate(Destination.BOOKMARKS) } }
                         HomeSection.SMART_HOME -> servers.forEach { s ->
                             val list = state.devices[s.id].orEmpty()
                             val cards = state.cards[s.id]
@@ -278,6 +284,18 @@ private fun Wake(devices: List<WakeDevice>, onWake: (WakeDevice) -> Unit) {
             devices.forEach { d ->
                 AssistChip({ onWake(d) }, { Text(d.name.ifBlank { d.mac }) }, leadingIcon = { AppIcon(R.drawable.ic_power, null, Modifier.size(18.dp)) })
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Bookmarks(bookmarks: List<Bookmark>, onAll: () -> Unit) {
+    val open = opener()
+    Column {
+        SectionHeader(stringResource(R.string.nav_bookmarks), action = stringResource(R.string.see_all), onAction = onAll)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            bookmarks.forEach { b -> AssistChip({ open(b) }, { Text(b.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Initial(b, 20.dp) }) }
         }
     }
 }
@@ -430,6 +448,7 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
             if (inbox > 0) "$total · ${stringResource(R.string.in_inbox, formatCount(inbox))}" else total
         } ?: plain
         ServerType.UPTIME_KUMA -> state.monitors[s.id]?.let { monitorSummary(it) } ?: plain
+        ServerType.PROXMOX -> state.clusters[s.id]?.let { clusterSummary(it) } ?: plain
         ServerType.ADGUARD, ServerType.PIHOLE -> state.dns[s.id]?.let {
             if (it.enabled) stringResource(R.string.share_blocked, "%.0f%%".format(it.share * 100)) else stringResource(R.string.blocking_is_off)
         } ?: plain

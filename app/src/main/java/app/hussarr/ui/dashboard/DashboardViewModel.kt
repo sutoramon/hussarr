@@ -15,6 +15,7 @@ import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
 import app.hussarr.data.SettingsStore
 import app.hussarr.data.WakeDevice
+import app.hussarr.demo.DemoServer
 import app.hussarr.net.ApiException
 import app.hussarr.net.ArrClient
 import app.hussarr.net.ArrEpisode
@@ -40,6 +41,8 @@ import app.hussarr.net.PhotoCounts
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PlayingSession
 import app.hussarr.net.PlexClient
+import app.hussarr.net.ProxmoxClient
+import app.hussarr.net.ProxmoxCluster
 import app.hussarr.net.QueueEntry
 import app.hussarr.net.QueueState
 import app.hussarr.net.SeerrClient
@@ -96,6 +99,7 @@ data class DashboardUiState(
     val waiting: Map<Long, Int> = emptyMap(),
     val storage: Map<Long, UnraidStorage> = emptyMap(),
     val monitors: Map<Long, List<Monitor>> = emptyMap(),
+    val clusters: Map<Long, ProxmoxCluster> = emptyMap(),
     val dns: Map<Long, DnsStatus> = emptyMap(),
     /** The favorites of the smart home. */
     val devices: Map<Long, List<HaEntity>> = emptyMap(),
@@ -283,10 +287,13 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     fun changeLayout(change: (HomeLayout) -> HomeLayout) = store.update { it.copy(home = change(it.home)) }
 
     fun startDemo() {
+        // Real pages, because a bookmark leaves the app and its invented data.
+        if (settings.value.bookmarks.isEmpty()) store.update { it.copy(bookmarks = DemoServer.bookmarks) }
         viewModelScope.launch { repo.startDemo() }
     }
 
     fun endDemo() {
+        store.update { it.copy(bookmarks = it.bookmarks - DemoServer.bookmarks.toSet()) }
         viewModelScope.launch { repo.endDemo() }
     }
 
@@ -369,6 +376,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
             // The state of a lamp from some time ago is of no use.
             ServerType.HOME_ASSISTANT -> if (!kept && settings.value.home.shows(HomeSection.SMART_HOME)) loadDevices(s)
             ServerType.UPTIME_KUMA -> load { KumaClient(s).monitors() }.onSuccess { list -> update { it.copy(monitors = it.monitors + (s.id to list)) } }
+            ServerType.PROXMOX -> load { ProxmoxClient(s).cluster() }.onSuccess { c -> update { it.copy(clusters = it.clusters + (s.id to c)) } }
             ServerType.ADGUARD, ServerType.PIHOLE -> load { DnsFilterClient.of(s).status(details = false) }.onSuccess { d -> update { it.copy(dns = it.dns + (s.id to d)) } }
             ServerType.JACKETT, ServerType.PROWLARR -> Unit
         }

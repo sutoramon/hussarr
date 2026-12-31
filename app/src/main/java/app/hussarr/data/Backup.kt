@@ -20,11 +20,14 @@ object Backup {
     private const val ITERATIONS = 310_000
 
     /** [cards] are those a server has, by its id. */
-    fun write(servers: List<ServerConfig>, password: String, cards: Map<Long, CardPages> = emptyMap()): String {
+    fun write(servers: List<ServerConfig>, password: String, cards: Map<Long, CardPages> = emptyMap(), bookmarks: List<Bookmark> = emptyList()): String {
         val random = SecureRandom()
         val salt = ByteArray(16).also(random::nextBytes)
         val iv = ByteArray(12).also(random::nextBytes)
-        val plain = JSONArray(servers.map { s -> toJson(s).apply { cards[s.id]?.let { put("cards", it.encode()) } } }).toString().toByteArray()
+        val list = servers.map { s -> toJson(s).apply { cards[s.id]?.let { put("cards", it.encode()) } } }
+        // With the first server, so that earlier versions of the app can still read the file.
+        if (bookmarks.isNotEmpty()) list.firstOrNull()?.put("bookmarks", Bookmark.encode(bookmarks))
+        val plain = JSONArray(list).toString().toByteArray()
         val data = cipher(Cipher.ENCRYPT_MODE, password, salt, iv, ITERATIONS).doFinal(plain)
         return JSONObject()
             .put("format", FORMAT).put("version", 1).put("iterations", ITERATIONS)
@@ -32,7 +35,7 @@ object Backup {
             .toString(2)
     }
 
-    class Entry(val server: ServerConfig, val cards: CardPages?)
+    class Entry(val server: ServerConfig, val cards: CardPages?, val bookmarks: List<Bookmark> = emptyList())
 
     fun read(text: String, password: String): List<Entry> {
         val file = runCatching { JSONObject(text) }.getOrNull()
@@ -47,7 +50,7 @@ object Backup {
             throw NotABackup()
         }
         val list = JSONArray(String(plain))
-        return (0 until list.length()).map(list::getJSONObject).map { o -> Entry(fromJson(o), o.optString("cards").takeIf { it.isNotEmpty() }?.let(CardPages::decode)) }
+        return (0 until list.length()).map(list::getJSONObject).map { o -> Entry(fromJson(o), o.optString("cards").takeIf { it.isNotEmpty() }?.let(CardPages::decode), Bookmark.decode(o.optString("bookmarks"))) }
     }
 
     private fun cipher(mode: Int, password: String, salt: ByteArray, iv: ByteArray, iterations: Int): Cipher {
@@ -64,7 +67,7 @@ object Backup {
     private fun toJson(s: ServerConfig) = JSONObject()
         .put("type", s.type).put("name", s.name).put("url", s.baseUrl).put("certificate", s.certFingerprint)
         .put("altUrl", s.altUrl).put("altCertificate", s.altCertFingerprint)
-        .put("apiKey", s.apiKey).put("username", s.username).put("password", s.password)
+        .put("apiKey", s.apiKey).put("username", s.username).put("password", s.password).put("headers", s.headers)
 
     private fun fromJson(o: JSONObject) = ServerConfig(
         type = ServerType.valueOf(o.getString("type")).name,
@@ -76,5 +79,6 @@ object Backup {
         apiKey = o.optString("apiKey"),
         username = o.optString("username"),
         password = o.optString("password"),
+        headers = o.optString("headers"),
     )
 }
