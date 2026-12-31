@@ -26,7 +26,7 @@ stack|What can I connect?|Mivel működik?
 stackbody|Select a service to see what you can do. Each server keeps its own permissions.|Válassz szolgáltatást a funkciókhoz. Minden szerveren a saját jogosultságaid érvényesek.
 release|Hussarr for Android|Hussarr Androidra
 status|Public beta|Nyilvános béta
-availability|Version 0.13.2 · Android 8.0 or later. Try the demo without connecting a server.|0.13.2-es verzió · Android 8.0 vagy újabb. A demót szerver nélkül is kipróbálhatod.
+availability|Version 0.14.0 · Android 8.0 or later. Try the demo without connecting a server.|0.14.0-es verzió · Android 8.0 vagy újabb. A demót szerver nélkül is kipróbálhatod.
 contact|Download beta APK|Béta APK letöltése
 q1|Do I need a Hussarr account?|Kell Hussarr-fiók?
 a1|No. Add your own server address and credentials in Settings. You can also choose “Try the demo” on first launch to explore with sample data.|Nem. A Beállításokban add meg a szervered címét és a hozzáférési adatokat. Első indításkor a Demó kipróbálása lehetőséggel mintaadatokat is használhatsz.

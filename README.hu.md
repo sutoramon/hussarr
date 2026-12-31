@@ -12,7 +12,7 @@
 Nézd meg, miért akadt el egy letöltés, kapcsold le a lámpát, vagy szkennelj be egy számlát a Paperless-ngx-be.
 A Hussarr közvetlenül az otthoni szolgáltatásaidhoz kapcsolódik. Ingyenes, reklámmentes és nem követi a használatodat.
 
-[Aláírt béta APK letöltése](https://github.com/sutoramon/hussarr/releases/download/v0.13.2-beta.1/Hussarr-0.13.2-beta.1.apk) · [Kiadási tudnivalók és SHA-256](https://github.com/sutoramon/hussarr/releases/tag/v0.13.2-beta.1) Ha magad fordítanád az appot,
+[Aláírt béta APK letöltése](https://github.com/sutoramon/hussarr/releases/download/v0.14.0-beta.1/Hussarr-0.14.0-beta.1.apk) · [Kiadási tudnivalók és SHA-256](https://github.com/sutoramon/hussarr/releases/tag/v0.14.0-beta.1) Ha magad fordítanád az appot,
 kövesd az [angol útmutatót](README.md#building). Első indításkor a **Demó kipróbálása** lehetőséggel szerver nélkül is körülnézhetsz.
 
 <p>
