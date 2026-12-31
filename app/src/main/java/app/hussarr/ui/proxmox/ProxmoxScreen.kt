@@ -93,7 +93,7 @@ fun ProxmoxScreen(onMenu: () -> Unit, found: Hit.Guest? = null, onFoundTaken: ()
 @Composable
 fun clusterSummary(c: ProxmoxCluster): String {
     val away = c.nodes.filter { it.online == false }
-    return if (away.isEmpty()) stringResource(R.string.running_count, c.running, c.guests.size) else "${away.joinToString { it.name }}: ${stringResource(R.string.not_reachable)}"
+    return if (away.isEmpty()) stringResource(R.string.guests_running, c.running, c.guests.size) else "${away.joinToString { it.name }}: ${stringResource(R.string.not_reachable)}"
 }
 
 internal val ProxmoxGuest.icon: Int get() = if (container) R.drawable.ic_dns else R.drawable.ic_computer
@@ -127,7 +127,7 @@ fun ProxmoxContent(state: PageState<ProxmoxCluster>, actions: PageActions, query
                             singleLine = true, shape = MaterialTheme.shapes.medium,
                         )
                         Text(
-                            stringResource(R.string.running_count, cluster.running, cluster.guests.size), Modifier.padding(top = 10.dp),
+                            stringResource(R.string.guests_running, cluster.running, cluster.guests.size), Modifier.padding(top = 10.dp),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

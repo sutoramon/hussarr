@@ -1006,4 +1006,5 @@
     <string name="field_token_secret">Secret</string>
     <string name="proxmox_url_hint">A Proxmox https-t használ a 8006-os porton. A saját tanúsítványát a teszt után jóváhagyhatod.</string>
     <string name="proxmox_key_hint">A Proxmoxban nyisd meg: Datacenter, Permissions, API Tokens, és adj hozzá egy tokent. Utána adj a tokennek jogot a / útvonalra: PVEAuditor a megtekintéshez, és PVEVMUser is az indításhoz és leállításhoz. A token felhasználójának is kellenek ezek a jogok.</string>
+    <string name="guests_running">%2$d gépből %1$d fut</string>
 </resources>

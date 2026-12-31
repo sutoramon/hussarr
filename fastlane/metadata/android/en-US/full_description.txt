@@ -31,9 +31,10 @@ NETWORK (AdGuard Home, Pi-hole, Uptime Kuma)
 • See what is blocked, and pause the blocking for a while
 • See which services are up and which are down
 
-SERVER (Unraid 7)
+SERVER (Unraid 7, Proxmox VE)
 • Processor, memory, network, temperature, disks, shares and UPS
 • Start, stop and update containers, control virtual machines
+• Proxmox nodes, virtual machines, containers and storage
 
 AND MORE
 • One search for movies, shows, music, documents, photos and devices
@@ -41,7 +42,7 @@ AND MORE
 • Prowlarr, Jackett, Bazarr, Seerr, Plex, Emby and Jellyfin
 • Notifications for downloads, servers and their warnings
 • Share files and links into the app, Wake-on-LAN
-• A second address per server for when you are away
+• A second address per server, extra headers for a gateway, bookmarks
 • App lock, light and dark theme, encrypted backup
 
 PRIVATE BY DESIGN

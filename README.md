@@ -1,7 +1,7 @@
 [![Hussarr](docs/banner.svg)](https://hussarr.app/)
 
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
-[![Version 0.13.2](https://img.shields.io/badge/version-0.13.2-ff8a39)](CHANGELOG.md)
+[![Version 0.14.0](https://img.shields.io/badge/version-0.14.0-ff8a39)](CHANGELOG.md)
 [![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/hussarr)
 
@@ -41,23 +41,29 @@ Choose **Try the demo** at startup to explore with sample data before connecting
 | Home Assistant | Your own pages of cards (buttons, charts, gauges, climate, groups, rooms); all devices by room, live, with history |
 | Uptime Kuma | See which monitors are up and down (read-only) |
 | AdGuard Home, Pi-hole 6 | Statistics; turn the blocking off for a while |
+| Proxmox VE | Nodes, virtual machines, containers and storage; start, shut down, restart and force stop |
 | Unraid 7 | Load, disks, shares, UPS and notifications; control containers, virtual machines, parity check and array |
 
 Also: one search over all of them, sharing files and links into the app, notifications, four home screen widgets, a Quick
-Settings tile for downloads, Wake-on-LAN, a second address per server for when you are away, app lock,
+Settings tile for downloads, Wake-on-LAN, a second address per server for when you are away, extra headers for a gateway
+such as Cloudflare Access, bookmarks for services without a page of their own, app lock,
 light and dark theme, and encrypted backup of your servers.
 
 Requires Android 8.0 or later. Artwork can load from external addresses supplied by your services, including TMDB.
 
 ## Security
 
-- API keys and passwords are encrypted with a key held in the Android Keystore, and excluded from backups.
+- API keys, passwords and extra headers are encrypted with a key held in the Android Keystore, and excluded from backups.
 - Backups are encrypted with a password you choose (PBKDF2 and AES-GCM).
 - Certificates are validated. For a self-signed server you approve its certificate once, and only that one is accepted.
 - Plain `http://` works for home networks, but is not encrypted. Use HTTPS or a VPN anywhere else.
 
 Unraid: create the key under Settings, Management Access, API Keys. Read access is enough to look around;
 actions also need update access to Docker, VMs, array and notifications.
+
+Proxmox VE: under Datacenter, Permissions, API Tokens, add a token, and give that token a role on the path `/`: `PVEAuditor` to
+look around, and `PVEVMUser` too for starting and stopping. The user of the token needs the same rights. The address uses
+https and port 8006.
 
 Immich: to look around, a key needs `asset.read`, `asset.view`, `asset.statistics`, `album.read`, `memory.read`, `person.read`,
 `server.storage` and `server.versionCheck`; administrators can add `server.statistics` and `queue.read`. For changes, add what

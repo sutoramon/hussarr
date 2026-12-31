@@ -1007,4 +1007,5 @@
     <string name="field_token_secret">Secret</string>
     <string name="proxmox_url_hint">Proxmox uses https on port 8006. Its own certificate can be approved after the test.</string>
     <string name="proxmox_key_hint">In Proxmox, open Datacenter, Permissions, API Tokens, and add a token. Then add a permission for that token on the path /: PVEAuditor to look around, and PVEVMUser too for starting and stopping. The user of the token needs the same rights.</string>
+    <string name="guests_running">%1$d of %2$d running</string>
 </resources>

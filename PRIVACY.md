@@ -1,16 +1,16 @@
 # Hussarr privacy policy
 
-Last updated: 30 December 2026 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
+Last updated: 31 December 2026 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
 
 Hussarr has no servers of its own, no accounts, no ads and no tracking. The developer receives no data from the app.
 
 ## Your servers
 
-The app connects only to the addresses you enter, and sends them the API key or password you entered for them. If an address starts with http://, this traffic is not encrypted.
+The app connects only to the addresses you enter, and sends them the API key or password you entered for them, along with any extra headers you set. If an address starts with http://, this traffic is not encrypted.
 
 ## On your phone
 
-Server addresses and settings are stored on the phone. API keys and passwords are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.
+Server addresses and settings are stored on the phone. Bookmarks are stored there too. API keys, passwords and extra headers are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.
 
 ## Photos
 
@@ -36,17 +36,17 @@ Questions and requests: [sramondev@gmail.com](mailto:sramondev@gmail.com) or [Gi
 
 # Hussarr adatvédelmi tájékoztató
 
-Utolsó módosítás: 2026. december 30.
+Utolsó módosítás: 2026. december 31.
 
 A Hussarrnak nincs saját szervere, nincs benne regisztráció, reklám vagy követés. A fejlesztő semmilyen adatot nem kap az appból.
 
 ## A szervereid
 
-Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított.
+Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik, a beállított további fejlécekkel együtt. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított.
 
 ## A telefonodon
 
-A szervercímek és a beállítások a telefonon tárolódnak. Az API-kulcsokat és jelszavakat az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.
+A szervercímek és a beállítások a telefonon tárolódnak, ahogy a könyvjelzők is. Az API-kulcsokat, a jelszavakat és a további fejléceket az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.
 
 ## Fotók
 

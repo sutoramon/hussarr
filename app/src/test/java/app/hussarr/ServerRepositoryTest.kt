@@ -42,9 +42,11 @@ class ServerRepositoryTest {
     @Test
     fun `saved credentials never reach the database in plain text`() = runBlocking {
         val dao = MemoryDao()
-        val config = ServerConfig(1, "QBITTORRENT", "", "http://nas", username = "u", password = "hunter2")
+        val config = ServerConfig(1, "QBITTORRENT", "", "http://nas", username = "u", password = "hunter2", headers = "X-Gate: hunter3")
         ServerRepository(dao, Reverse).save(config)
         assertEquals("enc:2retnuh", dao.rows.value.single().password)
-        assertFalse(config.toString().contains("hunter2"))
+        assertEquals("enc:3retnuh :etaG-X", dao.rows.value.single().headers)
+        assertEquals("X-Gate: hunter3", ServerRepository(dao, Reverse).servers.first().single().headers)
+        assertFalse(config.toString().contains("hunter"))
     }
 }

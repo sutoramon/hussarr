@@ -31,9 +31,10 @@ HÁLÓZAT (AdGuard Home, Pi-hole, Uptime Kuma)
 • Látható, mi lett kiszűrve, és a szűrés egy időre kikapcsolható
 • Látható, melyik szolgáltatás működik és melyik nem
 
-SZERVER (Unraid 7)
+SZERVER (Unraid 7, Proxmox VE)
 • Processzor, memória, hálózat, hőmérséklet, lemezek, megosztások és UPS
 • Konténerek indítása, leállítása és frissítése, virtuális gépek vezérlése
+• Proxmox-csomópontok, virtuális gépek, konténerek és tárhely
 
 ÉS MÉG
 • Közös keresés filmekben, sorozatokban, zenében, dokumentumokban, képekben és eszközökben
@@ -41,7 +42,7 @@ SZERVER (Unraid 7)
 • Prowlarr, Jackett, Bazarr, Seerr, Plex, Emby és Jellyfin
 • Értesítés a letöltésekről, a szerverekről és a figyelmeztetéseikről
 • Fájlok és linkek megosztása az appba, Wake-on-LAN
-• Második cím szerverenként, ha nem vagy otthon
+• Második cím szerverenként, további fejlécek beléptetőhöz, könyvjelzők
 • Alkalmazászár, világos és sötét téma, titkosított mentés
 
 AZ ADATAID A TIEID

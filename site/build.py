@@ -40,7 +40,7 @@ def integrations(hu):
     else:
         rows = [line.strip('| ').split(' | ') for line in source('README.md').splitlines()
                 if line.startswith('| ')][2:]
-    if len(rows) != 14:
+    if len(rows) != 15:
         raise ValueError('Check service lists in both READMEs')
     return '\n'.join(f'<details><summary>{escape(name)}</summary><p>{escape(body)}</p></details>'
                      for name, body in rows)

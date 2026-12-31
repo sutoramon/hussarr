@@ -1,0 +1,5 @@
+• Új: Proxmox VE – csomópontok, virtuális gépek, konténerek és tárhely, indítással és leállítással
+• Könyvjelzők azokhoz a szolgáltatásokhoz, amelyeknek nincs saját oldaluk
+• További fejlécek szerverenként, például Cloudflare Accesshez
+• Megerősítést kér konténer vagy virtuális gép leállítása és újraindítása előtt
+• Értesítés arról is, ha egy figyelt szolgáltatás újra működik

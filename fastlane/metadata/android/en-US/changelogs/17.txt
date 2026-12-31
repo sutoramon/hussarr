@@ -1,0 +1,5 @@
+• New: Proxmox VE – nodes, virtual machines, containers and storage, with start and shutdown
+• Bookmarks for services without a page of their own
+• Extra headers per server, for example for Cloudflare Access
+• Asks before stopping or restarting a container or virtual machine
+• Notifications also tell when a monitored service is up again

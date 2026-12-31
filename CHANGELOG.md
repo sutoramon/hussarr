@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0
+
+- New service: Proxmox VE. Nodes with their load, virtual machines and containers, storage; start, shut down, restart
+  and force stop. Its machines are in the common search, and a node that is away can send a notification.
+- Bookmarks for services that have no page in the app. They open in the browser, are on the home page too, and in the backup.
+- Extra headers for each server, for a gateway in front of it such as Cloudflare Access. They are encrypted like the keys.
+- Stopping, restarting, pausing or updating a container or a virtual machine of Unraid asks first.
+- Notifications tell when what Uptime Kuma saw down is up again. The one about a stuck download goes away once the
+  download is no longer stuck, and does not come back only because the server was away for a while.
+
 ## 0.13.2
 
 - The alert on the home page names what is stuck in the queue of Sonarr, Radarr or Lidarr, and why. It used to give only a
