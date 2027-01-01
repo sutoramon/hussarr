@@ -95,6 +95,7 @@ import app.hussarr.ui.common.relativeTime
 import app.hussarr.ui.common.text
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.destination
+import app.hussarr.ui.discovery.DiscoveryScreen
 import app.hussarr.ui.everywhere.EverywhereScreen
 import app.hussarr.ui.everywhere.Hit
 import app.hussarr.ui.library.OpenRequest
@@ -121,11 +122,14 @@ fun DashboardScreen(
     val settings by vm.settings.collectAsStateWithLifecycle()
     var customizing by rememberSaveable { mutableStateOf(false) }
     var diagnosing by rememberSaveable { mutableStateOf(false) }
+    var finding by rememberSaveable { mutableStateOf(false) }
     // Stays open, so that coming back from a result leads to the others.
     var searching by rememberSaveable { mutableStateOf(false) }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
-    if (searching) {
+    if (finding) {
+        DiscoveryScreen({ finding = false; vm.refresh() })
+    } else if (searching) {
         EverywhereScreen({ searching = false }, onOpenHit)
     } else if (diagnosing) {
         DiagnosisScreen({ diagnosing = false })
@@ -138,7 +142,7 @@ fun DashboardScreen(
     } else {
         DashboardContent(
             state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
-            vm::control, vm::messageShown, settings.wake, vm::wake, settings.bookmarks, { searching = true },
+            vm::control, vm::messageShown, settings.wake, vm::wake, settings.bookmarks, { searching = true }, { finding = true },
             { server ->
                 SmartHomeActions(
                     PageActions(), { e, on -> vm.control(server) { setOn(e, on) } }, { e -> vm.control(server) { stop(e) } }, { e -> vm.control(server) { press(e) } },
@@ -170,6 +174,7 @@ fun DashboardContent(
     onWake: (WakeDevice) -> Unit = {},
     bookmarks: List<Bookmark> = emptyList(),
     onSearch: () -> Unit = {},
+    onFind: () -> Unit = {},
     devices: (ServerConfig) -> SmartHomeActions = { SmartHomeActions() },
 ) {
     AppScaffold(
@@ -201,8 +206,10 @@ fun DashboardContent(
                     stringResource(R.string.welcome_title),
                     Modifier.weight(1f),
                     stringResource(R.string.welcome_body),
-                    stringResource(R.string.add_server),
-                ) { onNavigate(Destination.SETTINGS) }
+                    stringResource(R.string.find_services),
+                    onFind,
+                )
+                TextButton({ onNavigate(Destination.SETTINGS) }) { Text(stringResource(R.string.add_by_hand)) }
                 TextButton(onStartDemo, Modifier.padding(bottom = 24.dp)) { Text(stringResource(R.string.try_demo)) }
             }
             return@AppScaffold

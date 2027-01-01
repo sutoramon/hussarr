@@ -1,10 +1,6 @@
 package app.hussarr.net
 
 import app.hussarr.demo.DemoServer
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.OkHttpClient
-import okhttp3.internal.tls.OkHostnameVerifier
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.Socket
@@ -15,12 +11,17 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.internal.tls.OkHostnameVerifier
 
 data class ServerCertificate(val fingerprint: String, val subject: String)
 
@@ -82,7 +83,7 @@ object Http {
      * Reads the certificate a server presents so the user can decide about it.
      * The handshake is stopped as soon as the certificate is seen and nothing is ever sent.
      */
-    fun fetchCertificate(baseUrl: String): ServerCertificate? {
+    fun fetchCertificate(baseUrl: String, route: SocketFactory? = null): ServerCertificate? {
         val url = parseUrl(baseUrl)?.takeIf { it.isHttps } ?: return null
         var seen: X509Certificate? = null
         val capture = object : X509TrustManager {
@@ -99,7 +100,7 @@ object Http {
         runCatching {
             val context = SSLContext.getInstance("TLS")
             context.init(null, arrayOf<TrustManager>(capture), SecureRandom())
-            Socket(Proxy.NO_PROXY).use { plain ->
+            (route?.createSocket() ?: Socket(Proxy.NO_PROXY)).use { plain ->
                 plain.connect(InetSocketAddress(url.host, url.port), 5_000)
                 plain.soTimeout = 5_000
                 (context.socketFactory.createSocket(plain, url.host, url.port, true) as SSLSocket).use { ssl ->

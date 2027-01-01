@@ -127,16 +127,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun testOne(server: ServerConfig, alternative: Boolean): AddressTest {
-        val result = probe(server)
-        val certificate = if (result.exceptionOrNull() is ApiException.UntrustedCertificate) {
-            withContext(Dispatchers.IO) { Http.fetchCertificate(server.baseUrl) }
-        } else {
-            null
-        }
-        return AddressTest(alternative, result, certificate)
-    }
-
     fun trust(test: AddressTest) {
         val fingerprint = test.certificate?.fingerprint ?: return
         _state.update { s ->
@@ -230,4 +220,14 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         username = if (serverType.needsApiKey) "" else username.trim(),
         password = if (serverType.needsApiKey) "" else password,
     ).withHeaders(extraHeaders.toList())
+}
+
+internal suspend fun testOne(server: ServerConfig, alternative: Boolean): AddressTest {
+    val result = probe(server)
+    val certificate = if (result.exceptionOrNull() is ApiException.UntrustedCertificate) {
+        withContext(Dispatchers.IO) { Http.fetchCertificate(server.baseUrl) }
+    } else {
+        null
+    }
+    return AddressTest(alternative, result, certificate)
 }

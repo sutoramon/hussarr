@@ -11,7 +11,7 @@ object PhoneNetwork {
     /** [default] when Wi-Fi is what everything uses anyway, so that trying it again is of no use. */
     data class Wifi(val sockets: SocketFactory, val default: Boolean, val bind: (DatagramSocket) -> Unit = {})
 
-    data class State(val online: Boolean = true, val wifi: Wifi? = null, val vpn: Boolean = false)
+    data class State(val online: Boolean = true, val wifi: Wifi? = null, val vpn: Boolean = false, /** Own address and length of the prefix on Wi-Fi. */ val home: Pair<String, Int>? = null)
 
     private val _state = MutableStateFlow(State())
     val state = _state.asStateFlow()

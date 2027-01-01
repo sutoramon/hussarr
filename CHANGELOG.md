@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0
+
+- Find my services: the app looks for the services it knows in the Wi-Fi network, or on one server whose address is entered,
+  and asks Unraid for its containers, which also finds unusual ports. Nothing secret is sent while searching.
+  Lost connections are tried again, over Wi-Fi as well as over a VPN, and the details show what did not answer.
+- Guided sign-in: one service at a time, with a button that opens the page with the key and one that pastes it.
+  Each is tested at once, and only what works is saved.
+- The same two buttons, and a hint for every service, when adding or editing a server by hand.
+
 ## 0.14.0
 
 - New service: Proxmox VE. Nodes with their load, virtual machines and containers, storage; start, shut down, restart

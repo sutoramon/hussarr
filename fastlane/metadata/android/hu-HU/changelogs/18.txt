@@ -1,0 +1,4 @@
+• Szolgáltatások keresése: az app megkeresi őket az otthoni hálózaton, és Unraid esetén a konténerek között is
+• Lépésenkénti csatlakozás: megnyitja az oldalt, ahol a kulcs van, és be is illeszti
+• Mindegyiket rögtön ellenőrzi, és csak azt menti el, ami működik
+• Minden szolgáltatásnál leírja, hol a kulcs

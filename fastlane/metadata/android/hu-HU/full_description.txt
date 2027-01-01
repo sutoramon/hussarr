@@ -37,6 +37,7 @@ SZERVER (Unraid 7, Proxmox VE)
 • Proxmox-csomópontok, virtuális gépek, konténerek és tárhely
 
 ÉS MÉG
+• Megkeresi a szolgáltatásaidat az otthoni hálózaton, és lépésenként segít csatlakozni
 • Közös keresés filmekben, sorozatokban, zenében, dokumentumokban, képekben és eszközökben
 • Kezdőlap, amelyet te rendezel el, négy widget, gyorscsempe
 • Prowlarr, Jackett, Bazarr, Seerr, Plex, Emby és Jellyfin

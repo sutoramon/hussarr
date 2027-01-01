@@ -1,5 +1,6 @@
 package app.hussarr
 
+import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerType
 import app.hussarr.demo.DemoPage
 import app.hussarr.demo.DemoPictures
@@ -36,6 +37,7 @@ import app.hussarr.net.QbClient
 import app.hussarr.net.QueueState
 import app.hussarr.net.RunState
 import app.hussarr.net.SeerrClient
+import app.hussarr.net.ServiceFinder
 import app.hussarr.net.UnraidClient
 import app.hussarr.net.VmAction
 import app.hussarr.net.probe
@@ -305,6 +307,10 @@ class DemoTest {
         assertEquals(true, proxmox.cluster().guests.first { it.id == off.id }.running)
         proxmox.run(off, GuestAction.SHUTDOWN)
         assertEquals(false, proxmox.cluster().guests.first { it.id == off.id }.running)
+
+        // The search of the demo offers one that is not there yet, and it can be signed in to.
+        val offered = DemoServer.finds().filterNot { ServiceFinder.isKnown(it, DemoServer.servers()) }.single()
+        assertEquals("10.11.2", MediaServerClient(ServerConfig(type = offered.type.name, name = "", baseUrl = offered.url, apiKey = "x")).version())
 
         val dns = DnsFilterClient.of(server(ServerType.ADGUARD))
         dns.setEnabled(false, 300)

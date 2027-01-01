@@ -456,7 +456,7 @@
     <string name="licenses">Licencek</string>
     <string name="privacy_summary">A Hussarrnak nincs saját szervere, nincs benne regisztráció, reklám vagy követés. A fejlesztő semmilyen adatot nem kap az appból.</string>
     <string name="privacy_servers_title">A szervereid</string>
-    <string name="privacy_servers">Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik, a beállított további fejlécekkel együtt. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított.</string>
+    <string name="privacy_servers">Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik, a beállított további fejlécekkel együtt. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított. Csak akkor, ha elindítod a szolgáltatások keresését, megpróbálja annak a Wi-Fi hálózatnak a többi címét is, amelyen vagy, valamint az Unraid-konténereid címeit. Ezek sem kulcsot, sem jelszót nem kapnak, és az eredmény a telefonon marad.</string>
     <string name="privacy_storage_title">A telefonodon</string>
     <string name="privacy_storage">A szervercímek és a beállítások a telefonon tárolódnak, ahogy a könyvjelzők is. Az API-kulcsokat, a jelszavakat és a további fejléceket az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.</string>
     <string name="privacy_photos_title">Fotók</string>
@@ -1007,4 +1007,48 @@
     <string name="proxmox_url_hint">A Proxmox https-t használ a 8006-os porton. A saját tanúsítványát a teszt után jóváhagyhatod.</string>
     <string name="proxmox_key_hint">A Proxmoxban nyisd meg: Datacenter, Permissions, API Tokens, és adj hozzá egy tokent. Utána adj a tokennek jogot a / útvonalra: PVEAuditor a megtekintéshez, és PVEVMUser is az indításhoz és leállításhoz. A token felhasználójának is kellenek ezek a jogok.</string>
     <string name="guests_running">%2$d gépből %1$d fut</string>
+    <string name="find_services">Szolgáltatások keresése</string>
+    <string name="add_by_hand">Hozzáadás kézzel</string>
+    <string name="find_body">Az app megkeresi az általa ismert szolgáltatásokat azon a Wi-Fi hálózaton, amelyen vagy, és ha már hozzáadtad az Unraidet, a konténereit is megkérdezi tőle. Keresés közben a talált szolgáltatások sem jelszót, sem kulcsot nem kapnak.</string>
+    <string name="find_no_wifi">Nem vagy Wi-Fi hálózaton. Csatlakozz az otthonihoz, vagy írd be lent a szervered címét, például ha VPN-t használsz.</string>
+    <string name="find_address">A szervered címe (nem kötelező)</string>
+    <string name="find_address_hint">Ha megadod, csak ezen a szerveren keres. Ez gyorsabb, és másik hálózatban is működik.</string>
+    <string name="find_start">Keresés indítása</string>
+    <string name="find_again">Keresés újra</string>
+    <string name="find_stop">Keresés leállítása</string>
+    <string name="find_nothing">Nem találtam semmit. A vendéghálózat gyakran elválasztja egymástól az eszközöket, és a szokatlan porton futó szolgáltatás rejtve marad. Megadhatod fent a szervered címét, vagy a Beállításokban kézzel is felvehetsz szolgáltatásokat.</string>
+    <string name="already_added">Már az appban van</string>
+    <string name="step_of">%1$d. lépés, összesen %2$d</string>
+    <string name="skip">Kihagyás</string>
+    <string name="connect">Csatlakozás</string>
+    <string name="open_key_page">Hol a kulcs?</string>
+    <string name="paste">Beillesztés</string>
+    <string name="find_unraid_again">Az Unraid már csatlakozik, és el tudja mondani, milyen konténerei vannak, szokatlan portokon is. Keress még egyszer, hogy lásd őket.</string>
+    <string name="general_key_hint">A webes felületén nyisd meg: Settings, General, és másold ki az API Key értékét.</string>
+    <string name="sabnzbd_key_hint">A webes felületén nyisd meg: Config, General, és másold ki az API Key értékét, ne az NZB Key-t.</string>
+    <string name="jackett_key_hint">Az API Key a Jackett webes felületének tetején van.</string>
+    <string name="media_server_key_hint">A webes felületén nyisd meg a rendszergazdai irányítópultot, azon belül az API Keys részt, és adj hozzá egy kulcsot a Hussarrnak.</string>
+    <string name="unraid_key_hint">Az Unraidben nyisd meg: Settings, Management Access, API Keys, és hozz létre egy kulcsot. A megtekintéshez elég az olvasási jog; a vezérléshez a módosítást is engedélyezd.</string>
+    <string name="web_login_hint">Ugyanaz a név és jelszó, mint a webes felületén.</string>
+    <plurals name="set_up_services">
+        <item quantity="one">%d szolgáltatás beállítása</item>
+        <item quantity="other">%d szolgáltatás beállítása</item>
+    </plurals>
+    <plurals name="services_added">
+        <item quantity="one">%d szolgáltatás hozzáadva</item>
+        <item quantity="other">%d szolgáltatás hozzáadva</item>
+    </plurals>
+    <string name="find_nothing_new">Nem találtam újat. Ami hiányzik, azt a Beállításokban kézzel is felveheted; a lenti részletekből látszik, mi válaszolt.</string>
+    <string name="found_double">Ilyened már van egy másik címen: %1$s</string>
+    <string name="find_details">A keresés részletei</string>
+    <string name="find_details_hide">Részletek elrejtése</string>
+    <string name="report_devices">Ennyi eszköz válaszolt: %1$d</string>
+    <string name="report_unraid">Ennyi konténert sorolt fel az Unraid: %1$d</string>
+    <string name="report_unraid_silent">Az Unraid nem sorolta fel a konténereit</string>
+    <string name="report_silent">Nyitva van, de nem válaszolt időben: %1$s</string>
+    <string name="report_unknown">Válaszolt, de nem az app által ismert szolgáltatás: %1$s</string>
+    <plurals name="new_services_found">
+        <item quantity="one">%d új szolgáltatást találtam</item>
+        <item quantity="other">%d új szolgáltatást találtam</item>
+    </plurals>
 </resources>

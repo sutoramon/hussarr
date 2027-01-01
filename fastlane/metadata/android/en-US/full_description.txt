@@ -37,6 +37,7 @@ SERVER (Unraid 7, Proxmox VE)
 • Proxmox nodes, virtual machines, containers and storage
 
 AND MORE
+• Finds your services on your home network and guides you through signing in
 • One search for movies, shows, music, documents, photos and devices
 • A home page you arrange yourself, four widgets, a Quick Settings tile
 • Prowlarr, Jackett, Bazarr, Seerr, Plex, Emby and Jellyfin

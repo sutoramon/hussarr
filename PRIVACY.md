@@ -1,12 +1,12 @@
 # Hussarr privacy policy
 
-Last updated: 31 December 2026 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
+Last updated: 1 January 2027 · [Magyarul](#hussarr-adatvédelmi-tájékoztató)
 
 Hussarr has no servers of its own, no accounts, no ads and no tracking. The developer receives no data from the app.
 
 ## Your servers
 
-The app connects only to the addresses you enter, and sends them the API key or password you entered for them, along with any extra headers you set. If an address starts with http://, this traffic is not encrypted.
+The app connects only to the addresses you enter, and sends them the API key or password you entered for them, along with any extra headers you set. If an address starts with http://, this traffic is not encrypted. Only when you start a search for services, it also tries the other addresses of the Wi-Fi network you are in, and those of your Unraid containers. They get no key or password, and what is found stays on the phone.
 
 ## On your phone
 
@@ -36,13 +36,13 @@ Questions and requests: [sramondev@gmail.com](mailto:sramondev@gmail.com) or [Gi
 
 # Hussarr adatvédelmi tájékoztató
 
-Utolsó módosítás: 2026. december 31.
+Utolsó módosítás: 2027. január 1.
 
 A Hussarrnak nincs saját szervere, nincs benne regisztráció, reklám vagy követés. A fejlesztő semmilyen adatot nem kap az appból.
 
 ## A szervereid
 
-Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik, a beállított további fejlécekkel együtt. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított.
+Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik, a beállított további fejlécekkel együtt. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított. Csak akkor, ha elindítod a szolgáltatások keresését, megpróbálja annak a Wi-Fi hálózatnak a többi címét is, amelyen vagy, valamint az Unraid-konténereid címeit. Ezek sem kulcsot, sem jelszót nem kapnak, és az eredmény a telefonon marad.
 
 ## A telefonodon
 

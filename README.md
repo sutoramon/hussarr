@@ -1,7 +1,7 @@
 [![Hussarr](docs/banner.svg)](https://hussarr.app/)
 
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
-[![Version 0.14.0](https://img.shields.io/badge/version-0.14.0-ff8a39)](CHANGELOG.md)
+[![Version 0.15.0](https://img.shields.io/badge/version-0.15.0-ff8a39)](CHANGELOG.md)
 [![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/hussarr)
 
@@ -50,6 +50,13 @@ such as Cloudflare Access, bookmarks for services without a page of their own, a
 light and dark theme, and encrypted backup of your servers.
 
 Requires Android 8.0 or later. Artwork can load from external addresses supplied by your services, including TMDB.
+
+## Adding services
+
+**Find my services** looks for them in the Wi-Fi network you are in, or on one server whose address you enter, for example
+over a VPN. With Unraid added, it also asks for the addresses of its containers. Then the app takes you through signing in, one
+service at a time: a button opens the page that has the key, another pastes it. Only what works is saved. The search starts only
+when you ask for it, and sends no key or password to what it finds.
 
 ## Security
 

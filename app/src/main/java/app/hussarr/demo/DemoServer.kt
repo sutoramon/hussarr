@@ -3,6 +3,7 @@ package app.hussarr.demo
 import app.hussarr.data.Bookmark
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerType
+import app.hussarr.net.FoundService
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -49,6 +50,10 @@ object DemoServer : Interceptor {
         ServerType.LIDARR, ServerType.HOME_ASSISTANT, ServerType.UPTIME_KUMA, ServerType.ADGUARD, ServerType.PLEX, ServerType.PROXMOX,
     ).map { ServerConfig(type = it.name, name = if (it == ServerType.UNRAID) "Tower" else "", baseUrl = ServerConfig.DEMO_URL + it.name.lowercase()) }
 
+    /** What a search in the demo finds: what is there already, and one more to sign in to. */
+    fun finds(): List<FoundService> = (servers().map { FoundService(it.serverType, it.baseUrl) } + FoundService(ServerType.EMBY, ServerConfig.DEMO_URL + "emby"))
+        .sortedBy { it.type.displayName.lowercase() }
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         if (!request.url.toString().startsWith(ServerConfig.DEMO_URL)) return chain.proceed(request)
@@ -89,7 +94,7 @@ object DemoServer : Interceptor {
         "adguard" -> DemoDns.answer(call)
         "proxmox" -> DemoProxmox.answer(call)
         "plex" -> DemoPlex.answer(call, media)
-        "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
+        "emby", "jellyfin", "seerr", "bazarr" -> DemoOthers.answer(call)
         else -> Unit
     }
 

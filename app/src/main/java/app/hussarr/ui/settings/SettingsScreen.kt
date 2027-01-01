@@ -40,7 +40,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,6 +63,7 @@ import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerType
 import app.hussarr.data.ThemeChoice
 import app.hussarr.net.ServerCertificate
+import app.hussarr.net.ServiceFinder
 import app.hussarr.ui.about.AboutPage
 import app.hussarr.ui.about.AboutScreen
 import app.hussarr.ui.common.ActionIcon
@@ -74,6 +77,7 @@ import app.hussarr.ui.common.icon
 import app.hussarr.ui.common.text
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.dashboard.statusText
+import app.hussarr.ui.discovery.DiscoveryScreen
 import app.hussarr.ui.theme.StatusColors
 
 data class SettingsActions(
@@ -151,18 +155,20 @@ fun SettingsContent(state: SettingsUiState, settings: AppSettings, actions: Sett
     var about by rememberSaveable { mutableStateOf<AboutPage?>(null) }
     var diagnosing by rememberSaveable { mutableStateOf(false) }
     var waking by rememberSaveable { mutableStateOf(false) }
+    var finding by rememberSaveable { mutableStateOf(false) }
     val page = about
     when {
+        finding -> DiscoveryScreen({ finding = false })
         diagnosing -> DiagnosisScreen({ diagnosing = false })
         waking -> WakeScreen({ waking = false })
         page != null -> AboutScreen(page) { about = null }
         state.form != null -> FormPage(state.form, actions)
-        else -> ListPage(state, settings, actions, canLock, { diagnosing = true }, { waking = true }) { about = it }
+        else -> ListPage(state, settings, actions, canLock, { diagnosing = true }, { waking = true }, { finding = true }) { about = it }
     }
 }
 
 @Composable
-private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean, onDiagnose: () -> Unit, onWake: () -> Unit, onAbout: (AboutPage) -> Unit) {
+private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: SettingsActions, canLock: Boolean, onDiagnose: () -> Unit, onWake: () -> Unit, onFind: () -> Unit, onAbout: (AboutPage) -> Unit) {
     var exporting by remember { mutableStateOf(false) }
     AppScaffold(
         stringResource(R.string.nav_settings),
@@ -182,7 +188,14 @@ private fun ListPage(state: SettingsUiState, settings: AppSettings, actions: Set
             }
             items(servers, key = { it.id }) { ServerRow(it) { actions.onEdit(it) } }
             item {
-                Button(actions.onAdd, Modifier.fillMaxWidth()) {
+                Button(onFind, Modifier.fillMaxWidth()) {
+                    AppIcon(R.drawable.ic_search, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.find_services))
+                }
+            }
+            item {
+                OutlinedButton(actions.onAdd, Modifier.fillMaxWidth()) {
                     AppIcon(R.drawable.ic_add, null, Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.add_server))
@@ -414,37 +427,7 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             )
-            if (type.needsApiKey) {
-                SecretField(draft.apiKey, if (type == ServerType.PIHOLE) R.string.field_password else R.string.field_api_key) { actions.onChange(draft.copy(apiKey = it)) }
-            } else {
-                OutlinedTextField(
-                    draft.username,
-                    { actions.onChange(draft.copy(username = it)) },
-                    Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(if (type == ServerType.PROXMOX) R.string.field_token_id else R.string.field_username)) },
-                    placeholder = { if (type == ServerType.PROXMOX) Text("root@pam!hussarr") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                )
-                SecretField(draft.password, if (type == ServerType.PROXMOX) R.string.field_token_secret else R.string.field_password) { actions.onChange(draft.copy(password = it)) }
-            }
-            val hint = when (type) {
-                ServerType.IMMICH -> R.string.immich_key_hint
-                ServerType.PAPERLESS -> R.string.paperless_key_hint
-                ServerType.HOME_ASSISTANT -> R.string.home_assistant_key_hint
-                ServerType.UPTIME_KUMA -> R.string.kuma_key_hint
-                ServerType.PIHOLE -> R.string.pihole_key_hint
-                ServerType.PLEX -> R.string.plex_key_hint
-                ServerType.PROXMOX -> R.string.proxmox_key_hint
-                else -> null
-            }
-            if (hint != null) {
-                Text(
-                    stringResource(hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Credentials(draft, form.urlValid, actions.onChange)
             Headers(draft, form.headersValid) { actions.onChange(it) }
             TestResult(form.test, actions.onTrust)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -468,6 +451,64 @@ private fun FormPage(form: ServerForm, actions: SettingsActions) {
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** What the service wants to know, and where to find it. */
+@Composable
+internal fun Credentials(draft: ServerConfig, urlValid: Boolean, onChange: (ServerConfig) -> Unit) {
+    val type = draft.serverType
+    val uris = LocalUriHandler.current
+    // Its successor can only be asked from a coroutine, which is of no use for a button.
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
+    if (type.needsApiKey) {
+        SecretField(draft.apiKey, if (type == ServerType.PIHOLE) R.string.field_password else R.string.field_api_key) { onChange(draft.copy(apiKey = it)) }
+    } else {
+        OutlinedTextField(
+            draft.username,
+            { onChange(draft.copy(username = it)) },
+            Modifier.fillMaxWidth(),
+            label = { Text(stringResource(if (type == ServerType.PROXMOX) R.string.field_token_id else R.string.field_username)) },
+            placeholder = { if (type == ServerType.PROXMOX) Text("root@pam!hussarr") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+        )
+        SecretField(draft.password, if (type == ServerType.PROXMOX) R.string.field_token_secret else R.string.field_password) { onChange(draft.copy(password = it)) }
+    }
+    val page = if (urlValid) ServiceFinder.keyPage(draft.copy(baseUrl = normalizeUrl(draft.baseUrl, type))) else null
+    // Proxmox has two things to copy; its secret is the one that nobody can type.
+    val pasted = { text: String -> if (type.needsApiKey) draft.copy(apiKey = text) else draft.copy(password = text) }
+    if (type.needsApiKey || type == ServerType.PROXMOX) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (page != null) {
+                OutlinedButton({ runCatching { uris.openUri(page) } }, Modifier.weight(1f)) {
+                    AppIcon(R.drawable.ic_open_in_new, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.open_key_page), maxLines = 1)
+                }
+            }
+            OutlinedButton({ clipboard.getText()?.text?.trim()?.takeIf { it.isNotEmpty() }?.let { onChange(pasted(it)) } }, Modifier.weight(1f)) {
+                Text(stringResource(R.string.paste), maxLines = 1)
+            }
+        }
+    }
+    Text(stringResource(keyHint(type)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private fun keyHint(type: ServerType): Int = when (type) {
+    ServerType.SONARR, ServerType.RADARR, ServerType.LIDARR, ServerType.PROWLARR, ServerType.BAZARR, ServerType.SEERR -> R.string.general_key_hint
+    ServerType.SABNZBD -> R.string.sabnzbd_key_hint
+    ServerType.JACKETT -> R.string.jackett_key_hint
+    ServerType.JELLYFIN, ServerType.EMBY -> R.string.media_server_key_hint
+    ServerType.UNRAID -> R.string.unraid_key_hint
+    ServerType.QBITTORRENT, ServerType.ADGUARD -> R.string.web_login_hint
+    ServerType.IMMICH -> R.string.immich_key_hint
+    ServerType.PAPERLESS -> R.string.paperless_key_hint
+    ServerType.HOME_ASSISTANT -> R.string.home_assistant_key_hint
+    ServerType.UPTIME_KUMA -> R.string.kuma_key_hint
+    ServerType.PIHOLE -> R.string.pihole_key_hint
+    ServerType.PLEX -> R.string.plex_key_hint
+    ServerType.PROXMOX -> R.string.proxmox_key_hint
 }
 
 /** Closed unless there are any: only a gateway in front of the server needs them. */
@@ -515,7 +556,7 @@ private fun SecretField(value: String, label: Int, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun TestResult(state: TestState, onTrust: (AddressTest) -> Unit) {
+internal fun TestResult(state: TestState, onTrust: (AddressTest) -> Unit) {
     when (state) {
         TestState.Idle -> Unit
         TestState.Running -> Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

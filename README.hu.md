@@ -1,7 +1,7 @@
 [![Hussarr](docs/banner.svg)](https://hussarr.app/)
 
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
-[![Version 0.14.0](https://img.shields.io/badge/version-0.14.0-ff8a39)](CHANGELOG.md)
+[![Version 0.15.0](https://img.shields.io/badge/version-0.15.0-ff8a39)](CHANGELOG.md)
 [![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/hussarr)
 
@@ -42,7 +42,7 @@ kövesd az [angol útmutatót](README.md#building). Első indításkor a **Demó
 - **Proxmox VE:** csomópontok, virtuális gépek, konténerek és tárhely; indítás, leállítás, újraindítás
 - **Unraid 7:** terhelés, lemezek, megosztások, UPS, értesítések; konténerek, virtuális gépek, paritásellenőrzés és array vezérlése
 
-Közös keresés mindenben, fájlok és linkek megosztása az appba, értesítések, négy widget, gyorscsempe, Wake-on-LAN, második cím szerverenként, további fejlécek beléptetőhöz (például Cloudflare Access), könyvjelzők, alkalmazászár, világos és sötét téma, titkosított mentés.
+A szolgáltatásaidat az app megkeresi az otthoni hálózaton, és lépésről lépésre segít csatlakozni. Közös keresés mindenben, fájlok és linkek megosztása az appba, értesítések, négy widget, gyorscsempe, Wake-on-LAN, második cím szerverenként, további fejlécek beléptetőhöz (például Cloudflare Access), könyvjelzők, alkalmazászár, világos és sötét téma, titkosított mentés.
 
 ## Első lépések
 

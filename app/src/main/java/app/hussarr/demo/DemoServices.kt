@@ -77,14 +77,15 @@ internal object DemoOthers {
     private var stopped = false
 
     fun answer(call: DemoCall): Any {
-        val path = call.path
+        // Emby puts its own name in front of its paths.
+        val path = call.path.removePrefix("emby/")
         return when {
             path == "System/Info" -> obj("Version" to "10.11.2")
             path.startsWith("Sessions/demo/Playing/") -> obj().also {
                 paused = path.endsWith("/Pause")
                 stopped = path.endsWith("/Stop")
             }
-            path == "Sessions" -> if (stopped) arr(emptyList<Any>()) else arr(
+            path == "Sessions" -> if (stopped || call.service == "emby") arr(emptyList<Any>()) else arr(
                 listOf(
                     obj(
                         "Id" to "demo", "SupportsRemoteControl" to true, "UserName" to "Anna", "DeviceName" to say("Living room TV", "Nappali TV"),

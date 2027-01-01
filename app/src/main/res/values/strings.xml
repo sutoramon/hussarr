@@ -457,7 +457,7 @@
     <string name="licenses">Licenses</string>
     <string name="privacy_summary">Hussarr has no servers of its own, no accounts, no ads and no tracking. The developer receives no data from the app.</string>
     <string name="privacy_servers_title">Your servers</string>
-    <string name="privacy_servers">The app connects only to the addresses you enter, and sends them the API key or password you entered for them, along with any extra headers you set. If an address starts with http://, this traffic is not encrypted.</string>
+    <string name="privacy_servers">The app connects only to the addresses you enter, and sends them the API key or password you entered for them, along with any extra headers you set. If an address starts with http://, this traffic is not encrypted. Only when you start a search for services, it also tries the other addresses of the Wi-Fi network you are in, and those of your Unraid containers. They get no key or password, and what is found stays on the phone.</string>
     <string name="privacy_storage_title">On your phone</string>
     <string name="privacy_storage">Server addresses and settings are stored on the phone. Bookmarks are stored there too. API keys, passwords and extra headers are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.</string>
     <string name="privacy_photos_title">Photos</string>
@@ -1008,4 +1008,48 @@
     <string name="proxmox_url_hint">Proxmox uses https on port 8006. Its own certificate can be approved after the test.</string>
     <string name="proxmox_key_hint">In Proxmox, open Datacenter, Permissions, API Tokens, and add a token. Then add a permission for that token on the path /: PVEAuditor to look around, and PVEVMUser too for starting and stopping. The user of the token needs the same rights.</string>
     <string name="guests_running">%1$d of %2$d running</string>
+    <string name="find_services">Find my services</string>
+    <string name="add_by_hand">Add one by hand</string>
+    <string name="find_body">The app looks for services that it knows in the Wi-Fi network you are in, and asks Unraid for its containers if you have added it. What it finds gets no password or key while it searches.</string>
+    <string name="find_no_wifi">You are not on Wi-Fi. Connect to your home network, or enter the address of your server below, for example over a VPN.</string>
+    <string name="find_address">Address of your server (optional)</string>
+    <string name="find_address_hint">If you enter one, only this server is searched. That is faster, and also works in another network.</string>
+    <string name="find_start">Search</string>
+    <string name="find_again">Search again</string>
+    <string name="find_stop">Stop searching</string>
+    <string name="find_nothing">Nothing was found. Guest networks often keep devices apart, and a service on an unusual port stays unseen. You can enter the address of your server above, or add services by hand in Settings.</string>
+    <string name="already_added">Already in the app</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="skip">Skip</string>
+    <string name="connect">Connect</string>
+    <string name="open_key_page">Find the key</string>
+    <string name="paste">Paste</string>
+    <string name="find_unraid_again">Unraid is connected now and can tell about its containers, also those on unusual ports. Search once more to see them.</string>
+    <string name="general_key_hint">On its web page, open Settings, then General, and copy the API key.</string>
+    <string name="sabnzbd_key_hint">On its web page, open Config, then General, and copy the API key, not the NZB key.</string>
+    <string name="jackett_key_hint">The API key is at the top of Jackett\'s web page.</string>
+    <string name="media_server_key_hint">On its web page, open the administrator\'s dashboard, then API Keys, and add a key for Hussarr.</string>
+    <string name="unraid_key_hint">In Unraid, open Settings, Management Access, API Keys, and create a key. Read access is enough to look around; to control things, allow changes too.</string>
+    <string name="web_login_hint">The same name and password as on its web page.</string>
+    <plurals name="set_up_services">
+        <item quantity="one">Set up %d service</item>
+        <item quantity="other">Set up %d services</item>
+    </plurals>
+    <plurals name="services_added">
+        <item quantity="one">%d service added</item>
+        <item quantity="other">%d services added</item>
+    </plurals>
+    <string name="find_nothing_new">Nothing new was found. What is missing can be added by hand in Settings; the details below show what answered.</string>
+    <string name="found_double">You already have %1$s at another address</string>
+    <string name="find_details">Details of the search</string>
+    <string name="find_details_hide">Hide details</string>
+    <string name="report_devices">Devices that answered: %1$d</string>
+    <string name="report_unraid">Containers that Unraid told about: %1$d</string>
+    <string name="report_unraid_silent">Unraid did not tell about its containers</string>
+    <string name="report_silent">Open, but no answer in time: %1$s</string>
+    <string name="report_unknown">Answered, but not a service the app knows: %1$s</string>
+    <plurals name="new_services_found">
+        <item quantity="one">%d new service found</item>
+        <item quantity="other">%d new services found</item>
+    </plurals>
 </resources>

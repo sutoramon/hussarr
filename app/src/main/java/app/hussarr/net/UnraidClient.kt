@@ -87,6 +87,8 @@ data class UnraidContainer(
     val autoStart: Boolean,
 )
 
+data class ContainerPlace(val image: String, val addresses: List<String>)
+
 data class UnraidVm(val id: String, val name: String, val state: RunState)
 
 data class UnraidNotice(val id: String, val title: String, val text: String, val severity: Severity, val time: String) {
@@ -400,6 +402,14 @@ class UnraidClient(private val server: ServerConfig) {
     }
 
     private fun JSONObject.obj(name: String): JSONObject = optJSONObject(name) ?: throw ApiException.BadResponse()
+
+    /** Running containers and where their web pages may be. */
+    fun containerAddresses(): List<ContainerPlace> = query(
+        "{ docker { containers { id image state webUiUrl lanIpPorts } } }",
+    ).obj("docker").optJSONArray("containers")?.mapObjects { it }.orEmpty().filter { it.text("state") == "RUNNING" }.map { o ->
+        // What its template says comes first, then its other open ports.
+        ContainerPlace(o.text("image"), (listOf(o.text("webUiUrl")).filter { it.startsWith("http") } + o.optJSONArray("lanIpPorts").strings().map { "http://$it" }).distinct())
+    }.filter { it.addresses.isNotEmpty() }
 
     /** Unraid counts storage in KiB. */
     private fun JSONObject?.kib(name: String): Long = if (this == null || isNull(name)) 0 else optLong(name) * 1024

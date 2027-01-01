@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -15,10 +16,11 @@ import app.hussarr.net.PhoneNetwork
 import app.hussarr.net.Snapshot
 import coil.ImageLoader
 import coil.ImageLoaderFactory
-import okhttp3.OkHttpClient
+import java.io.File
+import java.net.Inet4Address
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import java.io.File
+import okhttp3.OkHttpClient
 
 class HussarrApplication : Application(), ImageLoaderFactory {
     private var localized: Resources? = null
@@ -84,8 +86,16 @@ class HussarrApplication : Application(), ImageLoaderFactory {
                 }
 
                 override fun onLost(network: Network) {
-                    if (wifi == network) wifi = null
+                    if (wifi == network) {
+                        wifi = null
+                        PhoneNetwork.update { it.copy(home = null) }
+                    }
                     tell()
+                }
+
+                override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
+                    val own = properties.linkAddresses.firstOrNull { it.address is Inet4Address } ?: return
+                    PhoneNetwork.update { it.copy(home = own.address.hostAddress.orEmpty() to own.prefixLength) }
                 }
             },
         )
