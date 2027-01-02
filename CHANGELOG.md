@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.17.0
+
+- Where is it?: a page shows the whole way of a movie or series from the request to the player: request, library, release,
+  download, import, subtitles, player. It marks the step where it is stuck, tells why, and what to do about it.
+- Most steps have a button for it: approve, send again, monitor, search, look for subtitles, or scan the player's library.
+- For a series, the episodes that are not there yet are listed, each with its own way.
+- It opens from a title in the library, from a request, and from a stuck download among the problems.
+- Requests: besides the waiting ones, all requests can be listed, with what became of them.
+- It works with Seerr, Sonarr, Radarr, qBittorrent, SABnzbd, Bazarr, Emby, Jellyfin and Plex; steps of services that you
+  don't have are left out.
+
 ## 0.16.0
 
 - Problems: a card on top of the home page tells whether everything is fine, or what needs attention, and a new page lists

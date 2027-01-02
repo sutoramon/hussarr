@@ -37,6 +37,14 @@ class BazarrClient(server: ServerConfig) {
         return movies + episodes
     }
 
+    /** What is missing for a movie, or for each episode of a series, by id. What Bazarr does not know is left out. */
+    fun missingOf(id: Long, tv: Boolean): Map<Long, List<SubtitleLanguage>> =
+        if (tv) {
+            data("api/episodes", mapOf("seriesid[]" to id)) { o -> o.optLong("sonarrEpisodeId") to o.languages() }.toMap()
+        } else {
+            data("api/movies", mapOf("radarrid[]" to id)) { o -> o.optLong("radarrId") to o.languages() }.toMap()
+        }
+
     /** Bazarr searches its providers while the request waits, hence the long timeout. */
     fun download(item: MissingSubtitles, language: SubtitleLanguage) {
         val common = mapOf(

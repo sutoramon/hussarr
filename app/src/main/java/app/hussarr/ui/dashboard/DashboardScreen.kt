@@ -95,6 +95,7 @@ import app.hussarr.ui.destination
 import app.hussarr.ui.discovery.DiscoveryScreen
 import app.hussarr.ui.everywhere.EverywhereScreen
 import app.hussarr.ui.everywhere.Hit
+import app.hussarr.ui.journey.JourneyTarget
 import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.monitors.monitorSummary
 import app.hussarr.ui.photos.photoLabel
@@ -120,6 +121,7 @@ fun DashboardScreen(
     onOpenQueue: () -> Unit,
     onOpenHit: (Hit) -> Unit = {},
     onEdit: (ServerConfig) -> Unit = {},
+    onFollow: (JourneyTarget) -> Unit = {},
     vm: DashboardViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -130,7 +132,7 @@ fun DashboardScreen(
     // Stays open, so that coming back from a result leads to the others.
     var searching by rememberSaveable { mutableStateOf(false) }
     val problems by vm.problems.collectAsStateWithLifecycle()
-    val fix = fixer(vm, FixTargets(onNavigate, onOpenQueue, onEdit)) { diagnosing = true }
+    val fix = fixer(vm, FixTargets(onNavigate, onOpenQueue, onEdit, onFollow)) { diagnosing = true }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
     if (finding) {

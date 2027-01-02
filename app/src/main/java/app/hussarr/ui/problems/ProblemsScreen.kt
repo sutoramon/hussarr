@@ -54,11 +54,12 @@ import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.formatAgo
 import app.hussarr.ui.common.text
 import app.hussarr.ui.dashboard.DashboardViewModel
+import app.hussarr.ui.journey.JourneyTarget
 import app.hussarr.ui.settings.DiagnosisScreen
 import app.hussarr.ui.theme.StatusColors
 
 /** Where a fix leads, when it is not done on the spot. */
-data class FixTargets(val onOpen: (Destination) -> Unit = {}, val onQueue: () -> Unit = {}, val onEdit: (ServerConfig) -> Unit = {})
+data class FixTargets(val onOpen: (Destination) -> Unit = {}, val onQueue: () -> Unit = {}, val onEdit: (ServerConfig) -> Unit = {}, val onFollow: (JourneyTarget) -> Unit = {})
 
 /** Does what a button of a problem says; the same on the home page and on the page of problems. */
 @Composable
@@ -68,6 +69,7 @@ fun fixer(vm: DashboardViewModel, targets: FixTargets, onDiagnose: () -> Unit): 
         when (fix) {
             is Fix.Open -> targets.onOpen(fix.page)
             Fix.Queue -> targets.onQueue()
+            is Fix.Follow -> targets.onFollow(fix.target)
             is Fix.EditServer -> targets.onEdit(fix.server)
             is Fix.Help -> runCatching { uris.openUri(fix.url) }
             Fix.Diagnose -> onDiagnose()
@@ -177,6 +179,7 @@ private fun Fixes(fixes: List<Fix>, busy: Boolean, onFix: (Fix) -> Unit) {
 private val Fix.label: Int
     get() = when (this) {
         is Fix.Open, Fix.Queue -> R.string.open_link
+        is Fix.Follow -> R.string.journey
         is Fix.EditServer -> R.string.fix_settings
         is Fix.StartContainer -> R.string.fix_start
         is Fix.Archive -> R.string.fix_archive

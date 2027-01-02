@@ -3,6 +3,7 @@ A Hussarr egyetlen gyors, átlátható appban fogja össze az otthoni szervered 
 PROBLÉMÁK EGY HELYEN
 • A kezdőlap megmondja, hogy minden rendben van-e, vagy mivel van teendőd
 • Mi a baj, mióta tart, mit tehetsz, és gomb is, ahol az app segíteni tud
+• Egy film vagy sorozat útja a kéréstől a lejátszóig, és hogy hol akadt el
 
 KÖNYVTÁR (Sonarr, Radarr, Lidarr)
 • Sorozatok, filmek és zene böngészése, szűrése és hozzáadása

@@ -30,7 +30,7 @@ data class PlexHome(val name: String, val playing: List<PlayingSession>?, val li
 data class PlexPoster(val server: ServerConfig, val path: String)
 
 /** Plex Media Server, with the token of its owner. */
-class PlexClient(private val server: ServerConfig) {
+class PlexClient(private val server: ServerConfig) : PlayerLibrary {
     private val rest = RestClient(
         server,
         mapOf("Accept" to "application/json", "X-Plex-Token" to server.apiKey, "X-Plex-Client-Identifier" to "hussarr", "X-Plex-Product" to "Hussarr"),
@@ -96,6 +96,24 @@ class PlexClient(private val server: ServerConfig) {
     fun search(text: String): List<PlexItem> = ask("hubs/search", mapOf("query" to text, "limit" to 12)).optJSONArray("Hub")?.mapObjects { hub ->
         listOf("Metadata", "Directory").flatMap { hub.optJSONArray(it)?.mapObjects(::item).orEmpty() }
     }.orEmpty().flatten().filter { it.type in FOUND && it.id.isNotBlank() }.distinctBy { it.id }
+
+    override fun look(sought: Sought): InPlayer {
+        val type = if (sought.tv) "show" else "movie"
+        val sections = ask("library/sections").optJSONArray("Directory")?.mapObjects { it }.orEmpty().filter { it.text("type") == type }
+        // Titles can be in another language here; only the ids of the databases are sure.
+        val item = sections.firstNotNullOfOrNull { s ->
+            ask("library/sections/${s.text("key")}/all", mapOf("includeGuids" to 1)).optJSONArray("Metadata")?.mapObjects { it }.orEmpty().firstOrNull { o ->
+                val ids = o.optJSONArray("Guid")?.mapObjects { it.text("id") }.orEmpty().filter { "://" in it }.associate { it.substringBefore("://") to it.substringAfter("://") }
+                sought.isThis(ids, o.text("title"), o.optInt("year"))
+            }
+        } ?: return InPlayer(false)
+        if (!sought.tv) return InPlayer(true)
+        val episodes = ask("library/metadata/${item.text("ratingKey")}/allLeaves").optJSONArray("Metadata")?.mapObjects { it.optInt("parentIndex") to it.optInt("index") }.orEmpty()
+        return InPlayer(true, episodes.toSet())
+    }
+
+    override fun scan() = ask("library/sections").optJSONArray("Directory")?.mapObjects { it }.orEmpty().filter { it.text("type") in setOf("movie", "show") }
+        .forEach { rest.send("GET", "library/sections/${it.text("key")}/refresh") }
 
     /** Made small by the server; if it can't, the original. */
     fun poster(path: String): ByteArray {

@@ -25,10 +25,10 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
         return when {
             path == "system/status" -> obj("version" to if (sonarr) "4.0.15" else "5.28.0")
             path == "$media/lookup" -> arr(lookup(call.query("term").orEmpty()))
-            path == media && call.method == "GET" -> arr(items.values)
+            path == media && call.method == "GET" -> (call.query("tvdbId") ?: call.query("tmdbId")).let { id -> arr(items.values.filter { id == null || it.opt(if (sonarr) "tvdbId" else "tmdbId")?.toString() == id }) }
             path == media -> add(call.json())
             path.startsWith("$media/") -> change(call)
-            path == "episode" -> arr(episodes.values.filter { it.getLong("seriesId") == call.query("seriesId")?.toLong() && it.getInt("seasonNumber") == call.query("seasonNumber")?.toInt() })
+            path == "episode" -> arr(episodes.values.filter { it.getLong("seriesId") == call.query("seriesId")?.toLong() && (call.query("seasonNumber") ?: it.get("seasonNumber")).toString() == it.get("seasonNumber").toString() })
             path == "episode/monitor" -> monitorEpisodes(call.json())
             path == "calendar" -> calendar()
             path.startsWith("queue/") -> obj().also { removedFromQueue += call.id() }
@@ -64,10 +64,30 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
         return source
     }
 
+    /** Season and number of the episodes that have a file. */
+    fun loaded(series: Long): List<Pair<Int, Int>> =
+        episodes.values.filter { it.getLong("seriesId") == series && it.getBoolean("hasFile") }.map { it.getInt("seasonNumber") to it.getInt("episodeNumber") }
+
+    /** By their number in the online databases. */
+    fun withFiles(): List<Int> = items.values.filter { if (sonarr) loaded(it.getLong("id")).isNotEmpty() else it.optBoolean("hasFile") }.map { it.optInt(if (sonarr) "tvdbId" else "tmdbId") }
+
+    /** What a request at Seerr leads to: the title without any file. */
+    fun want(i: Int) {
+        if (i !in NEW until NEW + news.size || items.values.any { it.opt(if (sonarr) "tvdbId" else "tmdbId") == i }) return
+        val o = add(item(i, news[i - NEW]))
+        o.put("monitored", true)
+        if (sonarr) {
+            o.put("statistics", obj("episodeFileCount" to 0, "episodeCount" to EPISODES)).put("seasons", arr(listOf(obj("seasonNumber" to 1, "monitored" to true, "statistics" to obj("episodeFileCount" to 0, "episodeCount" to EPISODES)))))
+            (1..EPISODES).forEach { addEpisode(o, 1, it, wanted = true) }
+        } else {
+            o.put("hasFile", false).remove("movieFile")
+        }
+    }
+
     private fun lookup(term: String): List<JSONObject> {
         val known = items.values.filter { it.getString("title").contains(term, ignoreCase = true) }
-        val new = listOf(say("The Long Tide", "A hosszú dagály"), say("Paper Lanterns", "Papírlámpások"), say("Northbound", "Észak felé")).mapIndexed { i, title ->
-            item(20 + i, title).apply { put("id", 0) }
+        val new = news.mapIndexed { i, title ->
+            item(NEW + i, title).apply { put("id", 0) }
         }
         return known.map { JSONObject(it.toString()) } + new
     }
@@ -76,11 +96,13 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
         val year = 2011 + i * 5 % 15
         val missing = i % 5 == 3
         val o = obj(
-            "id" to i + 1, "title" to title, "sortTitle" to title.lowercase(), "year" to year, "monitored" to (i % 6 != 5), "overview" to overview,
+            "id" to i + 1, "title" to title, "sortTitle" to title.lowercase(), "year" to year, "monitored" to (i % 6 != 4), "overview" to overview,
             "runtime" to if (sonarr) 48 else 96 + i * 3, "added" to Instant.now().minus(i * 31L + 2, ChronoUnit.HOURS).toString(),
             "genres" to arr(genres.indices.filter { (i + it) % 3 != 0 }.map { genres[it] }.take(3)), "certification" to "12",
             "images" to arr(listOf("poster", "fanart").map { obj("coverType" to it, "remoteUrl" to art(it, i + if (sonarr) 0 else 40)) }),
             "path" to "/media/$media/$title ($year)", "qualityProfileId" to 1,
+            // Its place in the list stands for its number in the online databases.
+            (if (sonarr) "tvdbId" else "tmdbId") to i,
         )
         if (sonarr) {
             val files = if (missing) EPISODES - 4 else EPISODES
@@ -118,11 +140,12 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
 
     private fun quality(name: String) = obj("quality" to obj("name" to name))
 
-    private fun addEpisode(series: JSONObject, season: Int, number: Int) {
+    private fun addEpisode(series: JSONObject, season: Int, number: Int, wanted: Boolean = false) {
         val id = series.getLong("id") * 1000 + season * 100 + number
         // The last season is still running: one episode a week, some of them in the future.
         val date = if (season == SEASONS) LocalDate.now().plusDays((number - 5) * 7L + series.getLong("id") % 7) else LocalDate.of(series.getInt("year") + season, 9, 12).plusWeeks(number.toLong())
-        val aired = date < LocalDate.now()
+        // The one that is stuck in the queue.
+        val aired = date < LocalDate.now() && id != STUCK && !wanted
         val title = episodeTitles[(number + season + series.getInt("id")) % episodeTitles.size]
         episodes[id] = obj(
             "id" to id, "seriesId" to series.getLong("id"), "seasonNumber" to season, "episodeNumber" to number, "title" to title,
@@ -150,12 +173,12 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
             listOf(
                 obj(
                     "id" to 1, "title" to "${titles[2]} S03E05", "status" to "downloading", "trackedDownloadStatus" to "ok", "trackedDownloadState" to "downloading",
-                    "size" to 2_300_000_000, "sizeleft" to 830_000_000, "downloadClient" to "qBittorrent", "series" to obj("title" to titles[2]),
+                    "size" to 2_300_000_000, "sizeleft" to 830_000_000, "downloadClient" to "qBittorrent", "series" to obj("title" to titles[2]), "seriesId" to 3, "episodeId" to 3305,
                     "episode" to obj("seasonNumber" to 3, "episodeNumber" to 5),
                 ),
                 obj(
                     "id" to 2, "title" to "${titles[5]} S03E04", "status" to "completed", "trackedDownloadStatus" to "warning", "trackedDownloadState" to "importBlocked",
-                    "size" to 2_300_000_000, "sizeleft" to 0, "downloadClient" to "qBittorrent", "series" to obj("title" to titles[5]),
+                    "size" to 2_300_000_000, "sizeleft" to 0, "downloadClient" to "qBittorrent", "series" to obj("title" to titles[5]), "seriesId" to 6, "episodeId" to STUCK,
                     "episode" to obj("seasonNumber" to 3, "episodeNumber" to 4),
                     "statusMessages" to arr(listOf(obj("title" to "", "messages" to arr(listOf("No files found are eligible for import in /downloads"))))),
                 ),
@@ -164,7 +187,7 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
             listOf(
                 obj(
                     "id" to 3, "title" to first.getString("title"), "status" to "completed", "trackedDownloadStatus" to "ok", "trackedDownloadState" to "importing",
-                    "size" to 8_900_000_000, "sizeleft" to 0, "downloadClient" to "qBittorrent", "movie" to obj("title" to first.getString("title")),
+                    "size" to 8_900_000_000, "sizeleft" to 0, "downloadClient" to "qBittorrent", "movie" to obj("title" to first.getString("title")), "movieId" to 1,
                 ),
             )
         }
@@ -175,7 +198,7 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
         listOf(if (sonarr) "downloadFolderImported" else "movieFolderImported", "grabbed").mapIndexed { j, event ->
             obj(
                 "date" to Instant.now().minus(i * 7L + j + 1, ChronoUnit.HOURS).toString(), "sourceTitle" to if (sonarr) "$title S03E04" else title,
-                "quality" to quality("WEBDL-1080p"), "eventType" to event, "downloadId" to "demo$i",
+                "quality" to quality("WEBDL-1080p"), "eventType" to event, "downloadId" to "demo$i", (if (sonarr) "seriesId" else "movieId") to i + 1, "episodeId" to if (sonarr) (i + 1) * 1000L + 304 else 0,
             )
         }
     }
@@ -195,6 +218,10 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
     companion object {
         private const val SEASONS = 3
         private const val EPISODES = 8
+        /** An episode that was loaded, but can't be imported. */
+        private const val STUCK = 6304L
+        /** From here on, titles that are not in the library yet. */
+        const val NEW = 20
 
         val series by lazy { DemoLibrary(true) }
         val movies by lazy { DemoLibrary(false) }
@@ -206,6 +233,11 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
                 say("Between Shores", "Két part között"), say("Noise Floor", "Zajszint"), say("Echo Street", "Visszhang utca"), say("Bedrock", "Kőszikla"),
             )
         }
+        val news by lazy { listOf(say("The Long Tide", "A hosszú dagály"), say("Paper Lanterns", "Papírlámpások"), say("Northbound", "Észak felé")) }
+
+        /** The title with this number in the online databases. */
+        fun title(i: Int): String = titles.getOrNull(i) ?: news.getOrElse(i - NEW) { titles[0] }
+
         private val genres by lazy { listOf(say("Drama", "Dráma"), say("Mystery", "Rejtély"), say("Adventure", "Kaland"), say("Comedy", "Vígjáték")) }
         private val episodeTitles by lazy {
             listOf(

@@ -1,7 +1,7 @@
 [![Hussarr](docs/banner.svg)](https://hussarr.app/)
 
 [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-242426)](app/build.gradle.kts)
-[![Version 0.16.0](https://img.shields.io/badge/version-0.16.0-ff8a39)](CHANGELOG.md)
+[![Version 0.17.0](https://img.shields.io/badge/version-0.17.0-ff8a39)](CHANGELOG.md)
 [![GPL 3](https://img.shields.io/badge/license-GPL--3.0-242426)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support_Hussarr-ff8a39)](https://ko-fi.com/hussarr)
 
@@ -55,6 +55,8 @@ Requires Android 8.0 or later. Artwork can load from external addresses supplied
 
 **Problems** gathers what needs attention from all of them on top of the home page: what is wrong, since when, what to do
 about it, and a button for it where the app can help. One cause, such as a computer that is off, is one entry.
+
+**Where is it?** follows a movie or series from the request to the player and marks the step where it is stuck.
 
 **Find my services** looks for them in the Wi-Fi network you are in, or on one server whose address you enter, for example
 over a VPN. With Unraid added, it also asks for the addresses of its containers. Then the app takes you through signing in, one

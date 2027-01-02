@@ -73,7 +73,10 @@ internal object DemoDownloads {
 
 /** Jellyfin, Seerr and Bazarr. */
 internal object DemoOthers {
-    private val decided = mutableSetOf<Long>()
+    /** By request: 2 for approved, 3 for declined. */
+    private val decided = mutableMapOf<Long, Int>()
+    private var scanned = false
+    private val found = mutableSetOf<Long>()
     private var paused = false
     private var stopped = false
 
@@ -97,11 +100,21 @@ internal object DemoOthers {
             )
             path == "api/v1/auth/me" -> obj("id" to 1)
             path == "api/v1/status" -> obj("version" to "2.7.3")
-            path == "api/v1/request" -> obj("results" to arr(requests().filter { it.getLong("id") !in decided }))
-            path.startsWith("api/v1/request/") -> obj().also { decided += path.split('/')[3].toLongOrNull() ?: 0 }
-            path.startsWith("api/v1/tv/") -> obj("name" to DemoLibrary.titles[call.id().toInt()], "firstAirDate" to "2021-01-01")
-            path.startsWith("api/v1/movie/") -> obj("title" to DemoLibrary.titles[call.id().toInt()], "releaseDate" to "2019-01-01")
+            path == "api/v1/request" -> obj("results" to arr(requests().filter { call.query("filter") != "pending" || it.getInt("status") == 1 }))
+            path.startsWith("api/v1/request/") -> obj().also {
+                val id = path.split('/')[3].toLongOrNull() ?: 0
+                decided[id] = if (path.endsWith("/approve")) 2 else 3
+                val request = requests().firstOrNull { it.getLong("id") == id }
+                if (request != null && path.endsWith("/approve")) (if (request.getString("type") == "tv") DemoLibrary.series else DemoLibrary.movies).want(request.getJSONObject("media").getInt("tmdbId"))
+            }
+            path == "Library/Refresh" -> obj().also { scanned = true }
+            path == "Items" -> obj("Items" to arr(playable(call)))
+            path.startsWith("api/v1/tv/") -> obj("name" to DemoLibrary.title(call.id().toInt()), "firstAirDate" to "2021-01-01")
+            path.startsWith("api/v1/movie/") -> obj("title" to DemoLibrary.title(call.id().toInt()), "releaseDate" to "2019-01-01")
             path == "api/system/status" -> obj("data" to obj("bazarr_version" to "1.5.3"))
+            path == "api/movies" -> call.query("radarrid[]").let { id -> obj("data" to arr(listOf(obj("radarrId" to id, "missing_subtitles" to if (id == "2" && 2L !in found) languages("Hungarian" to "hu") else arr(emptyList()))))) }
+            path == "api/episodes" -> obj("data" to arr(emptyList()))
+            path == "api/movies/subtitles" && call.method == "PATCH" -> obj().also { found += call.query("radarrid")?.toLongOrNull() ?: 0 }
             path == "api/movies/wanted" -> obj("data" to arr(listOf(obj("radarrId" to 2, "title" to DemoLibrary.titles[1], "missing_subtitles" to languages("Hungarian" to "hu", "English" to "en")))))
             path == "api/episodes/wanted" -> obj(
                 "data" to arr(
@@ -118,12 +131,28 @@ internal object DemoOthers {
         }
     }
 
-    private fun requests() = listOf(true to "Anna", false to "Ben", true to "Clara").mapIndexed { i, (tv, user) ->
-        val type = if (tv) "tv" else "movie"
+    private class Asked(val tv: Boolean, val number: Int, val user: String, val status: Int)
+
+    private fun requests() = listOf(
+        Asked(true, DemoLibrary.NEW, "Anna", 1), Asked(false, DemoLibrary.NEW + 1, "Ben", 1), Asked(true, 5, "Clara", 2),
+        Asked(false, 3, "Ben", 2), Asked(true, 2, "Anna", 2), Asked(false, 1, "Clara", 5), Asked(false, 9, "Anna", 2),
+    ).mapIndexed { i, r ->
+        val type = if (r.tv) "tv" else "movie"
+        val id = i + 1L
         obj(
-            "id" to i + 1, "type" to type, "media" to obj("tmdbId" to i + 5, "mediaType" to type), "requestedBy" to obj("displayName" to user),
+            "id" to id, "type" to type, "status" to (decided[id] ?: r.status), "requestedBy" to obj("displayName" to r.user),
+            "media" to obj("tmdbId" to r.number, "tvdbId" to if (r.tv) r.number else null, "mediaType" to type, "status" to if (r.status == 5) 5 else 3),
             "createdAt" to Instant.now().minus(i * 20L + 3, ChronoUnit.HOURS).toString(), "is4k" to (i == 1),
         )
+    }
+
+    /** The library of the player: what has a file, except for one movie until somebody scans. */
+    private fun playable(call: DemoCall): List<JSONObject> {
+        call.query("ParentId")?.let { id -> return DemoLibrary.series.loaded(id.removePrefix("demo").toLong() + 1).map { (s, e) -> obj("ParentIndexNumber" to s, "IndexNumber" to e, "Name" to id) } }
+        val tv = call.query("IncludeItemTypes") == "Series"
+        return (if (tv) DemoLibrary.series else DemoLibrary.movies).withFiles().filter { tv || scanned || it != 9 }
+            .map { i -> obj("Id" to "demo$i", "Name" to DemoLibrary.title(i), "ProviderIds" to obj((if (tv) "Tvdb" else "Tmdb") to i.toString())) }
+            .filter { it.getString("Name").contains(call.query("SearchTerm").orEmpty(), ignoreCase = true) }
     }
 
     private fun languages(vararg list: Pair<String, String>) = arr(list.map { (name, code) -> obj("name" to name, "code2" to code, "forced" to false, "hi" to false) })

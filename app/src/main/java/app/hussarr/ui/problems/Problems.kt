@@ -17,11 +17,14 @@ import app.hussarr.ui.Destination
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.toUiText
 import app.hussarr.ui.dashboard.DashboardUiState
+import app.hussarr.ui.journey.JourneyTarget
 
 /** What can be done about a problem right away. */
 sealed interface Fix {
     data class Open(val page: Destination) : Fix
     data object Queue : Fix
+    /** Shows the whole way of a title. */
+    data class Follow(val target: JourneyTarget) : Fix
     data class EditServer(val server: ServerConfig) : Fix
     data class StartContainer(val unraid: ServerConfig, val container: UnraidContainer) : Fix
     data class Archive(val unraid: ServerConfig, val notices: List<UnraidNotice>) : Fix
@@ -147,7 +150,8 @@ private fun ofServer(s: ServerConfig, state: DashboardUiState): List<Problem> = 
         }
     }
     stuck.forEach { e ->
-        add(Problem("stuck/${s.id}/${e.id}", false, UiText(R.string.problem_stuck, e.name), e.messages.firstOrNull()?.let(::raw), stuckAdvice(e)?.let { UiText(it) }, listOf(Fix.Queue)))
+        val follow = if (e.mediaId > 0 && s.serverType != ServerType.LIDARR) Fix.Follow(JourneyTarget.Title(s.id, e.mediaId, e.episodeId)) else null
+        add(Problem("stuck/${s.id}/${e.id}", false, UiText(R.string.problem_stuck, e.name), e.messages.firstOrNull()?.let(::raw), stuckAdvice(e)?.let { UiText(it) }, listOfNotNull(follow, Fix.Queue)))
     }
     val explained = state.problems.values.flatten().map { it.downloadId.lowercase() }.toSet()
     state.jobs[s.id].orEmpty().filter { it.state == JobState.ERROR && it.id.lowercase() !in explained }.forEach { j ->

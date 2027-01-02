@@ -21,6 +21,11 @@ internal object DemoPlex {
         return when {
             path.isBlank() -> container("version" to "1.43.0.10492-demo", "friendlyName" to "Tower")
             path == "library/sections" -> container("Directory" to arr(libraries.map { (l, _) -> obj("key" to l.first, "title" to l.second, "type" to l.third) }))
+            path.endsWith("/allLeaves") -> container("Metadata" to arr(DemoLibrary.series.loaded(path.split('/')[2].removePrefix("demo").toLong() + 1).map { (s, e) -> obj("parentIndex" to s, "index" to e) }))
+            path.endsWith("/refresh") -> obj()
+            path.endsWith("/all") && call.query("includeGuids") != null -> container(
+                "Metadata" to arr((if (path.split('/')[2] == "2") DemoLibrary.series else DemoLibrary.movies).withFiles().map { i -> obj("ratingKey" to "demo$i", "title" to DemoLibrary.title(i), "Guid" to arr(listOf(obj("id" to (if (path.split('/')[2] == "2") "tvdb" else "tmdb") + "://$i")))) }),
+            )
             path.endsWith("/all") -> libraries.firstOrNull { it.first.first == path.split('/')[2] }?.let { (l, total) -> container("totalSize" to total, "Metadata" to arr(items(l.third, 8))) } ?: Unit
             path == "status/sessions/terminate" -> obj().also { stopped = true }
             path == "status/sessions" -> container(

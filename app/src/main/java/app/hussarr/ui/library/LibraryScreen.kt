@@ -83,12 +83,15 @@ import app.hussarr.ui.common.formatRating
 import app.hussarr.ui.common.icon
 import app.hussarr.ui.common.text
 import app.hussarr.ui.dashboard.HistoryRow
+import app.hussarr.ui.journey.JourneyTarget
 import app.hussarr.ui.theme.StatusColors
 
 /** Everything the library UI can ask for. */
 data class LibraryActions(
     val onMenu: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    /** Shows the way of the open title. */
+    val onFollow: () -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onSelectServer: (ServerConfig) -> Unit = {},
     val onQuery: (String) -> Unit = {},
@@ -123,6 +126,7 @@ fun LibraryScreen(
     onOpenSettings: () -> Unit,
     openRequest: OpenRequest?,
     onRequestHandled: () -> Unit,
+    onFollow: (JourneyTarget) -> Unit = {},
 ) {
     val app = LocalContext.current.applicationContext as Application
     val vm: LibraryViewModel = viewModel(
@@ -159,7 +163,7 @@ fun LibraryScreen(
     LibraryContent(
         state,
         LibraryActions(
-            onMenu, onOpenSettings, vm::refresh, vm::selectServer, vm::setQuery, vm::setFilter, vm::setSort,
+            onMenu, onOpenSettings, { state.selected?.let { item -> state.server?.let { onFollow(JourneyTarget.Title(it.id, item.id)) } } }, vm::refresh, vm::selectServer, vm::setQuery, vm::setFilter, vm::setSort,
             vm::openItem, vm::closeItem, vm::openHistory, vm::closeHistory, vm::automaticSearch, vm::findReleases,
             vm::setMonitored, vm::setSeasonMonitored, vm::setEpisodeMonitored, vm::toggleSeason, vm::searchEpisode,
             { adding = true }, vm::setGenre, vm::setAsList, vm::rescan, vm::setProfile, vm::deleteFile, vm::deleteTitle,

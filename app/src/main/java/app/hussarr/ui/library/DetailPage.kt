@@ -110,6 +110,15 @@ internal fun DetailPage(item: ArrItem, state: LibraryUiState, actions: LibraryAc
                     }
                 }
             }
+            if (item.missing) {
+                item("journey") {
+                    OutlinedButton(actions.onFollow, Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        AppIcon(R.drawable.ic_walk, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.journey), maxLines = 1)
+                    }
+                }
+            }
             val search = state.releases
             if (isSeries) {
                 item("seasons") {

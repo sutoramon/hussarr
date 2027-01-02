@@ -3,6 +3,7 @@ Hussarr brings the services on your home server together in one fast, clear app.
 PROBLEMS AT A GLANCE
 • The home page tells whether everything is fine, or what needs attention
 • What is wrong, since when, what to do, and a button where the app can help
+• Follow a movie or series from the request to the player, and see where it is stuck
 
 LIBRARY (Sonarr, Radarr, Lidarr)
 • Browse, filter and add TV shows, movies and music

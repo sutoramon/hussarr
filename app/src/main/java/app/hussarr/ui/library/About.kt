@@ -293,6 +293,10 @@ internal fun ItemMenu(item: ArrItem, profiles: List<ArrOption>?, actions: Librar
         ActionIcon(R.drawable.ic_more_vert, stringResource(R.string.more), { open = true })
         DropdownMenu(open, { open = false }) {
             DropdownMenuItem(
+                { Text(stringResource(R.string.journey)) }, { open = false; actions.onFollow() },
+                leadingIcon = { AppIcon(R.drawable.ic_walk, null) },
+            )
+            DropdownMenuItem(
                 { Text(stringResource(R.string.rescan)) }, { open = false; actions.onRescan() },
                 leadingIcon = { AppIcon(R.drawable.ic_refresh, null) },
             )

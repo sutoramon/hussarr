@@ -20,7 +20,7 @@ data class PlayingSession(
 )
 
 /** Emby and Jellyfin, which still share the parts used here. */
-class MediaServerClient(server: ServerConfig) {
+class MediaServerClient(server: ServerConfig) : PlayerLibrary {
     private val jellyfin = server.serverType == ServerType.JELLYFIN
     private val prefix = if (jellyfin) "" else "emby/"
     private val rest = RestClient(
@@ -55,6 +55,37 @@ class MediaServerClient(server: ServerConfig) {
     fun setPaused(session: String, paused: Boolean) = command(session, if (paused) "Pause" else "Unpause")
 
     fun stop(session: String) = command(session, "Stop")
+
+    override fun look(sought: Sought): InPlayer {
+        val item = find(sought) ?: return InPlayer(false)
+        if (!sought.tv) return InPlayer(true)
+        val episodes = items(mapOf("ParentId" to item.text("Id"), "IncludeItemTypes" to "Episode"))
+            // Some list what they only know about.
+            .filter { it.text("LocationType") != "Virtual" }
+            .flatMap { e -> (e.optInt("IndexNumber")..maxOf(e.optInt("IndexNumber"), e.optInt("IndexNumberEnd"))).map { e.optInt("ParentIndexNumber") to it } }
+        return InPlayer(true, episodes.toSet())
+    }
+
+    /** By its ids, then by its names, and as the last way among all: the player may have it in another language. */
+    private fun find(sought: Sought): JSONObject? {
+        val kind = mapOf("IncludeItemTypes" to if (sought.tv) "Series" else "Movie", "Fields" to "ProviderIds,ProductionYear")
+        val byId = if (jellyfin) {
+            emptyList()
+        } else {
+            listOf("imdb" to sought.imdb, "tmdb" to sought.tmdb, "tvdb" to sought.tvdb).filter { (_, id) -> "$id" !in setOf("", "0") }.map { (name, id) -> mapOf("AnyProviderIdEquals" to "$name.$id") }
+        }
+        return (byId + sought.titles.map { mapOf("SearchTerm" to it) } + emptyMap<String, Any?>()).firstNotNullOfOrNull { way ->
+            items(kind + way).firstOrNull { o ->
+                val ids = o.optJSONObject("ProviderIds")
+                sought.isThis(ids?.keys()?.asSequence()?.associate { it.lowercase() to ids.text(it) }.orEmpty(), o.text("Name"), o.optInt("ProductionYear"))
+            }
+        }
+    }
+
+    private fun items(query: Map<String, Any?>): List<JSONObject> =
+        JSONObject(rest.get("${prefix}Items", mapOf("Recursive" to true, "EnableImages" to false, "EnableUserData" to false) + query, timeoutSec = 30)).optJSONArray("Items")?.mapObjects { it }.orEmpty()
+
+    override fun scan() = rest.send("POST", "${prefix}Library/Refresh", timeoutSec = 60)
 
     private fun command(session: String, name: String) = rest.send("POST", "${prefix}Sessions/$session/Playing/$name")
 }

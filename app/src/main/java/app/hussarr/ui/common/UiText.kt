@@ -6,12 +6,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import app.hussarr.R
 import app.hussarr.net.ApiException
+import java.time.Instant
+import java.time.LocalDate
 
-/** A message that is resolved in the UI, so view models stay free of a Context and of languages. */
+/** A message that is resolved in the UI, so view models stay free of a Context and of languages. Times among [args] are told as "2 hours ago". */
 data class UiText(@StringRes val id: Int, val args: List<Any> = emptyList()) {
     constructor(@StringRes id: Int, vararg args: Any) : this(id, args.toList())
 
-    fun resolve(context: Context): String = context.getString(id, *args.map { if (it is UiText) it.resolve(context) else it }.toTypedArray())
+    fun resolve(context: Context): String = context.getString(id, *args.map { arg ->
+        when (arg) {
+            is UiText -> arg.resolve(context)
+            is Instant -> formatAgo(arg.toEpochMilli())
+            is LocalDate -> formatDate(arg)
+            else -> arg
+        }
+    }.toTypedArray())
 }
 
 @Composable

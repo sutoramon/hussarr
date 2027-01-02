@@ -1,0 +1,4 @@
+• Hol tart?: kövesd egy film vagy sorozat útját a kéréstől a lejátszóig, és lásd, hol és miért akadt el
+• Gombok a megoldáshoz: jóváhagyás, keresés, felirat keresése, a lejátszó könyvtárának frissítése
+• Sorozatnál minden hiányzó epizódnak külön útja van
+• Kérések: az összes látszik, nem csak a várakozók

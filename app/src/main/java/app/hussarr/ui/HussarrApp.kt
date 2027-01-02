@@ -45,6 +45,8 @@ import app.hussarr.ui.dns.DnsScreen
 import app.hussarr.ui.documents.DocumentsScreen
 import app.hussarr.ui.downloads.DownloadsScreen
 import app.hussarr.ui.everywhere.Hit
+import app.hussarr.ui.journey.JourneyScreen
+import app.hussarr.ui.journey.JourneyTarget
 import app.hussarr.ui.library.LibraryScreen
 import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.monitors.MonitorsScreen
@@ -115,6 +117,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
     var openRequest by remember { mutableStateOf<OpenRequest?>(null) }
     var found by remember { mutableStateOf<Hit?>(null) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var following by remember { mutableStateOf<JourneyTarget?>(null) }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -122,12 +125,14 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
     val send = { to: Destination, what: Shared ->
         forPage = to to what
         showQueue = false
+        following = null
         current = to
         onSharedTaken()
     }
     LaunchedEffect(page) {
         if (page == null) return@LaunchedEffect
         showQueue = false
+        following = null
         current = page
         onPageOpened()
     }
@@ -146,12 +151,20 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
         drawerState = drawer,
         drawerContent = {
             DrawerContent(current, types.orEmpty()) {
+                following = null
                 current = it
                 scope.launch { drawer.close() }
             }
         },
     ) {
-        screens.SaveableStateProvider(current.name) {
+        val follow = following
+        if (follow != null) {
+            JourneyScreen(
+                follow, openMenu, { following = null },
+                onQueue = { following = null; showQueue = true; current = Destination.DOWNLOADS },
+                onDownloads = { following = null; showQueue = false; current = Destination.DOWNLOADS },
+            )
+        } else screens.SaveableStateProvider(current.name) {
             when (current) {
                 Destination.HOME -> DashboardScreen(
                     onMenu = openMenu,
@@ -173,6 +186,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                         }
                     },
                     onEdit = { editing = it.id; current = Destination.SETTINGS },
+                    onFollow = { following = it },
                     onOpenItem = {
                         openRequest = it
                         current = if (it.type == ServerType.SONARR) Destination.SERIES else Destination.MOVIES
@@ -180,7 +194,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                 )
                 Destination.PROBLEMS -> ProblemsScreen(
                     openMenu,
-                    FixTargets({ showQueue = false; current = it }, { showQueue = true; current = Destination.DOWNLOADS }, { editing = it.id; current = Destination.SETTINGS }),
+                    FixTargets({ showQueue = false; current = it }, { showQueue = true; current = Destination.DOWNLOADS }, { editing = it.id; current = Destination.SETTINGS }) { following = it },
                 )
                 Destination.SERIES, Destination.MOVIES -> LibraryScreen(
                     type = if (current == Destination.SERIES) ServerType.SONARR else ServerType.RADARR,
@@ -188,6 +202,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                     onOpenSettings = { current = Destination.SETTINGS },
                     openRequest = openRequest,
                     onRequestHandled = { openRequest = null },
+                    onFollow = { following = it },
                 )
                 Destination.DOWNLOADS -> key(showQueue) {
                     DownloadsScreen(openMenu, { current = Destination.SETTINGS }, showQueue, shareFor(Destination.DOWNLOADS), { forPage = null })
@@ -202,7 +217,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                 Destination.PROXMOX -> ProxmoxScreen(openMenu, found as? Hit.Guest, { found = null })
                 Destination.MONITORS -> MonitorsScreen(openMenu)
                 Destination.DNS -> DnsScreen(openMenu)
-                Destination.REQUESTS -> RequestsScreen(openMenu)
+                Destination.REQUESTS -> RequestsScreen(openMenu, { following = it })
                 Destination.SUBTITLES -> SubtitlesScreen(openMenu)
                 Destination.BOOKMARKS -> BookmarksScreen(openMenu)
                 Destination.SETTINGS -> SettingsScreen(openMenu, editing, { editing = null })

@@ -9,6 +9,7 @@ import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
 import app.hussarr.net.MediaDetails
 import app.hussarr.net.MediaRequest
+import app.hussarr.net.RequestState
 import app.hussarr.net.SeerrClient
 import app.hussarr.net.apiCall
 import app.hussarr.ui.common.ServerSelection
@@ -24,6 +25,8 @@ data class RequestsUiState(
     val servers: List<ServerConfig> = emptyList(),
     val server: ServerConfig? = null,
     val loading: Boolean = false,
+    /** Also those that are decided already. */
+    val all: Boolean = false,
     /** Null until the first successful load. */
     val requests: List<MediaRequest>? = null,
     /** Arrives after the requests, by request id. */
@@ -69,7 +72,7 @@ class RequestsViewModel(app: Application) : AndroidViewModel(app) {
         job = viewModelScope.launch {
             _state.update { it.copy(loading = true) }
             val client = SeerrClient(server)
-            apiCall { client.pending() }
+            apiCall { if (_state.value.all) client.all() else client.pending() }
                 .onSuccess { list ->
                     _state.update { it.copy(loading = false, requests = list, error = null) }
                     list.filter { it.id !in _state.value.details }.forEach { request ->
@@ -84,6 +87,12 @@ class RequestsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun showAll(all: Boolean) {
+        if (all == _state.value.all) return
+        _state.update { it.copy(all = all, requests = null, error = null) }
+        refresh()
+    }
+
     fun decide(request: MediaRequest, approve: Boolean) {
         val server = _state.value.server ?: return
         _state.update { it.copy(busy = it.busy + request.id) }
@@ -92,7 +101,11 @@ class RequestsViewModel(app: Application) : AndroidViewModel(app) {
             _state.update {
                 it.copy(
                     busy = it.busy - request.id,
-                    requests = if (result.isSuccess) it.requests?.minus(request) else it.requests,
+                    requests = when {
+                        result.isFailure -> it.requests
+                        it.all -> it.requests?.map { r -> if (r.id == request.id) r.copy(state = if (approve) RequestState.APPROVED else RequestState.DECLINED) else r }
+                        else -> it.requests?.filter { r -> r.id != request.id }
+                    },
                     message = result.fold(
                         { UiText(if (approve) R.string.request_approved else R.string.request_declined) },
                         Throwable::toUiText,

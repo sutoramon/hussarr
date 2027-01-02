@@ -32,6 +32,8 @@ data class ArrItem(
     val about: ArrAbout = ArrAbout(),
     /** The file of a movie; series have theirs with the episodes. */
     val file: MediaFile? = null,
+    /** Whether a movie is out, as the server sees it. */
+    val released: Boolean = true,
 ) {
     val missing: Boolean get() = files < filesExpected
 }
@@ -99,6 +101,11 @@ data class ArrHistoryEntry(
     val event: String,
     /** Id of the job in the download client. */
     val downloadId: String = "",
+    /** The series or movie. */
+    val mediaId: Long = 0,
+    val episodeId: Long = 0,
+    /** Why something failed, in the words of the server. */
+    val reason: String = "",
 )
 
 data class ArrOption(val id: Int, val name: String)
@@ -123,6 +130,7 @@ data class SeasonEpisode(
     val overview: String = "",
     val runtimeMinutes: Int = 0,
     val file: MediaFile? = null,
+    val season: Int = 0,
 )
 
 enum class QueueState { DOWNLOADING, WAITING, IMPORTING, PROBLEM }
@@ -140,6 +148,9 @@ data class QueueEntry(
     val messages: List<String>,
     /** Id of the job in the download client. */
     val downloadId: String = "",
+    /** The series or movie, and the episode; 0 if the server could not tell. */
+    val mediaId: Long = 0,
+    val episodeId: Long = 0,
 ) {
     /** What the user calls it; the name of the release if the server could not tell. */
     val name: String get() = media.ifBlank { title }
@@ -172,6 +183,13 @@ class ArrClient(private val server: ServerConfig) {
 
     fun list(): List<ArrItem> =
         JSONArray(rest.get(media, timeoutSec = 30)).mapObjects(::parseItem)
+
+    fun item(id: Long): ArrItem = parseItem(JSONObject(rest.get("$media/$id")))
+
+    /** The title with this id at TheTVDB (series) or TMDB (movies), if it is in the library. */
+    fun byDatabaseId(id: Long): ArrItem? =
+        JSONArray(rest.get(media, mapOf((if (isSonarr) "tvdbId" else "tmdbId") to id))).mapObjects(::parseItem)
+            .firstOrNull { (if (isSonarr) it.about.tvdbId else it.about.tmdbId) == id }
 
     /** Asks the server to search all indexers and grab the best match by itself. */
     fun automaticSearch(id: Long) = command(
@@ -261,19 +279,25 @@ class ArrClient(private val server: ServerConfig) {
     }
 
     fun episodes(seriesId: Long, season: Int): List<SeasonEpisode> =
-        JSONArray(rest.get("api/v3/episode", mapOf("seriesId" to seriesId, "seasonNumber" to season, "includeEpisodeFile" to true))).mapObjects { o ->
-            SeasonEpisode(
-                id = o.optLong("id"),
-                number = o.optInt("episodeNumber"),
-                title = o.text("title"),
-                airDate = runCatching { LocalDate.parse(o.text("airDate")) }.getOrNull(),
-                hasFile = o.optBoolean("hasFile"),
-                monitored = o.optBoolean("monitored"),
-                overview = o.text("overview"),
-                runtimeMinutes = o.optInt("runtime"),
-                file = o.optJSONObject("episodeFile")?.let(::parseFile),
-            )
-        }.sortedBy { it.number }
+        JSONArray(rest.get("api/v3/episode", mapOf("seriesId" to seriesId, "seasonNumber" to season, "includeEpisodeFile" to true))).mapObjects(::parseEpisode)
+            .sortedBy { it.number }
+
+    /** Every episode of a series, without the details of their files. */
+    fun allEpisodes(seriesId: Long): List<SeasonEpisode> =
+        JSONArray(rest.get("api/v3/episode", mapOf("seriesId" to seriesId), timeoutSec = 30)).mapObjects(::parseEpisode)
+
+    private fun parseEpisode(o: JSONObject) = SeasonEpisode(
+        id = o.optLong("id"),
+        number = o.optInt("episodeNumber"),
+        title = o.text("title"),
+        airDate = runCatching { LocalDate.parse(o.text("airDate")) }.getOrNull(),
+        hasFile = o.optBoolean("hasFile"),
+        monitored = o.optBoolean("monitored"),
+        overview = o.text("overview"),
+        runtimeMinutes = o.optInt("runtime"),
+        file = o.optJSONObject("episodeFile")?.let(::parseFile),
+        season = o.optInt("seasonNumber"),
+    )
 
     /** The main cast. Only Radarr knows it. */
     fun cast(id: Long): List<CastMember> {
@@ -352,6 +376,8 @@ class ArrClient(private val server: ServerConfig) {
             client = o.text("downloadClient"),
             messages = messages.filter { it.isNotBlank() }.distinct(),
             downloadId = o.text("downloadId"),
+            mediaId = o.optLong("seriesId").takeIf { it > 0 } ?: o.optLong("movieId"),
+            episodeId = o.optLong("episodeId"),
         )
     }
 
@@ -367,7 +393,10 @@ class ArrClient(private val server: ServerConfig) {
     }
 
     private fun parseHistory(o: JSONObject) =
-        ArrHistoryEntry(o.text("date"), o.text("sourceTitle"), o.qualityName(), o.text("eventType"), o.text("downloadId"))
+        ArrHistoryEntry(
+            o.text("date"), o.text("sourceTitle"), o.qualityName(), o.text("eventType"), o.text("downloadId"),
+            o.optLong("seriesId").takeIf { it > 0 } ?: o.optLong("movieId"), o.optLong("episodeId"), o.optJSONObject("data")?.run { text("message").ifBlank { text("reason") } }.orEmpty(),
+        )
 
     /** Upcoming episodes, by the air date in the phone's time zone. Sonarr only. */
     fun calendar(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<ArrEpisode> {
@@ -421,6 +450,7 @@ class ArrClient(private val server: ServerConfig) {
             }.orEmpty().sortedByDescending { it.number },
             about = parseAbout(o),
             file = o.optJSONObject("movieFile")?.let(::parseFile),
+            released = o.optBoolean("isAvailable", true),
         )
     }
 

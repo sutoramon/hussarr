@@ -1,0 +1,4 @@
+• Where is it?: follow a movie or series from the request to the player, and see where it is stuck and why
+• Buttons to solve it: approve, search, look for subtitles, scan the player's library
+• For a series, every missing episode has its own way
+• Requests: see all of them, not only those that wait
