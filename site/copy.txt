@@ -12,11 +12,11 @@ free|Free|Ingyenes
 ads|No ads|Reklámmentes
 tracking|No tracking|Követés nélkül
 label|ANDROID 8.0+|ANDROID 8.0+
-alttext|Hussarr home screen with service status and download alerts|A Hussarr kezdőlapja a szolgáltatások állapotával és letöltési értesítésekkel
+alttext|Hussarr dashboard with a summary of problems|A Hussarr kezdőlapja a problémák összesítésével
 caption|Screenshots from the demo|Képernyőképek a demóból
 explore|Six views of your homelab.|Hat nézet az otthoni szerveredről.
 choose|Choose a screen|Válassz képernyőt
-shot0|See which item is stuck in the queue and why, right on the home screen.|A kezdőlapon azonnal láthatod, melyik tétel akadt el a várólistán és miért.
+shot0|Problems at a glance: what is wrong, since when, what to do about it, and a button where the app can help.|Egy pillantással láthatod, mi a gond, mióta áll fenn és mit tehetsz. Ha a Hussarrból is intézkedhetsz, ott a hozzá tartozó gomb.
 shot1|Check disk temperatures, inspect array health and manage Docker containers on Unraid.|Ellenőrizd a lemezek hőmérsékletét és a tömb állapotát, vagy kezeld a Docker-konténereket.
 shot2|Pause a torrent, set a speed limit or see what’s next in the queue.|Szüneteltess egy torrentet, állíts be sebességkorlátot vagy nézd meg a letöltési sort.
 shot3|Filter your Sonarr library by genre and see which episodes are missing.|Szűrd műfaj szerint a Sonarr-könyvtáradat, és nézd meg, mely epizódok hiányoznak.
@@ -26,10 +26,10 @@ stack|What can I connect?|Mivel működik?
 stackbody|Select a service to see what you can do. Each server keeps its own permissions.|Válassz szolgáltatást a funkciókhoz. Minden szerveren a saját jogosultságaid érvényesek.
 release|Hussarr for Android|Hussarr Androidra
 status|Public beta|Nyilvános béta
-availability|Version 0.14.0 · Android 8.0 or later. Try the demo without connecting a server.|0.14.0-es verzió · Android 8.0 vagy újabb. A demót szerver nélkül is kipróbálhatod.
+availability|Version 0.16.0 · Android 8.0 or later. Try the demo without connecting a server.|0.16.0-es verzió · Android 8.0 vagy újabb. A demót szerver nélkül is kipróbálhatod.
 contact|Download beta APK|Béta APK letöltése
 q1|Do I need a Hussarr account?|Kell Hussarr-fiók?
-a1|No. Add your own server address and credentials in Settings. You can also choose “Try the demo” on first launch to explore with sample data.|Nem. A Beállításokban add meg a szervered címét és a hozzáférési adatokat. Első indításkor a Demó kipróbálása lehetőséggel mintaadatokat is használhatsz.
+a1|No. Hussarr finds services on your home network and guides you through signing in one at a time. It sends no passwords or API keys during discovery. You can also add a server manually.|Nem. A Hussarr megkeresi a szolgáltatásokat az otthoni hálózaton, majd egyenként végigvezet a bejelentkezésen. Keresés közben nem küld jelszót vagy API-kulcsot. Kézzel is hozzáadhatsz szervert.
 q2|Can I use it away from home?|Elérem otthonról távol is?
 a2|Yes, if your phone can reach your server. Use a VPN or HTTPS. You can set a second address for each server in Hussarr.|Igen, ha a telefonodról eléred a szervert. Használj VPN-t vagy HTTPS-t. Minden szerverhez megadhatsz egy második címet is.
 q3|Where does my data go?|Hová kerülnek az adataim?
