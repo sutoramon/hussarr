@@ -11,7 +11,7 @@ import app.hussarr.net.ApiException
 data class UiText(@StringRes val id: Int, val args: List<Any> = emptyList()) {
     constructor(@StringRes id: Int, vararg args: Any) : this(id, args.toList())
 
-    fun resolve(context: Context): String = context.getString(id, *args.toTypedArray())
+    fun resolve(context: Context): String = context.getString(id, *args.map { if (it is UiText) it.resolve(context) else it }.toTypedArray())
 }
 
 @Composable

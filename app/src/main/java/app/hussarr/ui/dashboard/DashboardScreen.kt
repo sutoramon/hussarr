@@ -61,13 +61,10 @@ import app.hussarr.net.ArrEpisode
 import app.hussarr.net.ArrHistoryEntry
 import app.hussarr.net.ArrItem
 import app.hussarr.net.DownloadJob
-import app.hussarr.net.Http
 import app.hussarr.net.ImmichImage
-import app.hussarr.net.PhoneNetwork
 import app.hussarr.net.Photo
 import app.hussarr.net.PhotoSize
 import app.hussarr.net.PlayingSession
-import app.hussarr.net.QueueEntry
 import app.hussarr.net.ServiceInfo
 import app.hussarr.net.UnraidLoad
 import app.hussarr.net.UnraidStorage
@@ -101,6 +98,12 @@ import app.hussarr.ui.everywhere.Hit
 import app.hussarr.ui.library.OpenRequest
 import app.hussarr.ui.monitors.monitorSummary
 import app.hussarr.ui.photos.photoLabel
+import app.hussarr.ui.problems.Fix
+import app.hussarr.ui.problems.FixTargets
+import app.hussarr.ui.problems.ProblemSummary
+import app.hussarr.ui.problems.ProblemsUiState
+import app.hussarr.ui.problems.SeenProblem
+import app.hussarr.ui.problems.fixer
 import app.hussarr.ui.proxmox.clusterSummary
 import app.hussarr.ui.settings.DiagnosisScreen
 import app.hussarr.ui.smarthome.CardRows
@@ -116,6 +119,7 @@ fun DashboardScreen(
     onOpenItem: (OpenRequest) -> Unit,
     onOpenQueue: () -> Unit,
     onOpenHit: (Hit) -> Unit = {},
+    onEdit: (ServerConfig) -> Unit = {},
     vm: DashboardViewModel = viewModel(),
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
@@ -125,6 +129,8 @@ fun DashboardScreen(
     var finding by rememberSaveable { mutableStateOf(false) }
     // Stays open, so that coming back from a result leads to the others.
     var searching by rememberSaveable { mutableStateOf(false) }
+    val problems by vm.problems.collectAsStateWithLifecycle()
+    val fix = fixer(vm, FixTargets(onNavigate, onOpenQueue, onEdit)) { diagnosing = true }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(owner) { owner.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.watch() } }
     if (finding) {
@@ -141,8 +147,8 @@ fun DashboardScreen(
         }
     } else {
         DashboardContent(
-            state, onMenu, vm::refresh, onNavigate, onOpenItem, onOpenQueue, vm::startDemo, vm::endDemo, settings.home, { customizing = true }, { diagnosing = true },
-            vm::control, vm::messageShown, settings.wake, vm::wake, settings.bookmarks, { searching = true }, { finding = true },
+            state, onMenu, vm::refresh, onNavigate, onOpenItem, vm::startDemo, vm::endDemo, settings.home, { customizing = true },
+            vm::control, vm::messageShown, settings.wake, vm::wake, settings.bookmarks, { searching = true }, { finding = true }, problems, fix,
             { server ->
                 SmartHomeActions(
                     PageActions(), { e, on -> vm.control(server) { setOn(e, on) } }, { e -> vm.control(server) { stop(e) } }, { e -> vm.control(server) { press(e) } },
@@ -162,12 +168,10 @@ fun DashboardContent(
     onRefresh: () -> Unit,
     onNavigate: (Destination) -> Unit,
     onOpenItem: (OpenRequest) -> Unit,
-    onOpenQueue: () -> Unit,
     onStartDemo: () -> Unit = {},
     onEndDemo: () -> Unit = {},
     layout: HomeLayout = HomeLayout(),
     onCustomize: () -> Unit = {},
-    onDiagnose: () -> Unit = {},
     onControl: (PlayingSession, Boolean) -> Unit = { _, _ -> },
     onMessageShown: () -> Unit = {},
     wake: List<WakeDevice> = emptyList(),
@@ -175,6 +179,8 @@ fun DashboardContent(
     bookmarks: List<Bookmark> = emptyList(),
     onSearch: () -> Unit = {},
     onFind: () -> Unit = {},
+    problems: ProblemsUiState = ProblemsUiState(),
+    onFix: (SeenProblem, Fix) -> Unit = { _, _ -> },
     devices: (ServerConfig) -> SmartHomeActions = { SmartHomeActions() },
 ) {
     AppScaffold(
@@ -221,9 +227,7 @@ fun DashboardContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (state.isDemo) item("demo") { DemoNote(onEndDemo) }
-                val lost = state.unreachable
-                if (lost.size > 1) item("unreachable") { Unreachable(lost, onRefresh, onDiagnose) }
-                if (state.stuck.isNotEmpty()) item("problems") { Stuck(state.stuck, onOpenQueue) }
+                item("summary") { ProblemSummary(problems, { onNavigate(Destination.PROBLEMS) }, onFix) }
                 val open = { r: RecentItem -> onOpenItem(OpenRequest(r.server.serverType, r.server.id, r.item.id)) }
                 val hero = if (layout.shows(HomeSection.NEWEST)) state.recent.firstOrNull { it.item.fanart.isNotBlank() } else null
                 layout.sections.forEach { section ->
@@ -467,62 +471,6 @@ private fun tileText(s: ServerConfig, status: Result<ServiceInfo>?, state: Dashb
         else -> plain
     }
 }
-
-/** One explanation for servers that are all missing for the same reason. */
-@Composable
-private fun Unreachable(servers: List<ServerConfig>, onRetry: () -> Unit, onDiagnose: () -> Unit) {
-    val phone by PhoneNetwork.state.collectAsStateWithLifecycle()
-    val home = servers.all { s -> s.addresses.all { a -> Http.parseUrl(a.url)?.let { PhoneNetwork.isHomeAddress(it.host) } == true } }
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.errorContainer) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp)) {
-            Text(pluralStringResource(R.plurals.servers_unreachable, servers.size, servers.size), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(
-                    when {
-                        !phone.online -> R.string.unreachable_offline
-                        home && phone.wifi == null -> R.string.unreachable_away
-                        home -> R.string.unreachable_home
-                        else -> R.string.unreachable_vpn
-                    },
-                ),
-                Modifier.padding(top = 4.dp, end = 8.dp),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Row(Modifier.align(Alignment.End)) {
-                TextButton(onDiagnose) { Text(stringResource(R.string.check_connection)) }
-                TextButton(onRetry) { Text(stringResource(R.string.retry)) }
-            }
-        }
-    }
-}
-
-/** Says what is stuck and why, so that nobody has to look for it. */
-@Composable
-private fun Stuck(entries: List<QueueEntry>, onClick: () -> Unit) {
-    Surface(onClick, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            AppIcon(R.drawable.ic_error, null)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row {
-                    Text(pluralStringResource(R.plurals.downloads_stuck, entries.size, entries.size), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.show), style = MaterialTheme.typography.labelLarge)
-                }
-                entries.take(MOST_STUCK).forEach { e ->
-                    Column {
-                        Text(e.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        e.messages.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                    }
-                }
-                val left = entries.size - MOST_STUCK
-                if (left > 0) Text(stringResource(R.string.and_more, left), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-private const val MOST_STUCK = 2
 
 @Composable
 fun statusText(status: Result<ServiceInfo>?): String {

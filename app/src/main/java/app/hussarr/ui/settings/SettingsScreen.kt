@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,8 +100,13 @@ data class SettingsActions(
 )
 
 @Composable
-fun SettingsScreen(onMenu: () -> Unit, vm: SettingsViewModel = viewModel()) {
+fun SettingsScreen(onMenu: () -> Unit, /** Id of a server to open at once. */ edit: Long? = null, onEditOpened: () -> Unit = {}, vm: SettingsViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(edit, state.servers) {
+        val server = state.servers?.firstOrNull { it.id == edit } ?: return@LaunchedEffect
+        vm.edit(server)
+        onEditOpened()
+    }
     val settings by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 

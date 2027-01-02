@@ -268,10 +268,6 @@
         <item quantity="one">%d playing</item>
         <item quantity="other">%d playing</item>
     </plurals>
-    <plurals name="downloads_stuck">
-        <item quantity="one">%d item stuck in the queue</item>
-        <item quantity="other">%d items stuck in the queue</item>
-    </plurals>
     <plurals name="notify_finished">
         <item quantity="one">%d download finished</item>
         <item quantity="other">%d downloads finished</item>
@@ -459,7 +455,7 @@
     <string name="privacy_servers_title">Your servers</string>
     <string name="privacy_servers">The app connects only to the addresses you enter, and sends them the API key or password you entered for them, along with any extra headers you set. If an address starts with http://, this traffic is not encrypted. Only when you start a search for services, it also tries the other addresses of the Wi-Fi network you are in, and those of your Unraid containers. They get no key or password, and what is found stays on the phone.</string>
     <string name="privacy_storage_title">On your phone</string>
-    <string name="privacy_storage">Server addresses and settings are stored on the phone. Bookmarks are stored there too. API keys, passwords and extra headers are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.</string>
+    <string name="privacy_storage">Server addresses and settings are stored on the phone. Bookmarks are stored there too. API keys, passwords and extra headers are encrypted with a key held by Android. The cards you make for your smart home, and the last data of the home page and the widgets, such as titles and numbers, are kept as well; they are removed with the server. The app also remembers when it first noticed a problem and which ones you hid, until they are solved. None of it is included in cloud backups. A backup file you create yourself is encrypted with your password.</string>
     <string name="privacy_photos_title">Photos</string>
     <string name="privacy_photos">Photos and videos from Immich are kept in memory while the app runs and are not saved to the phone. Files from your phone are sent only when you choose them and confirm the upload, and only to your own Immich server. When you share photos with a link, anyone who has the link can see them on your server until it expires or you delete it.</string>
     <string name="privacy_third_title">Other services</string>
@@ -650,7 +646,6 @@
     <string name="check_connection">Check connections</string>
     <string name="trying_again">Trying again…</string>
     <string name="not_reachable">Not reachable</string>
-    <string name="unreachable_offline">The phone has no network connection.</string>
     <string name="unreachable_away">The phone is not on Wi-Fi, and these servers only have an address at home. Give them a second one, for example of Tailscale.</string>
     <string name="unreachable_home">They only have an address at home. Are you at home, and are they running?</string>
     <string name="unreachable_vpn">Are they running, and is your VPN (for example Tailscale) turned on?</string>
@@ -666,10 +661,6 @@
     <string name="step_connected_wifi">Connected, but only over Wi-Fi (%1$d ms)</string>
     <string name="step_answer">Answers (%1$d ms)</string>
     <string name="step_home_hint">This address only works at home. For on the way, add a second one.</string>
-    <plurals name="servers_unreachable">
-        <item quantity="one">%1$d server is not reachable</item>
-        <item quantity="other">%1$d servers are not reachable</item>
-    </plurals>
     <string name="close">Close</string>
     <string name="share_where">Where should it go?</string>
     <string name="share_nowhere">No place for it</string>
@@ -1051,5 +1042,79 @@
     <plurals name="new_services_found">
         <item quantity="one">%d new service found</item>
         <item quantity="other">%d new services found</item>
+    </plurals>
+    <string name="raw">%1$s</string>
+    <string name="nav_problems">Problems</string>
+    <string name="all_fine">Everything is fine</string>
+    <string name="noticed">Noticed %1$s</string>
+    <string name="hidden_until">Back %1$s</string>
+    <string name="hide_day">Hide for a day</string>
+    <string name="hide_week">Hide for a week</string>
+    <string name="hide_solved">Hide until it is solved</string>
+    <string name="hide_undo">Show again</string>
+    <string name="fix_settings">Connection settings</string>
+    <string name="fix_start">Start container</string>
+    <string name="fix_archive">Mark as read</string>
+    <string name="fix_help">Help page</string>
+    <string name="problem_phone">The phone has no network connection</string>
+    <string name="problem_phone_advice">Turn on Wi-Fi or mobile data, then try again.</string>
+    <string name="problem_away">Some servers are only reachable at home</string>
+    <string name="problem_all">None of the servers can be reached</string>
+    <string name="problem_host">%1$s does not answer</string>
+    <string name="problem_host_advice">None of the services at %1$s answers, so the computer itself is probably off or not connected. Look there first.</string>
+    <string name="problem_down">%1$s can\'t be reached</string>
+    <string name="problem_container_stopped">Its container, %1$s, is stopped on %2$s. Starting it should help.</string>
+    <string name="problem_container_runs">Its container, %1$s, is running. It may still be starting, or hang; its log can tell.</string>
+    <string name="problem_down_alone">Other services on the same computer answer, so only this one seems to be stopped, or its port has changed.</string>
+    <string name="problem_down_advice">See whether it is running, and whether its address is still right.</string>
+    <string name="problem_error">%1$s: the connection has a problem</string>
+    <string name="problem_key_advice">The key or password was probably changed. Enter the new one.</string>
+    <string name="problem_rights_advice">The key has too few rights. Give it more, or make a new one.</string>
+    <string name="problem_certificate_advice">If you renewed the certificate yourself, approve the new one. If not, find out first who answers there.</string>
+    <string name="problem_health">%1$s reports a problem</string>
+    <string name="problem_because">Most likely because %1$s can\'t be reached. Solve that first.</string>
+    <string name="problem_stuck">Stuck: %1$s</string>
+    <string name="problem_job">%1$s reports an error for this download</string>
+    <string name="problem_job_advice">Its files may be missing or the disk full. Check that, then start it again, or remove it and search for another release.</string>
+    <string name="problem_monitor">%1$s is down</string>
+    <string name="problem_monitor_by">Reported by %1$s</string>
+    <string name="problem_node">A node of %1$s is not reachable</string>
+    <string name="problem_array">The array of %1$s is stopped</string>
+    <string name="problem_array_advice">Until it is started, containers and shares on it don\'t work.</string>
+    <string name="problem_full">%1$s is almost full</string>
+    <string name="problem_full_detail">%1$s used (%2$s)</string>
+    <string name="problem_full_advice">Make room on the disk; downloads and imports stop when it is full.</string>
+    <string name="problem_notice_advice">A notification of %1$s. It goes away once it is marked as read.</string>
+    <string name="problem_unhealthy">%1$s is not healthy</string>
+    <string name="problem_unhealthy_advice">The container runs, but its own check fails. Its log can tell why; a restart often helps.</string>
+    <string name="problem_crashed">%1$s stopped unexpectedly</string>
+    <string name="problem_crashed_advice">It is set to start by itself, but ended with an error. Start it; if it stops again, its log tells why.</string>
+    <string name="advice_indexers">The indexer may be down for a while, or blocks requests. It is tried again by itself; if it lasts, test it in the settings of the service.</string>
+    <string name="advice_client">See whether the download client is running, and whether its address and password in this service are still right.</string>
+    <string name="advice_folder">The folder is missing or can\'t be written. See whether the disk is connected and the path of the container is right.</string>
+    <string name="advice_path">The service can\'t find or open the files where the download client puts them. Both containers need the same path, and the right to read it.</string>
+    <string name="advice_stalled">Nobody is sharing it at the moment. Wait a while, or remove it and search for another release.</string>
+    <string name="advice_unusable">There is nothing usable in this download. Remove it and search for another release.</string>
+    <string name="advice_no_upgrade">You already have a file that is as good. You can remove this download.</string>
+    <string name="advice_manual">The service is not sure what this is. Import it by hand in its web interface.</string>
+    <plurals name="all_fine_body">
+        <item quantity="one">%d service answered, and nothing needs your attention.</item>
+        <item quantity="other">%d services answered, and nothing needs your attention.</item>
+    </plurals>
+    <plurals name="things_to_see">
+        <item quantity="one">%d thing needs attention</item>
+        <item quantity="other">%d things need attention</item>
+    </plurals>
+    <plurals name="hidden_count">
+        <item quantity="one">%d hidden</item>
+        <item quantity="other">%d hidden</item>
+    </plurals>
+    <plurals name="hidden_problems">
+        <item quantity="one">Show %d hidden problem</item>
+        <item quantity="other">Show %d hidden problems</item>
+    </plurals>
+    <plurals name="hidden_problems_close">
+        <item quantity="one">Close %d hidden problem</item>
+        <item quantity="other">Close %d hidden problems</item>
     </plurals>
 </resources>

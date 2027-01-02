@@ -10,6 +10,7 @@ import app.hussarr.data.FavoriteStore
 import app.hussarr.data.HomeCard
 import app.hussarr.data.HomeLayout
 import app.hussarr.data.HomeSection
+import app.hussarr.data.ProblemStore
 import app.hussarr.data.ServerConfig
 import app.hussarr.data.ServerRepository
 import app.hussarr.data.ServerType
@@ -22,12 +23,15 @@ import app.hussarr.net.ArrEpisode
 import app.hussarr.net.ArrHistoryEntry
 import app.hussarr.net.ArrItem
 import app.hussarr.net.BazarrClient
+import app.hussarr.net.ContainerAction
 import app.hussarr.net.DnsFilterClient
 import app.hussarr.net.DnsStatus
 import app.hussarr.net.DownloadClient
 import app.hussarr.net.DownloadJob
 import app.hussarr.net.HaEntity
 import app.hussarr.net.HaPoint
+import app.hussarr.net.HealthClient
+import app.hussarr.net.HealthIssue
 import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.KumaClient
@@ -49,12 +53,19 @@ import app.hussarr.net.SeerrClient
 import app.hussarr.net.ServiceInfo
 import app.hussarr.net.Snapshot
 import app.hussarr.net.UnraidClient
+import app.hussarr.net.UnraidContainer
 import app.hussarr.net.UnraidLoad
+import app.hussarr.net.UnraidNotice
 import app.hussarr.net.UnraidStorage
 import app.hussarr.net.apiCall
 import app.hussarr.net.probe
 import app.hussarr.ui.common.UiText
 import app.hussarr.ui.common.toUiText
+import app.hussarr.ui.problems.Fix
+import app.hussarr.ui.problems.Problem
+import app.hussarr.ui.problems.ProblemsUiState
+import app.hussarr.ui.problems.SeenProblem
+import app.hussarr.ui.problems.findProblems
 import app.hussarr.ui.settings.wakeUp
 import app.hussarr.ui.smarthome.CardData
 import java.time.LocalDate
@@ -65,9 +76,14 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +114,11 @@ data class DashboardUiState(
     /** Requests or missing subtitles waiting for the user. */
     val waiting: Map<Long, Int> = emptyMap(),
     val storage: Map<Long, UnraidStorage> = emptyMap(),
+    /** Warnings of Unraid that nobody has read yet. */
+    val notices: Map<Long, List<UnraidNotice>> = emptyMap(),
+    val containers: Map<Long, List<UnraidContainer>> = emptyMap(),
+    /** What services find wrong with themselves. */
+    val health: Map<Long, List<HealthIssue>> = emptyMap(),
     val monitors: Map<Long, List<Monitor>> = emptyMap(),
     val clusters: Map<Long, ProxmoxCluster> = emptyMap(),
     val dns: Map<Long, DnsStatus> = emptyMap(),
@@ -127,7 +148,6 @@ data class DashboardUiState(
         get() = servers.orEmpty().filter { it.id !in trying && status[it.id]?.exceptionOrNull().isPassing }
 
     val nowPlaying: List<PlayingSession> get() = playing.values.flatten()
-    val stuck: List<QueueEntry> get() = problems.values.flatten().sortedBy { it.name.lowercase() }
 
     companion object {
         const val RECENT = 12
@@ -145,10 +165,38 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
     val state = _state.asStateFlow()
     val settings = store.settings
 
+    private val notes = ProblemStore.get(app)
+    private val busy = MutableStateFlow(emptySet<String>())
+    private var lastFound: List<Problem> = emptyList()
+    private var lastServers: Set<Long> = emptySet()
+
+    /** What needs attention, without what the user has hidden. */
+    val problems: StateFlow<ProblemsUiState> = combine(_state, PhoneNetwork.state, notes.notes, busy) { state, phone, notes, busy ->
+        val now = System.currentTimeMillis()
+        val servers = state.servers?.map { it.id }.orEmpty().toSet()
+        val checking = state.servers == null || state.refreshing || state.trying.isNotEmpty() || servers.any { it !in state.status }
+        val found = findProblems(state, phone)
+        // While the servers are asked again, what was wrong stays on the page instead of coming and going.
+        val all = if (checking && servers == lastServers) (found + lastFound).distinctBy { it.key } else found
+        if (!checking || servers != lastServers) lastFound = found
+        lastServers = servers
+        val (hidden, open) = all.map { p -> SeenProblem(p, notes.seen[p.key] ?: now, notes.hidden[p.key]?.takeIf { it > now }) }
+            .sortedWith(compareBy<SeenProblem> { !it.problem.serious }.thenByDescending { it.since }).partition { it.hiddenUntil != null }
+        ProblemsUiState(open, hidden, checking, state.status.count { it.value.isSuccess }, busy)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, ProblemsUiState())
+
     /** When each server last answered. */
     private val seen = mutableMapOf<Long, Long>()
 
     init {
+        viewModelScope.launch {
+            // Only after all had their chance, or a slow answer would look like a solved problem.
+            problems.filter { !it.checking }.collect { p ->
+                val present = (p.open + p.hidden).map { it.problem.key }.toSet()
+                val silent = _state.value.status.filterValues { it.isFailure }.keys
+                notes.update { it.after(present, silent, System.currentTimeMillis()) }
+            }
+        }
         viewModelScope.launch {
             repo.servers.collect { list ->
                 val before = _state.value.servers.orEmpty()
@@ -222,6 +270,30 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         val time = withContext(Dispatchers.IO) { Snapshot.time(s.id) } ?: return
         _state.update { if (s.id in it.status) it else it.copy(kept = it.kept + (s.id to time)) }
         loadDetails(s, kept = true) { call -> Snapshot.replay(s.id, call) }
+    }
+
+    fun hide(seen: SeenProblem, until: Long?) =
+        notes.update { it.copy(hidden = if (until == null) it.hidden - seen.problem.key else it.hidden + (seen.problem.key to until)) }
+
+    /** Does something about a problem, then looks whether it helped. */
+    fun fix(problem: Problem, fix: Fix) {
+        if (problem.key in busy.value) return
+        busy.update { it + problem.key }
+        viewModelScope.launch {
+            apiCall {
+                when (fix) {
+                    is Fix.StartContainer -> UnraidClient(fix.unraid).run(ContainerAction.START, fix.container.id)
+                    is Fix.Archive -> UnraidClient(fix.unraid).run { fix.notices.forEach(::archive) }
+                    else -> Unit
+                }
+            }.onSuccess {
+                // A service needs a moment until it answers.
+                if (fix is Fix.StartContainer) delay(STARTING_MILLIS)
+                refresh()
+                job?.join()
+            }.onFailure { e -> _state.update { it.copy(message = e.toUiText()) } }
+            busy.update { it - problem.key }
+        }
     }
 
     /** The player reports back a moment later. */
@@ -322,6 +394,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                         update { it.copy(problems = it.problems + (s.id to list)) }
                     }
                 }
+                launch { loadHealth(s, ::update) { call -> load(call) } }
                 if (s.serverType == ServerType.SONARR) {
                     launch {
                         val today = LocalDate.now()
@@ -366,25 +439,39 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
                 launch {
                     load { client.storage() }.onSuccess { storage -> update { it.copy(storage = it.storage + (s.id to storage)) } }
                 }
+                // A key without the right to read these is no problem; then there is nothing to tell.
+                launch { load { client.notices() }.onSuccess { list -> update { it.copy(notices = it.notices + (s.id to list)) } } }
+                launch { load { client.containers() }.onSuccess { list -> update { it.copy(containers = it.containers + (s.id to list)) } } }
                 if (settings.value.home.shows(HomeSection.SYSTEM)) {
                     launch { load { client.load() }.onSuccess { load -> update { it.copy(loads = it.loads + (s.id to load)) } } }
                 }
             }
-            ServerType.LIDARR -> load { ArrClient(s).queue().filter { it.state == QueueState.PROBLEM } }.onSuccess { list ->
-                update { it.copy(problems = it.problems + (s.id to list)) }
+            ServerType.LIDARR -> {
+                load { ArrClient(s).queue().filter { it.state == QueueState.PROBLEM } }.onSuccess { list ->
+                    update { it.copy(problems = it.problems + (s.id to list)) }
+                }
+                loadHealth(s, ::update) { call -> load(call) }
             }
             // The state of a lamp from some time ago is of no use.
             ServerType.HOME_ASSISTANT -> if (!kept && settings.value.home.shows(HomeSection.SMART_HOME)) loadDevices(s)
             ServerType.UPTIME_KUMA -> load { KumaClient(s).monitors() }.onSuccess { list -> update { it.copy(monitors = it.monitors + (s.id to list)) } }
             ServerType.PROXMOX -> load { ProxmoxClient(s).cluster() }.onSuccess { c -> update { it.copy(clusters = it.clusters + (s.id to c)) } }
             ServerType.ADGUARD, ServerType.PIHOLE -> load { DnsFilterClient.of(s).status(details = false) }.onSuccess { d -> update { it.copy(dns = it.dns + (s.id to d)) } }
-            ServerType.JACKETT, ServerType.PROWLARR -> Unit
+            ServerType.PROWLARR -> loadHealth(s, ::update) { call -> load(call) }
+            ServerType.JACKETT -> Unit
         }
+    }
+
+    private suspend fun loadHealth(
+        s: ServerConfig, update: ((DashboardUiState) -> DashboardUiState) -> Unit, load: suspend (() -> List<HealthIssue>) -> Result<List<HealthIssue>>,
+    ) {
+        load { HealthClient(s).issues() }.onSuccess { list -> update { it.copy(health = it.health + (s.id to list)) } }
     }
 
     private companion object {
         val RETRY_MILLIS = longArrayOf(1_500, 4_000, 8_000)
         const val SETTLE_MILLIS = 1_000L
+        const val STARTING_MILLIS = 6_000L
         const val MOST_DEVICES = 12
         const val LOOK_AGAIN_MILLIS = 30_000L
         /** After that, coming back to the page loads it again. */

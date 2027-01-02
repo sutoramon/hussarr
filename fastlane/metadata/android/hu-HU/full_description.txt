@@ -1,5 +1,9 @@
 A Hussarr egyetlen gyors, átlátható appban fogja össze az otthoni szervered szolgáltatásait. Távirányító azokhoz a programokhoz, amelyeket már futtatsz; médiatartalmat nem tartalmaz és nem kínál.
 
+PROBLÉMÁK EGY HELYEN
+• A kezdőlap megmondja, hogy minden rendben van-e, vagy mivel van teendőd
+• Mi a baj, mióta tart, mit tehetsz, és gomb is, ahol az app segíteni tud
+
 KÖNYVTÁR (Sonarr, Radarr, Lidarr)
 • Sorozatok, filmek és zene böngészése, szűrése és hozzáadása
 • Értékelések, szereplők, epizódok, fájladatok és előzmények

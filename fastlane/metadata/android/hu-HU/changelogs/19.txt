@@ -1,0 +1,4 @@
+• Problémák: a kezdőlap megmondja, hogy minden rendben van-e, vagy mivel van teendőd
+• Mindegyiknél látszik, mióta tart, mit tehetsz, és gomb is van hozzá, például a leállt konténer elindításához
+• Egy közös ok, például egy kikapcsolt gép, csak egyszer szerepel
+• Bármelyik elrejthető egy napra, egy hétre vagy a megoldásáig

@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -13,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import app.hussarr.MainActivity
 import app.hussarr.R
 import app.hussarr.data.AppSettings
+import app.hussarr.ui.Destination
 
 class Notifier(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
@@ -27,16 +27,16 @@ class Notifier(private val context: Context) {
         if (settings.notifyProblems) {
             group(alerts.filterIsInstance<Alert.Failed>().map { it.title }, PROBLEMS, R.string.notify_failed_one, R.plurals.notify_failed)
             alerts.filterIsInstance<Alert.Stuck>().forEach {
-                post(PROBLEMS, context.getString(R.string.notify_stuck), listOf(it.title, it.reason).filter(String::isNotBlank).joinToString("\n"), it.title)
+                post(PROBLEMS, context.getString(R.string.notify_stuck), listOf(it.title, it.reason).filter(String::isNotBlank).joinToString("\n"), it.title, Destination.PROBLEMS)
             }
         }
         if (settings.notifyUnraid) {
             val troubles = alerts.filterIsInstance<Alert.Trouble>()
             if (troubles.size <= 3) {
-                troubles.forEach { post(UNRAID, "${it.server}: ${it.title}", it.text, it.title) }
+                troubles.forEach { post(UNRAID, "${it.server}: ${it.title}", it.text, it.title, Destination.PROBLEMS) }
             } else {
                 val title = context.resources.getQuantityString(R.plurals.notify_troubles, troubles.size, troubles.size)
-                post(UNRAID, title, troubles.joinToString("\n") { it.title }, "group")
+                post(UNRAID, title, troubles.joinToString("\n") { it.title }, "group", Destination.PROBLEMS)
             }
             // Same tag, so it replaces the warning.
             val over = alerts.filterIsInstance<Alert.Recovered>()
@@ -50,7 +50,7 @@ class Notifier(private val context: Context) {
         if (settings.notifyServers) {
             alerts.forEach {
                 // Same tag, so "back" replaces "unreachable".
-                if (it is Alert.ServerDown) post(SERVERS, context.getString(R.string.notify_down, it.name), context.getString(R.string.notify_down_body), it.name)
+                if (it is Alert.ServerDown) post(SERVERS, context.getString(R.string.notify_down, it.name), context.getString(R.string.notify_down_body), it.name, Destination.PROBLEMS)
                 if (it is Alert.ServerUp) post(SERVERS, context.getString(R.string.notify_up, it.name), "", it.name)
             }
         }
@@ -65,9 +65,9 @@ class Notifier(private val context: Context) {
         }
     }
 
-    private fun post(channel: String, title: String, text: String, tag: String) {
+    private fun post(channel: String, title: String, text: String, tag: String, page: Destination? = null) {
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
+            context, page?.name.hashCode(), MainActivity.open(context, page?.name),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, channel)

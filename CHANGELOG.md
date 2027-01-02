@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0
+
+- Problems: a card on top of the home page tells whether everything is fine, or what needs attention, and a new page lists
+  it all: services that can't be reached, what Sonarr, Radarr, Lidarr and Prowlarr report about themselves, stuck and
+  failed downloads, warnings and stopped containers of Unraid, monitors that are down, offline nodes and full disks.
+- Each one says since when the app has noticed it, what to do about it if that is known, and has the button for it, for
+  example to start the container of a service that does not answer.
+- One cause is told once: if a whole computer is away, or the phone is not at home, that is one entry and not ten.
+- Anything can be hidden for a day, a week, or until it is solved.
+- Notifications about problems open this page.
+
 ## 0.15.0
 
 - Find my services: the app looks for the services it knows in the Wi-Fi network, or on one server whose address is entered,

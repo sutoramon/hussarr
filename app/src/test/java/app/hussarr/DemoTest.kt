@@ -11,6 +11,7 @@ import app.hussarr.net.BazarrClient
 import app.hussarr.net.ContainerAction
 import app.hussarr.net.DnsFilterClient
 import app.hussarr.net.GuestAction
+import app.hussarr.net.HealthClient
 import app.hussarr.net.HomeAssistantClient
 import app.hussarr.net.ImmichClient
 import app.hussarr.net.JobState
@@ -26,6 +27,7 @@ import app.hussarr.net.PaperUpload
 import app.hussarr.net.PaperlessClient
 import app.hussarr.net.ParityAction
 import app.hussarr.net.ParityState
+import app.hussarr.net.PhoneNetwork
 import app.hussarr.net.PhotoFilter
 import app.hussarr.net.PhotoScope
 import app.hussarr.net.PhotoSize
@@ -38,10 +40,14 @@ import app.hussarr.net.QueueState
 import app.hussarr.net.RunState
 import app.hussarr.net.SeerrClient
 import app.hussarr.net.ServiceFinder
+import app.hussarr.net.ServiceInfo
 import app.hussarr.net.UnraidClient
 import app.hussarr.net.VmAction
 import app.hussarr.net.probe
 import app.hussarr.ui.dashboard.DashboardUiState
+import app.hussarr.ui.problems.Fix
+import app.hussarr.ui.problems.Problem
+import app.hussarr.ui.problems.findProblems
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -320,10 +326,34 @@ class DemoTest {
     }
 
     @Test
-    fun `the alert names what the queue shows as stuck`() {
-        val stuck = DemoServer.servers().filter { it.serverType in ArrClient.TYPES }.flatMap { ArrClient(it).queue() }.filter { it.state == QueueState.PROBLEM }
-        val state = DashboardUiState(problems = mapOf(1L to stuck, 2L to listOf(stuck.first().copy(media = "", title = "A.Release.Name"))))
-        assertEquals(listOf("A.Release.Name", stuck.single().media), state.stuck.map { it.name })
-        assertTrue(state.stuck.all { it.messages.isNotEmpty() })
+    fun `the demo has problems that can be solved`() {
+        val servers = DemoServer.servers().mapIndexed { i, s -> s.copy(id = i + 1L) }
+        fun of(type: ServerType) = servers.first { it.serverType == type }
+        val unraid = of(ServerType.UNRAID)
+        fun look(): List<Problem> {
+            val client = UnraidClient(unraid)
+            return findProblems(
+                DashboardUiState(
+                    servers, status = servers.associate { it.id to Result.success(ServiceInfo.Online) },
+                    problems = servers.filter { it.serverType in ArrClient.TYPES }.associate { s -> s.id to ArrClient(s).queue().filter { it.state == QueueState.PROBLEM } },
+                    health = servers.filter { it.serverType in HealthClient.TYPES }.associate { it.id to HealthClient(it).issues() },
+                    notices = mapOf(unraid.id to client.notices()), containers = mapOf(unraid.id to client.containers()),
+                    monitors = mapOf(of(ServerType.UPTIME_KUMA).id to KumaClient(of(ServerType.UPTIME_KUMA)).monitors()),
+                ),
+                PhoneNetwork.State(),
+            )
+        }
+        fun List<Problem>.kinds() = map { it.key.substringBefore('/') }.toSet()
+        val before = look()
+        // Another test may have read the notification already.
+        assertEquals(setOf("health", "stuck", "monitor", "crash"), before.kinds() - "notice")
+        before.flatMap { it.fixes }.forEach { fix ->
+            when (fix) {
+                is Fix.StartContainer -> UnraidClient(fix.unraid).run(ContainerAction.START, fix.container.id)
+                is Fix.Archive -> fix.notices.forEach(UnraidClient(fix.unraid)::archive)
+                else -> Unit
+            }
+        }
+        assertEquals(setOf("health", "stuck", "monitor"), look().kinds())
     }
 }

@@ -38,6 +38,7 @@ internal object DemoMusic {
         val path = call.path.removePrefix("api/v1/")
         return when {
             path == "system/status" -> obj("version" to "2.14.5")
+            path == "health" -> arr(emptyList())
             path == "artist/lookup" -> arr(listOf(artist(0, call.query("term").orEmpty().replaceFirstChar { it.uppercase() } + " (Demo)").apply { remove("statistics") }) + artists.values.filter { it.getString("artistName").contains(call.query("term").orEmpty(), true) })
             path == "artist" && call.method == "GET" -> arr(artists.values)
             path == "artist" -> {

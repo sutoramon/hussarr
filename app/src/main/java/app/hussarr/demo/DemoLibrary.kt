@@ -38,6 +38,9 @@ internal class DemoLibrary private constructor(private val sonarr: Boolean) {
             path == "release" && call.method == "GET" -> arr(releases())
             path == "qualityprofile" -> arr(listOf(obj("id" to 1, "name" to "HD"), obj("id" to 2, "name" to "Ultra HD")))
             path == "rootfolder" -> arr(listOf(obj("path" to "/media/$media", "freeSpace" to 5_000_000_000_000)))
+            path == "health" -> arr(
+                if (sonarr) listOf(obj("source" to "IndexerStatusCheck", "type" to "warning", "message" to "Indexers unavailable due to failures: Demo Tracker", "wikiUrl" to "https://wiki.servarr.com/sonarr/system")) else emptyList(),
+            )
             path == "credit" -> arr(cast())
             // Commands, and files that are deleted.
             call.method != "GET" -> obj("id" to 1)

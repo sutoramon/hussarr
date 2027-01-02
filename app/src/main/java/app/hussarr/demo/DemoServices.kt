@@ -57,6 +57,7 @@ internal object DemoDownloads {
 
     fun search(call: DemoCall): Any = when (call.path) {
         "api/v1/system/status" -> obj("version" to "2.0.5")
+        "api/v1/health" -> arr(emptyList())
         "api/v1/search" -> if (call.method != "GET") obj() else arr(
             listOf("ISO" to 214, "Live" to 96, "Server" to 31, "Netinstall" to 12).mapIndexed { i, (kind, seeders) ->
                 obj(
@@ -143,6 +144,10 @@ internal object DemoUnraid {
                 "status" to if (i == 0) "Exited (0) 2 days ago" else "Up ${i + 2} days (healthy)", "autoStart" to true, "iconUrl" to "", "webUiUrl" to "", "isUpdateAvailable" to (i == 3),
             )
         }
+        containers["backup"] = obj(
+            "id" to "backup", "names" to arr(listOf("/backup")), "image" to "demo/backup", "state" to "EXITED", "status" to "Exited (1) 5 hours ago",
+            "autoStart" to true, "iconUrl" to "", "webUiUrl" to "", "isUpdateAvailable" to false,
+        )
         vms["1"] = obj("id" to "1", "name" to "Home Assistant", "state" to "RUNNING")
         vms["2"] = obj("id" to "2", "name" to "Linux", "state" to "SHUTOFF")
         notices["1"] = obj(

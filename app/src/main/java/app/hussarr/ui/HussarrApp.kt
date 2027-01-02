@@ -51,6 +51,8 @@ import app.hussarr.ui.monitors.MonitorsScreen
 import app.hussarr.ui.music.MusicScreen
 import app.hussarr.ui.photos.PhotosScreen
 import app.hussarr.ui.plex.PlexScreen
+import app.hussarr.ui.problems.FixTargets
+import app.hussarr.ui.problems.ProblemsScreen
 import app.hussarr.ui.proxmox.ProxmoxScreen
 import app.hussarr.ui.requests.RequestsScreen
 import app.hussarr.ui.search.SearchScreen
@@ -63,6 +65,7 @@ import kotlinx.coroutines.launch
 /** Screens in menu order. One with [needs] is only listed when one of these servers exists. */
 enum class Destination(@StringRes val label: Int, @DrawableRes val icon: Int, vararg val needs: ServerType) {
     HOME(R.string.nav_home, R.drawable.ic_home),
+    PROBLEMS(R.string.nav_problems, R.drawable.ic_warning),
     SERIES(R.string.nav_series, R.drawable.ic_tv),
     MOVIES(R.string.nav_movies, R.drawable.ic_movie),
     MUSIC(R.string.nav_music, R.drawable.ic_music, ServerType.LIDARR),
@@ -112,6 +115,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
     var openRequest by remember { mutableStateOf<OpenRequest?>(null) }
     var found by remember { mutableStateOf<Hit?>(null) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val screens = rememberSaveableStateHolder()
@@ -168,10 +172,15 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                             is Hit.Guest -> Destination.PROXMOX
                         }
                     },
+                    onEdit = { editing = it.id; current = Destination.SETTINGS },
                     onOpenItem = {
                         openRequest = it
                         current = if (it.type == ServerType.SONARR) Destination.SERIES else Destination.MOVIES
                     },
+                )
+                Destination.PROBLEMS -> ProblemsScreen(
+                    openMenu,
+                    FixTargets({ showQueue = false; current = it }, { showQueue = true; current = Destination.DOWNLOADS }, { editing = it.id; current = Destination.SETTINGS }),
                 )
                 Destination.SERIES, Destination.MOVIES -> LibraryScreen(
                     type = if (current == Destination.SERIES) ServerType.SONARR else ServerType.RADARR,
@@ -196,7 +205,7 @@ fun HussarrApp(shared: Shared? = null, onSharedTaken: () -> Unit = {}, page: Des
                 Destination.REQUESTS -> RequestsScreen(openMenu)
                 Destination.SUBTITLES -> SubtitlesScreen(openMenu)
                 Destination.BOOKMARKS -> BookmarksScreen(openMenu)
-                Destination.SETTINGS -> SettingsScreen(openMenu)
+                Destination.SETTINGS -> SettingsScreen(openMenu, editing, { editing = null })
             }
         }
     }

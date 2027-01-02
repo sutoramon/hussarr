@@ -267,10 +267,6 @@
         <item quantity="one">%d lejátszás</item>
         <item quantity="other">%d lejátszás</item>
     </plurals>
-    <plurals name="downloads_stuck">
-        <item quantity="one">%d elem elakadt a várólistán</item>
-        <item quantity="other">%d elem elakadt a várólistán</item>
-    </plurals>
     <plurals name="notify_finished">
         <item quantity="one">%d letöltés elkészült</item>
         <item quantity="other">%d letöltés elkészült</item>
@@ -458,7 +454,7 @@
     <string name="privacy_servers_title">A szervereid</string>
     <string name="privacy_servers">Az app csak az általad megadott címekhez kapcsolódik, és az ezekhez megadott API-kulcsot vagy jelszót küldi el nekik, a beállított további fejlécekkel együtt. Ha egy cím http://-rel kezdődik, ez a forgalom nem titkosított. Csak akkor, ha elindítod a szolgáltatások keresését, megpróbálja annak a Wi-Fi hálózatnak a többi címét is, amelyen vagy, valamint az Unraid-konténereid címeit. Ezek sem kulcsot, sem jelszót nem kapnak, és az eredmény a telefonon marad.</string>
     <string name="privacy_storage_title">A telefonodon</string>
-    <string name="privacy_storage">A szervercímek és a beállítások a telefonon tárolódnak, ahogy a könyvjelzők is. Az API-kulcsokat, a jelszavakat és a további fejléceket az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.</string>
+    <string name="privacy_storage">A szervercímek és a beállítások a telefonon tárolódnak, ahogy a könyvjelzők is. Az API-kulcsokat, a jelszavakat és a további fejléceket az Android által őrzött kulcs titkosítja. Az okosotthonhoz készített kártyáid, valamint a kezdőlap és a widgetek utolsó adatai, például címek és számok is megmaradnak; a szerverrel együtt törlődnek. Az app azt is megjegyzi, mikor vett észre egy problémát, és melyiket rejtetted el, amíg meg nem oldódik. Egyik sem kerül felhőmentésbe. Az általad készített mentésfájlt a jelszavad titkosítja.</string>
     <string name="privacy_photos_title">Fotók</string>
     <string name="privacy_photos">Az Immich fotói és videói az app futása közben a memóriában vannak, a telefonra nem mentődnek. A telefonodról csak az a fájl töltődik fel, amelyet kiválasztasz, és amelynek a feltöltését jóváhagyod, és csak a saját Immich szerveredre. Ha linkkel osztasz meg képeket, a link birtokában bárki láthatja őket a szervereden, amíg a link le nem jár vagy nem törlöd.</string>
     <string name="privacy_third_title">Más szolgáltatások</string>
@@ -649,7 +645,6 @@
     <string name="check_connection">Kapcsolatok ellenőrzése</string>
     <string name="trying_again">Újrapróbálás…</string>
     <string name="not_reachable">Nem elérhető</string>
-    <string name="unreachable_offline">A telefonnak nincs hálózati kapcsolata.</string>
     <string name="unreachable_away">A telefon nincs Wi-Fin, ezeknek a szervereknek pedig csak otthoni címük van. Adj meg nekik egy második címet, például a Tailscale-eset.</string>
     <string name="unreachable_home">Csak otthoni címük van. Otthon vagy, és futnak a szerverek?</string>
     <string name="unreachable_vpn">Futnak a szerverek, és be van kapcsolva a VPN (például a Tailscale)?</string>
@@ -665,10 +660,6 @@
     <string name="step_connected_wifi">Kapcsolódva, de csak közvetlenül Wi-Fin át (%1$d ms)</string>
     <string name="step_answer">Válaszol (%1$d ms)</string>
     <string name="step_home_hint">Ez a cím csak otthon működik. Útközbenre adj meg egy másodikat.</string>
-    <plurals name="servers_unreachable">
-        <item quantity="one">%1$d szerver nem érhető el</item>
-        <item quantity="other">%1$d szerver nem érhető el</item>
-    </plurals>
     <string name="close">Bezárás</string>
     <string name="share_where">Hová kerüljön?</string>
     <string name="share_nowhere">Nincs hová tenni</string>
@@ -1050,5 +1041,79 @@
     <plurals name="new_services_found">
         <item quantity="one">%d új szolgáltatást találtam</item>
         <item quantity="other">%d új szolgáltatást találtam</item>
+    </plurals>
+    <string name="raw">%1$s</string>
+    <string name="nav_problems">Problémák</string>
+    <string name="all_fine">Minden rendben</string>
+    <string name="noticed">Észrevéve: %1$s</string>
+    <string name="hidden_until">Visszatér: %1$s</string>
+    <string name="hide_day">Elrejtés egy napra</string>
+    <string name="hide_week">Elrejtés egy hétre</string>
+    <string name="hide_solved">Elrejtés, amíg meg nem oldódik</string>
+    <string name="hide_undo">Megjelenítés újra</string>
+    <string name="fix_settings">Kapcsolat beállításai</string>
+    <string name="fix_start">Konténer indítása</string>
+    <string name="fix_archive">Olvasottnak jelölöm</string>
+    <string name="fix_help">Súgó</string>
+    <string name="problem_phone">A telefonnak nincs hálózati kapcsolata</string>
+    <string name="problem_phone_advice">Kapcsold be a Wi-Fit vagy a mobilnetet, aztán próbáld újra.</string>
+    <string name="problem_away">Néhány szerver csak otthonról érhető el</string>
+    <string name="problem_all">Egyik szerver sem érhető el</string>
+    <string name="problem_host">%1$s nem válaszol</string>
+    <string name="problem_host_advice">A %1$s címen egyik szolgáltatás sem válaszol, ezért valószínűleg maga a gép van kikapcsolva, vagy nincs hálózaton. Először azt nézd meg.</string>
+    <string name="problem_down">%1$s nem érhető el</string>
+    <string name="problem_container_stopped">A konténere (%1$s) le van állítva itt: %2$s. Az elindítása valószínűleg megoldja.</string>
+    <string name="problem_container_runs">A konténere (%1$s) fut. Lehet, hogy még indul, vagy lefagyott; a naplójából kiderülhet.</string>
+    <string name="problem_down_alone">Ugyanazon a gépen más szolgáltatások válaszolnak, tehát valószínűleg csak ez állt le, vagy megváltozott a portja.</string>
+    <string name="problem_down_advice">Nézd meg, fut-e, és jó-e még a címe.</string>
+    <string name="problem_error">%1$s: gond van a kapcsolattal</string>
+    <string name="problem_key_advice">Valószínűleg megváltozott a kulcs vagy a jelszó. Add meg az újat.</string>
+    <string name="problem_rights_advice">A kulcsnak kevés a joga. Adj neki többet, vagy készíts újat.</string>
+    <string name="problem_certificate_advice">Ha te újítottad meg a tanúsítványt, hagyd jóvá az újat. Ha nem, előbb derítsd ki, ki válaszol azon a címen.</string>
+    <string name="problem_health">%1$s hibát jelez</string>
+    <string name="problem_because">Valószínűleg azért, mert ez nem érhető el: %1$s. Először azt oldd meg.</string>
+    <string name="problem_stuck">Elakadt: %1$s</string>
+    <string name="problem_job">%1$s hibát jelez ennél a letöltésnél</string>
+    <string name="problem_job_advice">Lehet, hogy hiányoznak a fájljai, vagy megtelt a lemez. Nézd meg, majd indítsd újra, vagy töröld, és keress másik kiadást.</string>
+    <string name="problem_monitor">%1$s leállt</string>
+    <string name="problem_monitor_by">Ezt jelzi: %1$s</string>
+    <string name="problem_node">%1$s: az egyik csomópont nem érhető el</string>
+    <string name="problem_array">%1$s: a tömb le van állítva</string>
+    <string name="problem_array_advice">Amíg el nem indítod, a rajta lévő konténerek és megosztások nem működnek.</string>
+    <string name="problem_full">%1$s majdnem megtelt</string>
+    <string name="problem_full_detail">%1$s foglalt (%2$s)</string>
+    <string name="problem_full_advice">Szabadíts fel helyet; ha megtelik, a letöltések és az importálás megáll.</string>
+    <string name="problem_notice_advice">Ez %1$s értesítése. Eltűnik, ha olvasottnak jelölöd.</string>
+    <string name="problem_unhealthy">%1$s: a konténer nem egészséges</string>
+    <string name="problem_unhealthy_advice">A konténer fut, de a saját ellenőrzése hibát ad. A naplójából kiderülhet az oka; gyakran segít az újraindítás.</string>
+    <string name="problem_crashed">%1$s váratlanul leállt</string>
+    <string name="problem_crashed_advice">Magától indulna, de hibával állt le. Indítsd el; ha újra leáll, a naplójában lesz az oka.</string>
+    <string name="advice_indexers">Lehet, hogy az indexelő átmenetileg nem működik, vagy tiltja a kéréseket. Magától újrapróbálja; ha tartós, teszteld a szolgáltatás beállításaiban.</string>
+    <string name="advice_client">Nézd meg, fut-e a letöltő, és jó-e még a címe és a jelszava ebben a szolgáltatásban.</string>
+    <string name="advice_folder">A mappa hiányzik, vagy nem írható. Nézd meg, csatlakozik-e a lemez, és jó-e a konténer útvonala.</string>
+    <string name="advice_path">A szolgáltatás nem találja vagy nem tudja megnyitni a fájlokat ott, ahová a letöltő teszi. A két konténernek ugyanaz az útvonal és olvasási jog kell.</string>
+    <string name="advice_stalled">Jelenleg senki sem osztja meg. Várj egy kicsit, vagy töröld, és keress másik kiadást.</string>
+    <string name="advice_unusable">Ebben a letöltésben nincs használható fájl. Töröld, és keress másik kiadást.</string>
+    <string name="advice_no_upgrade">Már van ugyanilyen jó fájlod. Ezt a letöltést törölheted.</string>
+    <string name="advice_manual">A szolgáltatás nem biztos benne, mi ez. Importáld kézzel a webes felületén.</string>
+    <plurals name="all_fine_body">
+        <item quantity="one">%d szolgáltatás válaszolt, és semmivel sincs teendőd.</item>
+        <item quantity="other">%d szolgáltatás válaszolt, és semmivel sincs teendőd.</item>
+    </plurals>
+    <plurals name="things_to_see">
+        <item quantity="one">%d dologgal van teendő</item>
+        <item quantity="other">%d dologgal van teendő</item>
+    </plurals>
+    <plurals name="hidden_count">
+        <item quantity="one">%d elrejtve</item>
+        <item quantity="other">%d elrejtve</item>
+    </plurals>
+    <plurals name="hidden_problems">
+        <item quantity="one">%d elrejtett megjelenítése</item>
+        <item quantity="other">%d elrejtett megjelenítése</item>
+    </plurals>
+    <plurals name="hidden_problems_close">
+        <item quantity="one">%d elrejtett becsukása</item>
+        <item quantity="other">%d elrejtett becsukása</item>
     </plurals>
 </resources>

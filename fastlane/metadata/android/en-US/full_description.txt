@@ -1,5 +1,9 @@
 Hussarr brings the services on your home server together in one fast, clear app. It is a remote control for software you already run; it does not contain or provide any media itself.
 
+PROBLEMS AT A GLANCE
+• The home page tells whether everything is fine, or what needs attention
+• What is wrong, since when, what to do, and a button where the app can help
+
 LIBRARY (Sonarr, Radarr, Lidarr)
 • Browse, filter and add TV shows, movies and music
 • Ratings, cast, episodes, file details and history

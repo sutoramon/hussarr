@@ -1,0 +1,4 @@
+• Problems: the home page tells whether everything is fine, or what needs attention in all your services
+• For each: since when, what to do about it, and a button, for example to start a stopped container
+• One cause is told once, such as a computer that is off
+• Hide anything for a day, a week, or until it is solved
